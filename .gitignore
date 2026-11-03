@@ -1,0 +1,18 @@
+# 기업 제공 데이터
+data/raw/
+data/processed/
+data/evaluation/
+
+# Python 가상환경 및 캐시
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# 환경 변수 및 비밀정보
+.env
+.env.*
+
+# 운영체제
+.DS_Store
+Thumbs.db
