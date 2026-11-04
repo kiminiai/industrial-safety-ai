@@ -1,0 +1,61 @@
+
+.home-banner {
+  padding: 20px 15px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+  color: white;
+  background: linear-gradient(135deg, #315da9, #193875);
+}
+
+.home-banner h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.home-banner p {
+  margin: 0;
+  color: #dce7ff;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.home-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-actions .content-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.home-actions h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.home-actions p {
+  margin: 0 0 5px;
+  color: var(--text-sub);
+  font-size: 11px;
+}
+
+.home-actions button {
+  width: 100%;
+}
+
+.home-test {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.home-test h3 {
+  margin: 0;
+  font-size: 14px;
+}

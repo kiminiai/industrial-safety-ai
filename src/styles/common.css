@@ -1,0 +1,129 @@
+
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap");
+
+:root {
+  --navy: #193875;
+  --navy-dark: #102b60;
+  --blue: #376eea;
+  --blue-light: #eaf0ff;
+  --blue-border: #cbd8ff;
+  --background: #f6f8ff;
+  --white: #ffffff;
+  --text: #172b55;
+  --text-sub: #71809f;
+  --danger: #e05252;
+  --success: #20a477;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Noto Sans KR", sans-serif;
+  color: var(--text);
+  background: #edf1fa;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+
+.input-group label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.common-input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--blue-border);
+  border-radius: 10px;
+  outline: none;
+  background: var(--white);
+  color: var(--text);
+  font-size: 13px;
+  transition: border-color 0.2s;
+}
+
+.common-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(55, 110, 234, 0.08);
+}
+
+.common-input::placeholder {
+  color: #a1aec7;
+}
+
+.input-error {
+  color: var(--danger);
+  font-size: 11px;
+}
+
+.common-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.common-button.primary {
+  color: white;
+  background: var(--navy);
+}
+
+.common-button.primary:hover {
+  background: var(--navy-dark);
+}
+
+.common-button.outline {
+  color: var(--navy);
+  background: white;
+  border-color: var(--blue-border);
+}
+
+.common-button.outline:hover {
+  background: var(--blue-light);
+}
+
+.common-button:disabled {
+  opacity: 0.5;
+}
