@@ -11,6 +11,7 @@ from sqlalchemy import select
 from . import tables as t
 from .errors import DomainError
 from .integrations import DisabledSearch
+from .corpus_snapshot import read_corpus_snapshot
 
 ANALYSIS_COMMIT = '8b5b9ce67d82ba92492ae4c121da57169fdd0233'
 RETRIEVAL_BLOB = '69639d688423eadb6d2867bd7282fbc208fb1b6e'
@@ -109,12 +110,7 @@ class AnalysisBM25Search:
     @classmethod
     def from_paths(cls,repo,*,analysis_root,data_path,source_sha256,mode='B'):
         module = load_analysis_module(analysis_root)
-        path = Path(data_path).resolve()
-        if not path.is_file() or path.stat().st_size > 64*1024*1024: raise invalid()
-        before = hashlib.sha256(path.read_bytes()).hexdigest()
-        try: documents = module.load_documents(path)
-        except (ValueError,UnicodeError) as exc: raise invalid() from exc
-        if before != hashlib.sha256(path.read_bytes()).hexdigest(): raise invalid()
+        documents, before = read_corpus_snapshot(data_path)
         return cls(repo,documents=documents,source_sha256=source_sha256,
             retriever_factory=module.BM25Retriever,mode=mode,corpus_sha256=before)
 

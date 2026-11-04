@@ -1,0 +1,54 @@
+이슈 #1 후속 검토 및 백엔드 실행 검증 / 2026-11-04
+
+1. 원문에서 확인한 내용
+https://github.com/kiminiai/industrail-safety-ai/issues/1#issuecomment-6623212563
+분석 담당자 보고: 82건 중 2점 34건, 1점 12건, 0점 27건, 판단 보류 9건.
+보류 9건을 유지할지 구체성 부족을 이유로 0점 처리할지는 의견 요청 상태다.
+게시된 지표는 Q004/Q005/Q009 3개 질의의 잠정 결과이며 전체 10개 질의 결과가 아니다.
+개별 라벨 파일을 이번 백엔드 작업에서 받지 않았으므로 수치 재계산은 하지 않았다.
+
+2. 정책과 구현의 경계
+보류를 0/1로 자동 치환하거나 추상적인 위험요인을 자동 삭제·재정렬하지 않았다.
+제안(아직 미확정): 작업 관련성과 설명의 구체성/초안 활용 가능성을 분리해 검토한다.
+평가 정의 변경, 9건의 재라벨링, A/B·Top-K 최종 선택은 분석 담당자 및 팀 확인 대상이다.
+이 문서와 검증 명령은 분석 담당자의 관련성 평가·성능 계산 코드를 대체하지 않는다.
+
+3. 구현
+app/corpus_snapshot.py
+- JSONL을 제한된 크기로 한 번 읽어 같은 바이트의 해시와 문서를 사용한다.
+- 잘못된 형식·중복 JSON 키·NaN/Infinity·인코딩·과도한 건수를 거부한다.
+- 기존 null, 원문 값, 문서 순서와 분석 검색 로직은 유지한다.
+
+app/evaluation_handoff.py
+- queries.csv, judgments.csv, 검색 JSONL을 읽기 전용으로 대조한다.
+- query_id+document_id 단위로 중복/누락된 참조와 표시 내용 불일치를 확인한다.
+- 동일 문서라도 질의별로 독립 처리한다.
+- relevance 공란+notes 있음은 pending_review, 공란+notes 없음은 unjudged로 집계한다.
+- 0/1/2는 그대로 보존하며 라벨 예측·지표 계산·서비스 검색 필터를 적용하지 않는다.
+- complete는 제공 후보의 라벨 완결 여부일 뿐 전체 코퍼스 정답 확보·정확성 인증이 아니다.
+
+app/verify_search.py
+- 실제 MySQL/BM25 설정에서 검색 순서·점수·모든 원본 참조를 읽기 전용으로 점검한다.
+- CLI는 MySQL만 허용하고 연결이 없으면 실패 종료한다. SQLite 자동 대체는 없다.
+- 실행 성공은 연결 검사이며 검색 관련성/안전성 품질 검증이 아니다.
+
+4. 실행 예시(backend 디렉터리)
+기존 ANALYSIS_HANDOFF.txt에 따라 DB·분석 코드·원본 해시·JSONL 경로를 설정한다.
+python -m app.verify_search --query "물류 창고에서 수동 운반 대차로 물품 운반" --limit 5
+python -m app.evaluation_handoff --queries <queries.csv> --judgments <judgments.csv> --documents <risk_documents.jsonl> --corpus-sha256 <후보생성시_기록한_코퍼스_해시>
+결과는 표준출력 JSON이며 원본 파일에 쓰지 않는다.
+후보 생성 시점의 해시가 필요하며, 과거 라벨에 현재 문서 해시를 임의 부여하지 않는다.
+질의 원문·위험요인 원문·notes·비밀번호는 결과 로그에 출력하지 않는다.
+
+5. 검증 결과와 남은 조건
+자동 테스트 237개 통과, MySQL 실서버 8개 미실행. 신규 44개는 합성 계약검사다.
+별도 실제 분석코드 기능시험: 원본 Excel 2,608행 → 2,501문서, 중복 통합107행.
+분석 코드의 Git blob과 rank_bm25 upstream 소스 blob을 확인하여 실행했다.
+rank_bm25는 격리 PYTHONPATH로 사용했고 pip 설치/Docker 검증을 의미하지 않는다.
+5개 기능시험 질의를 A/B 각각 실행한 10회는 분석 평가셋의 10개 질의와 다르다.
+실제 BM25 계산 결과와 백엔드 반환의 문서 순서/점수가 같음을 확인했다.
+ASGI TestClient 108회 요청으로 검색·근거·저장·중복요청·이력·재시작·오류를 확인했다.
+저장소는 명시적 SQLite 시험 복사본이며 실제 MySQL 검사와 구분한다.
+기업 원본 Excel·SQLite는 변경하지 않았고 원문/JSONL/시험DB/외부라이브러리는 Git에서 제외했다.
+실제 MySQL·팀 Docker·프론트·LLM·Chroma/BGE-M3·현장 적합성 검증은 남아 있다.
+main 병합, 분석 코드 변경, 외부 데이터 전송, 공개 배포는 수행하지 않았다.
