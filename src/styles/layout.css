@@ -11,7 +11,6 @@
 }
 
 /* Sidebar */
-
 .sidebar {
   display: flex;
   flex-direction: column;
@@ -20,11 +19,13 @@
   min-height: 100vh;
   padding: 16px 8px;
   color: white;
-  background: linear-gradient(
-    180deg,
-    #294c87,
-    #17356c
-  );
+  background: linear-gradient(180deg, #294c87, #17356c);
+  transition: width 0.25s ease;
+}
+
+.sidebar.closed {
+  width: 56px;
+  padding: 16px 4px;
 }
 
 .sidebar-brand {
@@ -87,6 +88,15 @@
   padding: 12px 0;
   color: #bdccef;
   font-size: 9px;
+}
+
+.sidebar.closed .sidebar-brand {
+  padding-bottom: 20px;
+}
+
+.sidebar.closed .nav-item {
+  padding: 8px 0;
+  font-size: 0;
 }
 
 /* Main area */
@@ -282,4 +292,22 @@
   .nav-item {
     font-size: 10px;
   }
+}
+
+.menu-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 12px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  background: transparent;
+  cursor: pointer;
+}
+
+.menu-toggle:hover {
+  background: rgba(255, 255, 255, 0.15);
 }

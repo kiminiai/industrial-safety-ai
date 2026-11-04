@@ -1,36 +1,39 @@
-
 import { NavLink } from "react-router-dom";
+import { useState } from "react";
 import {
   Home,
   ClipboardPenLine,
   FolderOpen,
   Settings,
   ShieldCheck,
+  Menu,
 } from "lucide-react";
 
 const menuItems = [
   { name: "홈", path: "/", icon: Home },
-  {
-    name: "위험성 평가 작성",
-    path: "/assessment/new",
-    icon: ClipboardPenLine,
-  },
-  {
-    name: "평가표 목록",
-    path: "/assessments",
-    icon: FolderOpen,
-  },
+  { name: "위험성 평가 작성", path: "/assessment/new", icon: ClipboardPenLine },
+  { name: "평가표 목록", path: "/assessments", icon: FolderOpen },
   { name: "설정", path: "/settings", icon: Settings },
 ];
 
 function Sidebar() {
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${isOpen ? "open" : "closed"}`}>
+      <button
+        className="menu-toggle"
+        onClick={() => setIsOpen(!isOpen)}
+        aria-label="메뉴 접기 및 펼치기"
+      >
+        <Menu size={22} />
+      </button>
+
       <div className="sidebar-brand">
         <div className="brand-icon">
           <ShieldCheck size={23} />
         </div>
-        <span>SafeMate</span>
+        {isOpen && <span>NeuroFlow</span>}
       </div>
 
       <nav className="sidebar-nav">
@@ -42,21 +45,24 @@ function Sidebar() {
               key={item.path}
               to={item.path}
               end={item.path === "/"}
+              title={!isOpen ? item.name : ""}
               className={({ isActive }) =>
                 `nav-item ${isActive ? "active" : ""}`
               }
             >
               <Icon size={19} />
-              <span>{item.name}</span>
+              {isOpen && <span>{item.name}</span>}
             </NavLink>
           );
         })}
       </nav>
 
-      <div className="sidebar-footer">
-        <span>산업 현장의 안전을</span>
-        <span>더 스마트하게</span>
-      </div>
+      {isOpen && (
+        <div className="sidebar-footer">
+          <span>산업 현장의 안전을</span>
+          <span>더 스마트하게</span>
+        </div>
+      )}
     </aside>
   );
 }
