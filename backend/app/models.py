@@ -1,0 +1,73 @@
+from datetime import date
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+Short = Annotated[str, Field(min_length=1, max_length=300)]
+Text = Annotated[str, Field(min_length=1, max_length=10000)]
+OptionalText = Annotated[str, Field(max_length=10000)] | None
+Identifier = Annotated[str, Field(min_length=1, max_length=120)]
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True, allow_inf_nan=False)
+
+class SiteInput(StrictModel):
+    name: Short
+    location: Annotated[str, Field(max_length=500)] | None = None
+
+class MeasureInput(StrictModel):
+    text: Text
+
+class RiskItemInput(StrictModel):
+    risk_item_id: Identifier | None = None
+    catalog_id: Identifier | None = None
+    origin_run_id: Identifier | None = None
+    hazard: Text
+    current_measures: OptionalText = None
+    current_risk_level: Annotated[str, Field(max_length=80)] | None = None
+    expected_risk_level: Annotated[str, Field(max_length=80)] | None = None
+    assignee_name: Annotated[str, Field(max_length=100)] | None = None
+    assignee_department: Annotated[str, Field(max_length=150)] | None = None
+    due_date: date | None = None
+    completed_date: date | None = None
+    measures: list[MeasureInput] = Field(default_factory=list, max_length=30)
+
+class TaskInput(StrictModel):
+    task_id: Identifier | None = None
+    name: Short
+    description: Annotated[str, Field(max_length=10000)] = ''
+    conditions: Annotated[str, Field(max_length=5000)] = ''
+    risk_items: list[RiskItemInput] = Field(default_factory=list, max_length=100)
+
+class AssessmentInput(StrictModel):
+    site_id: Identifier
+    title: Short
+    assessment_date: date | None = None
+    author_name: Annotated[str, Field(max_length=100)] | None = None
+    document_state: Literal['draft', 'saved'] = 'draft'
+    tasks: list[TaskInput] = Field(default_factory=list, max_length=30)
+
+    @model_validator(mode='after')
+    def bound_aggregate_and_unique_ids(self):
+        if sum(len(t.risk_items) for t in self.tasks)>300:
+            raise ValueError('A single assessment supports at most 300 risk items.')
+        for ids in ([t.task_id for t in self.tasks if t.task_id],
+                    [r.risk_item_id for t in self.tasks for r in t.risk_items if r.risk_item_id]):
+            if len(ids)!=len(set(ids)):
+                raise ValueError('Duplicate task/risk item IDs are not allowed.')
+        return self
+
+class AssessmentUpdate(AssessmentInput):
+    expected_version: int = Field(ge=1)
+
+class DraftRequest(StrictModel):
+    work_text: Text
+    chunk_ids: list[Identifier] = Field(default_factory=list, max_length=10)
+
+class GroundedCandidate(StrictModel):
+    hazard: Text
+    suggested_current_measures: OptionalText = None
+    proposed_reduction_measures: list[Text] = Field(default_factory=list, max_length=20)
+    citation_chunk_ids: list[Identifier] = Field(min_length=1, max_length=10)
+
+class GeneratedDraft(StrictModel):
+    candidates: list[GroundedCandidate] = Field(min_length=0, max_length=30)

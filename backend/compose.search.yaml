@@ -1,0 +1,18 @@
+# Optional local-only BM25 profile. Analysis code and corpus are mounted read-only.
+services:
+  api:
+    environment:
+      SEARCH_BACKEND: bm25
+      ANALYSIS_REPO_PATH: /opt/analysis
+      BM25_DATA_PATH: /opt/search/risk_documents.jsonl
+      BM25_SOURCE_SHA256: ${BM25_SOURCE_SHA256:?set the imported original XLSX SHA256}
+      BM25_MODE: ${BM25_MODE:-B}
+    volumes:
+      - type: bind
+        source: ${ANALYSIS_REPO_PATH:?set trusted analysis checkout}/src
+        target: /opt/analysis/src
+        read_only: true
+      - type: bind
+        source: ${BM25_DATA_PATH:?set private absolute JSONL file path}
+        target: /opt/search/risk_documents.jsonl
+        read_only: true
