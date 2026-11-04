@@ -28,6 +28,8 @@ pytestmark=pytest.mark.mysql
 def mysql_db(source_bundle):
     url=os.environ.get('TEST_MYSQL_URL')
     if not url:pytest.skip('Live MySQL unavailable: TEST_MYSQL_URL is not configured.')
+    if os.environ.get('MYSQL_TEST_ALLOW_RESET') != 'disposable_test_only':
+        pytest.fail('Refusing database reset without MYSQL_TEST_ALLOW_RESET=disposable_test_only.')
     parsed=make_url(url)
     if parsed.drivername!='mysql+pymysql' or not (parsed.database or '').startswith('risk_test_'):
         pytest.fail('Refusing to clear a non-disposable database. TEST_MYSQL_URL must name risk_test_* with mysql+pymysql.')

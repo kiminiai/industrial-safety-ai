@@ -19,6 +19,9 @@ from .security import RequestBoundaryMiddleware
 from .providers import local_model_from_env
 from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput
 from .repository import Repository
+from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
+                            RefinedSearchResponse, clarify, context_record)
+from .search_service import retrieve as retrieve_results
 
 
 def create_app(*, database=None, database_url=None, api_key=None, search_provider=None, draft_provider=None,
@@ -33,22 +36,22 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         db=Database(url)
     else:
         db=database
-    repo=Repository(db); search=search_provider or DisabledSearch()
+    repo=Repository(db); search=search_provider if search_provider is not None else DisabledSearch()
     if draft_provider is None: draft_provider=local_model_from_env()
     drafts=DraftService(repo,draft_provider,model_timeout_seconds)
     @asynccontextmanager
     async def lifespan(app):
         nonlocal search
-        if db.is_test: db.initialize()
-        else: db.check_ready(deep=True)
         try:
+            if db.is_test: db.initialize()
+            else: db.check_ready(deep=True)
             if search_provider is None:
                 search=search_from_env(repo)
             app.state.search_provider=search
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.3.0',lifespan=lifespan,
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.4.0',lifespan=lifespan,
                 description='로컬 단일 팀용 개발 API. AI 최종 판정·승인·TBM 기능은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
@@ -102,6 +105,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return {'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
                 'search':search.status() if isinstance(search,AnalysisBM25Search) else None,
                 'model_connected':draft_provider is not None,'scope':'local_single_team',
+                'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
     @api.get('/data/summary')
     def summary(): return repo.summary()
@@ -119,27 +123,19 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     def chunk(chunk_id:str): return repo.chunk(chunk_id)
     @api.get('/search')
     def retrieve(q:str=Query(min_length=1,max_length=10000),limit:int=Query(5,ge=1,le=20)):
-        if not q.strip(): raise DomainError('EMPTY_QUERY','작업 내용을 입력하세요.',422)
-        try: hits=search.search(q,limit)
-        except DomainError: raise
-        except Exception as exc: raise DomainError('SEARCH_FAILED','검색 처리에 실패했습니다.',502) from exc
-        if not isinstance(hits,list): raise DomainError('INVALID_SEARCH_OUTPUT','검색 결과 형식이 잘못됐습니다.',502)
-        items=[]; seen=set()
-        for h in hits[:limit]:
-            if not isinstance(h,dict) or not isinstance(h.get('chunk_id'),str):
-                raise DomainError('INVALID_SEARCH_OUTPUT','검색 결과의 근거 ID가 필요합니다.',502)
-            if h['chunk_id'] in seen: continue
-            try: evidence=repo.chunk(h['chunk_id'])
-            except DomainError as exc: raise DomainError('INVALID_SEARCH_REFERENCE','검색 인덱스와 원문 저장소가 일치하지 않습니다.',502) from exc
-            item={'rank':len(items)+1,'evidence':evidence}
-            if isinstance(search,AnalysisBM25Search):
-                item.update({k:h[k] for k in ('document_id','document_uid','score','metadata',
-                    'source_ids','source_records','source_count','catalog_id')})
-                item['citation_chunk_id']=h['chunk_id']
-            items.append(item); seen.add(h['chunk_id'])
-        return {'items':items,'state':'results' if items else 'no_results',
-                'search':search.status() if isinstance(search,AnalysisBM25Search) else None,
-                'notice':'검색 순위는 안전성 판단이 아닙니다. 근거와 현장 조건을 확인하세요.'}
+        return retrieve_results(repo, search, q, limit)
+
+    @api.post('/search/clarify',response_model=ClarificationResponse)
+    def clarification(data:ClarificationRequest):
+        return clarify(repo, data)
+
+    @api.post('/search/refine',response_model=RefinedSearchResponse)
+    def refined_search(data:RefinedSearchRequest):
+        context = context_record(data)
+        result = retrieve_results(repo, search, context['effective_query'], data.limit)
+        return {**result, 'request_context': context,
+                'notice': result['notice'] + ' 사용자 답변은 원본 사례와 별도의 작업정보입니다.'}
+
     @api.post('/drafts')
     async def draft(data:DraftRequest,idempotency_key:Annotated[str|None,Header()]=None):
         if idempotency_key is not None and not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',idempotency_key):

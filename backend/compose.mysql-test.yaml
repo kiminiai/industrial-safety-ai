@@ -1,0 +1,41 @@
+# Disposable synthetic-only test stack: no published ports or persistent volumes.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: risk_test_ci
+      MYSQL_USER: risk_test_runner
+      MYSQL_PASSWORD: ${RISK_TEST_PASSWORD:?use scripts/run_mysql_tests.py}
+      MYSQL_ROOT_PASSWORD: ${RISK_TEST_ROOT_PASSWORD:?use scripts/run_mysql_tests.py}
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_0900_bin]
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: [CMD, mysqladmin, ping, --host=127.0.0.1, --silent]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    networks: [test_only]
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+    environment:
+      TEST_MYSQL_URL: mysql+pymysql://risk_test_runner:${RISK_TEST_PASSWORD:?use runner}@mysql/risk_test_ci?charset=utf8mb4
+      MYSQL_TEST_ALLOW_RESET: disposable_test_only
+      SEARCH_BACKEND: disabled
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+    depends_on:
+      mysql:
+        condition: service_healthy
+    command: [python, scripts/verify_backend.py, --mysql]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [test_only]
+networks:
+  test_only:
+    internal: true
