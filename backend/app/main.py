@@ -51,14 +51,14 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.4.0',lifespan=lifespan,
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.4.1',lifespan=lifespan,
                 description='로컬 단일 팀용 개발 API. AI 최종 판정·승인·TBM 기능은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
-    allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000').split(',') if s.strip()]
+    allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',') if s.strip()]
     if '*' in allowed: raise RuntimeError('Wildcard CORS is not enabled in this development package.')
     app.add_middleware(CORSMiddleware,allow_origins=allowed,allow_credentials=False,
-                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID'])
+                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After'])
 
     async def guard(x_project_key: Annotated[str | None,Header()]=None):
         if not x_project_key or not x_project_key.isascii() or not secrets.compare_digest(x_project_key,token):
@@ -105,6 +105,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return {'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
                 'search':search.status() if isinstance(search,AnalysisBM25Search) else None,
                 'model_connected':draft_provider is not None,'scope':'local_single_team',
+                'model_status':{'configured':draft_provider is not None,'reachability':'not_probed','quality_validated':False},
                 'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
     @api.get('/data/summary')

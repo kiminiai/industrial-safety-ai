@@ -1,0 +1,125 @@
+/** Frontend handoff only: no UI edits, persistent secrets, auto-save or write retries. */
+export class RiskApiError extends Error {
+  constructor(message, details = {}) {
+    super(message); this.name = 'RiskApiError';
+    Object.assign(this, {code:'CLIENT_ERROR', status:0, requestId:null, retryAfter:null, fields:[]}, details);
+  }
+}
+function object(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new TypeError('Request object required.');
+  return v;
+}
+function id(v) {
+  if (typeof v !== 'string' || !/^[A-Za-z0-9_.:-]{1,120}$/.test(v)) throw new TypeError('Valid backend ID required.');
+  return encodeURIComponent(v);
+}
+function key(v) {
+  if (typeof v !== 'string' || !/^[A-Za-z0-9_.:-]{8,100}$/.test(v)) throw new TypeError('Keep one Idempotency-Key per logical write.');
+  return v;
+}
+function integer(v, min, max) {
+  if (!Number.isSafeInteger(v) || v<min || v>max) throw new TypeError('Integer outside allowed range.');
+  return v;
+}
+function text(v) {
+  if (typeof v !== 'string' || !v.trim() || [...v].length>10000 || v.includes('\0') ||
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(v)) throw new TypeError('Valid nonblank work text required.');
+  return v;
+}
+function page(v={}) {
+  object(v);return {...v,limit:integer(v.limit??20,1,100),offset:integer(v.offset??0,0,Number.MAX_SAFE_INTEGER)};
+}
+export function newRequestKey() {
+  if (!globalThis.crypto?.randomUUID) throw new Error('crypto.randomUUID required.');
+  return globalThis.crypto.randomUUID();
+}
+/** DOC-xxxxx is not a chunk ID. Only use explicitly selected reference items. */
+export function draftRequestFromSelection(workText, selected) {
+  text(workText);
+  if (!Array.isArray(selected) || selected.length<1 || selected.length>10) throw new TypeError('Select 1–10 references.');
+  const ids=selected.map(item=>{
+    object(item);const chunk=item.citation_chunk_id??item.evidence?.chunk_id;id(chunk);
+    if (item.citation_chunk_id && item.evidence?.chunk_id && item.citation_chunk_id!==item.evidence.chunk_id) throw new TypeError('Evidence IDs differ.');
+    return chunk;
+  });
+  return {work_text:workText,chunk_ids:[...new Set(ids)]};
+}
+/** Preserve author, IDs and provenance; do not PUT the server detail unchanged. */
+export function assessmentUpdatePayload(detail,changes={}) {
+  object(detail);object(changes);integer(detail.version,1,Number.MAX_SAFE_INTEGER);
+  const fields=['site_id','title','assessment_date','author_name','document_state','tasks'];
+  if (Object.keys(changes).some(k=>!fields.includes(k))) throw new TypeError('Unsupported assessment change.');
+  if (!Array.isArray(detail.tasks) || detail.tasks.some(t=>!Array.isArray(t.risk_items)||t.risk_items.some(r=>!Array.isArray(r.measures)))) throw new TypeError('Complete detail required; missing lists must not become deletions.');
+  const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
+  const risks=['risk_item_id','catalog_id','origin_run_id','hazard','current_measures','current_risk_level','expected_risk_level','assignee_name','assignee_department','due_date','completed_date'];
+  return {...pick(detail,fields),expected_version:detail.version,
+    tasks:detail.tasks.map(t=>({...pick(t,['task_id','name','description','conditions']),
+      risk_items:t.risk_items.map(r=>({...pick(r,risks),measures:r.measures.map(m=>({text:m.text}))}))})),...structuredClone(changes)};
+}
+/** baseUrl is a server root. Temporary team key is not production user authentication. */
+export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=globalThis.fetch}={}) {
+  const base=new URL(baseUrl),local=['localhost','127.0.0.1','[::1]'].includes(base.hostname);
+  if (!['http:','https:'].includes(base.protocol)||(base.protocol==='http:'&&!local)||base.username||base.password||base.search||base.hash||base.pathname!=='/') throw new TypeError('Use HTTPS root or HTTP loopback; no credentials in URL.');
+  integer(timeoutMs,1,300000);
+  if (typeof fetchImpl!=='function'||typeof getProjectKey!=='function') throw new TypeError('fetch and temporary key provider required.');
+  async function request(method,path,{query,body,requestKey,signal,authenticated=true}={}) {
+    const url=new URL(path,base);
+    for (const [k,v] of Object.entries(query??{})) if (v!==null&&v!==undefined) url.searchParams.set(k,String(v));
+    const headers={Accept:'application/json'};
+    if (authenticated) {
+      const token=await getProjectKey();
+      if (typeof token!=='string'||token.length<32||! /^[\x21-\x7e]+$/.test(token)) throw new RiskApiError('개발용 접근 키를 확인하세요.',{code:'PROJECT_KEY_REQUIRED'});
+      headers['X-Project-Key']=token;
+    }
+    if (requestKey!==undefined) headers['Idempotency-Key']=key(requestKey);
+    let encoded;
+    if (body!==undefined) {
+      headers['Content-Type']='application/json';
+      try {encoded=JSON.stringify(body);} catch {throw new RiskApiError('요청 JSON 변환에 실패했습니다.',{code:'INVALID_REQUEST_BODY'});}
+    }
+    if (signal?.aborted) throw new RiskApiError('요청을 취소했습니다.',{code:'REQUEST_CANCELLED'});
+    const controller=new AbortController();let timedOut=false;
+    const cancel=()=>controller.abort();signal?.addEventListener('abort',cancel,{once:true});
+    const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeoutMs);
+    try {
+      const response=await fetchImpl(url.toString(),{method,headers,...(encoded===undefined?{}:{body:encoded}),signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
+      const requestId=response.headers.get('X-Request-ID');let data;
+      try {data=await response.json();} catch (e) {
+        if (controller.signal.aborted) throw e;
+        throw new RiskApiError('API가 JSON 응답을 반환하지 않았습니다.',{code:'INVALID_RESPONSE',status:response.status,requestId});
+      }
+      if (!response.ok) throw new RiskApiError(typeof data?.error?.message==='string'?data.error.message:'API 요청 실패',{
+        code:typeof data?.error?.code==='string'?data.error.code:'HTTP_ERROR',status:response.status,requestId,
+        retryAfter:response.headers.get('Retry-After'),fields:Array.isArray(data?.error?.fields)?data.error.fields:[]});
+      return data;
+    } catch (e) {
+      if (e instanceof RiskApiError) throw e;
+      if (controller.signal.aborted) throw new RiskApiError(timedOut?'시간 초과입니다. 입력과 요청 키를 보존하세요.':'요청을 취소했습니다.',{code:timedOut?'REQUEST_TIMEOUT':'REQUEST_CANCELLED'});
+      throw new RiskApiError('API 주소·권한·CORS를 확인하세요.',{code:'NETWORK_ERROR'});
+    } finally {clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
+  }
+  const p='/api/v1';
+  return Object.freeze({
+    health:(o={})=>request('GET','/health',{...o,authenticated:false}),
+    ready:(o={})=>request('GET','/ready',{...o,authenticated:false}),
+    capabilities:(o={})=>request('GET',`${p}/capabilities`,o),
+    summary:(o={})=>request('GET',`${p}/data/summary`,o),
+    listSites:(q={},o={})=>request('GET',`${p}/sites`,{...o,query:page(q)}),
+    createSite:(v,o={})=>request('POST',`${p}/sites`,{...o,body:object(v)}),
+    listHazards:(q={},o={})=>request('GET',`${p}/hazards`,{...o,query:page(q)}),
+    getHazard:(i,o={})=>request('GET',`${p}/hazards/${id(i)}`,o),
+    getEvidence:(i,o={})=>request('GET',`${p}/sources/chunks/${id(i)}`,o),
+    search:(q,k=5,o={})=>request('GET',`${p}/search`,{...o,query:{q:text(q),limit:integer(k,1,20)}}),
+    clarify:(v,o={})=>request('POST',`${p}/search/clarify`,{...o,body:object(v)}),
+    refine:(v,o={})=>request('POST',`${p}/search/refine`,{...o,body:object(v)}),
+    createDraft:(v,k,o={})=>request('POST',`${p}/drafts`,{...o,body:object(v),requestKey:key(k)}),
+    draftFromSelection:(q,selected,k,o={})=>request('POST',`${p}/drafts`,{...o,body:draftRequestFromSelection(q,selected),requestKey:key(k)}),
+    getDraft:(i,o={})=>request('GET',`${p}/drafts/${id(i)}`,o),
+    createAssessment:(v,k,o={})=>request('POST',`${p}/assessments`,{...o,body:object(v),requestKey:key(k)}),
+    updateAssessment:(i,v,k,o={})=>{object(v);integer(v.expected_version,1,Number.MAX_SAFE_INTEGER);return request('PUT',`${p}/assessments/${id(i)}`,{...o,body:v,requestKey:key(k)});},
+    listAssessments:(q={},o={})=>request('GET',`${p}/assessments`,{...o,query:page(q)}),
+    getAssessment:(i,o={})=>request('GET',`${p}/assessments/${id(i)}`,o),
+    revisions:(i,o={})=>request('GET',`${p}/assessments/${id(i)}/revisions`,o),
+    revision:(i,v,o={})=>request('GET',`${p}/assessments/${id(i)}/revisions/${integer(v,1,Number.MAX_SAFE_INTEGER)}`,o),
+  });
+}

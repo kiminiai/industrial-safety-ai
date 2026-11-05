@@ -1,0 +1,30 @@
+API 인계·연결 경계 검증 / 2026-11-05 / v0.4.1
+
+기준: feature/backend a17c9a7. 백엔드만 변경.
+로컬 v0.2 ZIP에 현재 실행코드를 복원하고 main/clarification/analysis_search/
+corpus_snapshot/search_service의 Git blob SHA를 현재 원격과 일치 확인했다.
+원격의 다른 파일이나 기존 테스트를 삭제/대체하지 않는다.
+
+이번 실제 실행
+선택 회귀 기준선: Python 155 passed, 8 skipped.
+수정 후 선택 회귀+신규: Python 179 passed, 8 skipped, 실패0, 경고2.
+신규 Python 24개: CORS·상태 표시·읽기 전용 진단·실제 TCP 호출모듈 시험.
+Node 단위검사: 44 passed, 실패0.
+실제 loopback HTTP: 주 클라이언트 27회 + 별도 잘못된 키 검사.
+검색→질문→재검색→근거 선택→초안→검토된 평가 저장→수정→이력/충돌 검사.
+HTTP 시험은 Python 통과 179개 중 1개이므로 요청 수를 테스트 건수에 더하지 않는다.
+
+범위와 한계
+이전 전체 326개 테스트를 이번에 모두 복원/재실행한 것은 아니다.
+179는 선택한 기존155+신규24이며, 326에 더해서 새 전체 수치로 쓰지 않는다.
+MySQL 실제 엔진 8개는 미실행이며 통과가 아니다.
+HTTP 시험의 DB는 명시적 SQLite 시험 복사본, 검색/생성은 합성 공급자다.
+실제 팀 프론트 UI·MySQL·LLM·BM25 관련성 검증과 다르다.
+Docker/MySQL 서버 접근 없음. 브라우저 Chromium 실행파일 부재로 UI 자동화 미실행.
+CORS는 HTTP preflight 검사. Uvicorn의 WebSocket 의존성 deprecated 경고2건 별도.
+기업자료 변경·외부 모델 전송·공개 배포·유료 호출 없음.
+
+재실행
+python -m pytest tests/test_integration_boundary.py tests/test_client_transport.py -q
+node --test tests/client/risk-api.test.mjs
+python scripts/check_integration.py --frontend-origin http://localhost:5173

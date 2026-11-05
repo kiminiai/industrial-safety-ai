@@ -1,0 +1,81 @@
+프론트 ↔ 백엔드 API 인계 / 2026-11-05 / v0.4.1
+
+[범위와 역할]
+backend/clients/risk-api.mjs는 프론트 담당자가 가져다 쓸 호출 모듈이다.
+feature/frontend의 화면 파일은 수정하지 않았다. 모듈 시험은 실제 팀 화면 연결 완료가 아니다.
+백엔드: API 규격, 분석 함수 호출, DB, 모델 호출, 출처 검증, 오류/충돌 처리.
+프론트: 버튼/입력에 호출 연결, 화면 상태, 로딩/오류, 근거 표시, 사용자 수정.
+분석: 전처리 자료, 검색 함수·버전·실행조건, 관련성 평가와 검색 설정 인계.
+
+[실제 통신 방식]
+프론트 → HTTP/JSON → FastAPI /api/v1
+FastAPI → Python 직접 호출 → BM25Retriever.search(query, top_k)
+FastAPI → SQLAlchemy+PyMySQL → MySQL (실제 서버 이관/검증 남음)
+FastAPI → HTTP /v1/chat/completions → 로컬 LLM (실제 모델 미연결)
+현재 분석 검색은 별도 HTTP 검색 서버가 아니다.
+
+[클라이언트 사용]
+import {createRiskApi,newRequestKey,assessmentUpdatePayload} from './risk-api.mjs';
+const api=createRiskApi({
+  baseUrl:'http://127.0.0.1:8000',
+  getProjectKey:()=>temporaryDevelopmentKey,
+});
+baseUrl은 서버 루트이며 /api/v1을 뒤에 붙이지 않는다.
+공유 접근키는 승인된 로컬/팀 개발용이다. 사용자 로그인·개별 권한을 대신하지 않는다.
+코드/Git/브라우저 영구 저장소에 키를 넣지 않는다. DB/모델 비밀키를 프론트에 주지 않는다.
+CORS_ORIGINS를 명시한 환경에서는 실제 화면 origin을 그 설정에 추가해야 한다.
+기본 localhost/127.0.0.1의 5173·3000 포트 허용은 공개배포 허가가 아니다.
+
+[HTTP 동작 → 클라이언트 메서드]
+GET /health → health()
+GET /ready → ready()
+GET /api/v1/capabilities → capabilities()
+GET /api/v1/data/summary → summary()
+POST /api/v1/sites → createSite(data)
+GET /api/v1/sites → listSites(params)
+GET /api/v1/hazards → listHazards(params)
+GET /api/v1/hazards/{catalog_id} → getHazard(id)
+GET /api/v1/sources/chunks/{chunk_id} → getEvidence(id)
+GET /api/v1/search?q=...&limit=... → search(workText,limit)
+POST /api/v1/search/clarify → clarify(data)
+POST /api/v1/search/refine → refine(data)
+POST /api/v1/drafts → createDraft(data,requestKey)
+GET /api/v1/drafts/{run_id} → getDraft(id)
+POST /api/v1/assessments → createAssessment(data,requestKey)
+GET /api/v1/assessments → listAssessments(params)
+GET /api/v1/assessments/{assessment_id} → getAssessment(id)
+PUT /api/v1/assessments/{assessment_id} → updateAssessment(id,data,requestKey)
+GET /api/v1/assessments/{assessment_id}/revisions → revisions(id)
+GET /api/v1/assessments/{assessment_id}/revisions/{version} → revision(id,version)
+
+[검색 → 초안]
+사용자가 선택한 1~10개를 api.draftFromSelection(workText,selectedItems,requestKey)에 전달한다.
+분석 DOC-xxxxx는 초안 근거 ID가 아니다. citation_chunk_id 또는 evidence.chunk_id를 쓴다.
+재검색 이후에는 request_context.effective_query를 workText로 사용한다.
+catalog_id는 평가표 위험항목의 원본 참조, run_id는 초안 생성 이력 참조다.
+검색 결과·AI 초안을 안전 판정 또는 최종 승인으로 표시하거나 자동 저장하지 않는다.
+
+[저장 → 수정]
+const requestKey=newRequestKey();
+const saved=await api.createAssessment(reviewedPayload,requestKey);
+const detail=await api.getAssessment(saved.assessment_id);
+const update=assessmentUpdatePayload(detail,{title:'사용자가 수정한 제목'});
+await api.updateAssessment(detail.assessment_id,update,newRequestKey());
+같은 논리적 저장의 네트워크 재시도에는 같은 요청 키를 보존한다. 새 수정은 새 키다.
+expected_version은 조회한 version이다. 409 VERSION_CONFLICT면 최신 내용과 사용자 변경을 비교한다.
+assessmentUpdatePayload는 서버 전용 필드를 제외하고 작성자·항목 ID·출처를 보존한다.
+누락된 목록을 삭제로 간주하지 않도록 전체 상세 응답을 사용해야 한다.
+POST /sites에는 현재 멱등키 보장이 없다. 중복 클릭을 막고 결과 불명 시 조회로 확인한다.
+
+[오류와 상태]
+401 접근키 / 422 입력·근거 / 409 충돌 / 429 생성 중 / 503 미연결 / 504 시간 초과.
+RiskApiError: status,code,requestId,retryAfter,fields. 자동 재시도 없음.
+검색 no_results는 안전함이 아니다. 모델 미연결을 가짜 초안으로 대체하지 않는다.
+model_connected는 기존 호환 필드다. model_status.configured는 설정 여부,
+reachability=not_probed는 실제 접속을 시험하지 않았다는 뜻이다.
+
+[읽기 전용 연결 점검]
+BACKEND_API_KEY를 환경변수로 전달한 뒤 실행:
+python scripts/check_integration.py --base-url http://127.0.0.1:8000 --frontend-origin http://localhost:5173
+GET/OPTIONS만 수행한다. 실제 모델 호출·DB 저장·프론트 화면 동작을 검사한 것은 아니다.
+API 규격은 해당 서버 /openapi.json을 기준으로 한다.
