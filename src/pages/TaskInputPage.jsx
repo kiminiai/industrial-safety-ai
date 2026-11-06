@@ -1,5 +1,6 @@
 import {useState} from "react";
 import mockHazards from "../mocks/mockHazards";
+import { useNavigate } from "react-router-dom";
 
 function TaskInputPage() {
 
@@ -13,6 +14,8 @@ function TaskInputPage() {
     ]);
     const [hazards, setHazards] = useState([]);
     const [selecthaz, setselecthaz] = useState([]);
+
+    const navigate = useNavigate();
 
     const handleSend = () => {
         // 입력 내용이 비어있으면 전송하지 않음
@@ -43,6 +46,15 @@ function TaskInputPage() {
 
     };
 
+    const handleNext = ()=>{
+        const selected = hazards.filter((haz)=>selecthaz.includes(haz.id));
+
+        navigate("/assessment/draft", {
+            state:{
+                selectedHazards: selected
+            }
+        });
+    };
 
     return (
         <div className={"chat-page"}>
@@ -94,6 +106,10 @@ function TaskInputPage() {
                         <div className="hazard-count">
                             {selecthaz.length}개 항목 선택됨
                         </div>
+                        <button
+                        type={"button"}
+                        disabled={selecthaz.length === 0}
+                        onClick={handleNext}>위험성 평가표 초안 작성</button>
                     </div>
                 )}
             </div>

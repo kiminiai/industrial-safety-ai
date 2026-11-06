@@ -7,6 +7,7 @@ import HomePage from "./pages/HomePage";
 import TaskInputPage from "./pages/TaskInputPage";
 import AssessmentListPage from "./pages/AssessmentListPage";
 import SettingsPage from "./pages/SettingsPage";
+import AssessmentDraftPage from "./pages/AssessmentDraftPage";
 
 function App() {
   return (
@@ -18,6 +19,11 @@ function App() {
           path="/assessment/new"
           element={<TaskInputPage />}
         />
+
+          <Route
+            path="/assessment/draft"
+            element={<AssessmentDraftPage/>}
+          />
 
         <Route
           path="/assessments"
