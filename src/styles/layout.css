@@ -2,8 +2,8 @@
 .app-frame {
   display: flex;
   width: 100%;
-  max-width: 430px;
-  min-height: 100vh;
+  max-width: 540px;
+  min-height: 1080px;
   margin: 0 auto;
   overflow: hidden;
   background: var(--white);

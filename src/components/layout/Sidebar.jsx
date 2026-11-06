@@ -33,7 +33,7 @@ function Sidebar() {
         <div className="brand-icon">
           <ShieldCheck size={23} />
         </div>
-        {isOpen && <span>NeuroFlow</span>}
+        {isOpen && <span>SafeMate</span>}
       </div>
 
       <nav className="sidebar-nav">
