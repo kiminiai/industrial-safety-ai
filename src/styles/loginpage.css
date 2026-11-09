@@ -1,0 +1,195 @@
+
+/* ==============================
+   Login Page
+================================ */
+
+/* 로그인 페이지 배경 */
+.login-page {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 100vh;
+  background: linear-gradient(
+    145deg,
+    #edf3ff 0%,
+    #f7f9ff 45%,
+    #eaf1ff 100%
+  );
+}
+
+/* 모바일 서비스 프레임 */
+.login-frame {
+  align-items: stretch;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* 로그인 영역 */
+.login-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 1080px;
+  padding: 36px 28px;
+
+  box-shadow: 0 8px 30px rgba(35, 75, 145, 0.06);
+}
+
+
+/* 로고 영역 */
+.login-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 38px;
+  text-align: center;
+}
+
+.login-logo-image {
+  width: 112px;
+  height: 112px;
+  margin-bottom: 2px;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 8px rgba(25, 56, 117, 0.08));
+}
+
+.login-logo h1 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.login-logo p {
+  margin: 0;
+  color: #8292b2;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+/* 로그인 폼 */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+}
+
+/* 아이디 / 비밀번호 입력창 */
+.login-input {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 62px;
+  padding: 0 15px;
+
+  border: 1px solid #d8e3f8;
+  border-radius: 12px;
+  color: #8196bd;
+  background: #fbfcff;
+  transition: all 0.2s ease;
+}
+
+.login-input:hover {
+  border-color: #a9c3f5;
+  background: #ffffff;
+}
+
+.login-input:focus-within {
+  border-color: var(--blue);
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(55, 110, 234, 0.09);
+}
+
+.login-input input {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+
+  color: var(--text);
+  background: transparent;
+  font-size: 15px;
+}
+
+.login-input input::placeholder {
+  color: #a1aec7;
+  font-size: 14px;
+}
+
+/* 로그인 오류 */
+.login-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+/* 로그인 버튼 */
+.login-button {
+  position: relative;
+  width: 100%;
+  min-height: 62px;
+  margin-top: 3px;
+
+  border: none;
+  border-radius: 12px;
+  color: #ffffff;
+  background: linear-gradient(
+    135deg,
+    #294f9e,
+    #193875
+  );
+
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+
+  box-shadow: 0 5px 12px rgba(25, 56, 117, 0.16);
+  transition: all 0.2s ease;
+}
+
+.login-button:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(
+    135deg,
+    #3769c5,
+    #20458e
+  );
+  box-shadow: 0 7px 16px rgba(25, 56, 117, 0.22);
+}
+
+.login-button:active {
+  transform: translateY(0);
+  box-shadow: none;
+}
+
+/* 작은 모바일 화면 */
+@media (max-width: 360px) {
+  .login-frame {
+    padding: 12px;
+  }
+
+  .login-card {
+    padding: 30px 18px;
+  }
+
+  .login-logo-image {
+    width: 96px;
+    height: 96px;
+  }
+
+  .login-input {
+    height: 56px;
+  }
+
+  .login-button {
+    min-height: 56px;
+  }
+}
