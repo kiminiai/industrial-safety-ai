@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 const menuItems = [
-  { name: "홈", path: "/", icon: Home },
+  { name: "홈", path: "/homepage", icon: Home },
   { name: "위험성 평가 작성", path: "/assessment/new", icon: ClipboardPenLine },
   { name: "평가표 목록", path: "/assessments", icon: FolderOpen },
   { name: "설정", path: "/settings", icon: Settings },

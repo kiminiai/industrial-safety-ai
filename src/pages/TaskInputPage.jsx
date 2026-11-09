@@ -1,6 +1,7 @@
 import {useState} from "react";
 import mockHazards from "../mocks/mockHazards";
 import { useNavigate } from "react-router-dom";
+import "../styles/pages.css";
 
 function TaskInputPage() {
 
@@ -108,6 +109,7 @@ function TaskInputPage() {
                         </div>
                         <button
                         type={"button"}
+                        className={"gen-button"}
                         disabled={selecthaz.length === 0}
                         onClick={handleNext}>위험성 평가표 초안 작성</button>
                     </div>

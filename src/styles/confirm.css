@@ -1,0 +1,193 @@
+
+/* ==============================
+   최종 확인 및 수정 페이지
+================================ */
+
+.assessment-confirm-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-height: 100%;
+    padding: 18px 14px 30px;
+    background: #f8faff;
+}
+
+/* 페이지 제목 */
+.assessment-confirm-page > h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 19px;
+    font-weight: 800;
+}
+
+/* 작업명 영역 */
+.confirm-work-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 0 14px;
+    border: 1px solid var(--blue-border);
+    border-radius: 10px;
+    background: white;
+}
+
+.confirm-work-name span {
+    flex-shrink: 0;
+    padding-right: 12px;
+    border-right: 1px solid var(--blue-border);
+    color: var(--text-sub);
+    font-size: 12px;
+}
+
+.confirm-work-name strong {
+    flex: 1;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* 위험요인 제목 */
+.assessment-confirm-page > h3 {
+    margin: 2px 0 -7px;
+    color: var(--navy);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+/* 위험요인 카드 */
+.confirm-hazard-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 15px;
+    border: 1px solid #e1e8fa;
+    border-radius: 12px;
+    background: white;
+    box-shadow: 0 3px 12px rgba(40, 75, 140, 0.04);
+}
+
+/* 카드 상단 */
+.confirm-hazard-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.confirm-hazard-header strong {
+    flex: 1;
+    color: var(--navy);
+    font-size: 14px;
+    line-height: 1.6;
+    font-weight: 700;
+}
+
+/* 연필 수정 버튼 */
+.edit-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border: 1px solid #e1e8fa;
+    border-radius: 50%;
+    color: #71809f;
+    background: white;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.edit-button:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--blue-light);
+}
+
+/* 위험요인 상세 내용 */
+.confirm-hazard-card p {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 5px;
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.7;
+    word-break: keep-all;
+}
+
+/* 하단 버튼 */
+.confirm-actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 5px;
+}
+
+.confirm-actions button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-height: 48px;
+    padding: 10px;
+    border: 1px solid var(--blue-border);
+    border-radius: 10px;
+    color: var(--blue);
+    background: white;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.confirm-actions button:last-child {
+    border-color: var(--navy);
+    color: white;
+    background: var(--navy);
+    box-shadow: 0 3px 8px rgba(25, 56, 117, 0.12);
+}
+
+.confirm-actions button:hover {
+    filter: brightness(1.08);
+}
+
+/* 작은 모바일 화면 */
+@media (max-width: 360px) {
+    .assessment-confirm-page {
+        padding: 15px 10px 24px;
+        gap: 14px;
+    }
+
+    .confirm-hazard-card {
+        padding: 12px;
+    }
+
+    .confirm-hazard-card p {
+        grid-template-columns: 85px 1fr;
+        font-size: 11px;
+    }
+}
+
+.confirm-hazard-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex: 1;
+}
+
+.hazard-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: white;
+    background: var(--blue);
+    font-size: 11px;
+    font-weight: 700;
+}

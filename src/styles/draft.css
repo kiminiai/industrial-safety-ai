@@ -1,0 +1,197 @@
+
+/* ==============================
+   Assessment Draft Page
+================================ */
+
+.assessment-input-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  min-height: 100%;
+  padding: 18px 14px 30px;
+  background: #f8faff;
+}
+
+.assessment-input-page > h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.assessment-input-page > p {
+  width: fit-content;
+  margin: -10px 0 0;
+  padding: 6px 12px;
+  border-radius: 20px;
+  color: var(--blue);
+  background: var(--blue-light);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* 선택한 위험요인 카드 */
+.assessment-hazard-card {
+  padding: 18px;
+  border: 1px solid var(--blue-border);
+  border-left: 4px solid var(--blue);
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 3px 12px rgba(40, 75, 140, 0.04);
+}
+
+.assessment-hazard-card h3 {
+  margin: 0 0 9px;
+  color: var(--navy);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.assessment-hazard-card p {
+  margin: 0 0 12px;
+  color: var(--text-sub);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.assessment-hazard-card span {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  color: var(--blue);
+  background: var(--blue-light);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 입력 영역 */
+.assessment-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+}
+
+.assessment-input-group label {
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.assessment-input-group textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 13px;
+  resize: vertical;
+
+  border: 1px solid var(--blue-border);
+  border-radius: 10px;
+  outline: none;
+
+  color: var(--text);
+  background: white;
+  font-size: 13px;
+  line-height: 1.7;
+  transition: 0.2s;
+}
+
+.assessment-input-group textarea::placeholder {
+  color: #a1aec7;
+}
+
+.assessment-input-group textarea:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(55, 110, 234, 0.08);
+}
+
+/* 위험성 수준 선택 */
+.risk-level-options {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.risk-level-options button {
+  flex: 1;
+  min-height: 48px;
+
+  border: 1px solid var(--blue-border);
+  border-radius: 10px;
+
+  color: var(--text-sub);
+  background: white;
+  font-size: 14px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.risk-level-options button:hover {
+  border-color: var(--blue);
+  background: var(--blue-light);
+}
+
+.risk-level-options button.selected {
+  border-color: var(--blue);
+  color: white;
+  background: var(--navy);
+  box-shadow: 0 3px 8px rgba(25, 56, 117, 0.15);
+}
+
+/* 이전 / 다음 버튼 */
+.assessment-navigation {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 5px;
+}
+
+.assessment-navigation button {
+  flex: 1;
+  min-height: 48px;
+  padding: 10px;
+
+  border: 1px solid var(--blue-border);
+  border-radius: 10px;
+
+  color: var(--navy);
+  background: white;
+  font-size: 13px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+.assessment-navigation button:last-child {
+  border-color: var(--navy);
+  color: white;
+  background: var(--navy);
+}
+
+.assessment-navigation button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.assessment-navigation button:disabled {
+  color: #a1aec7;
+  border-color: #e5eaf4;
+  background: #f1f3f8;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* 작은 모바일 화면 */
+@media (max-width: 360px) {
+  .assessment-input-page {
+    padding: 15px 10px 24px;
+    gap: 16px;
+  }
+
+  .assessment-hazard-card {
+    padding: 14px;
+  }
+
+  .assessment-input-group textarea {
+    min-height: 95px;
+  }
+}
