@@ -191,3 +191,35 @@
     font-size: 11px;
     font-weight: 700;
 }
+
+.confirm-work-name input {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 14px;
+}
+
+.hazard-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.delete-button {
+    border: none;
+    background: transparent;
+    color: #e05252;
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.add-hazard-button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    border: 1px dashed #aaa;
+    border-radius: 10px;
+    background: white;
+    cursor: pointer;
+    font-size: 14px;
+}

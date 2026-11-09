@@ -1,0 +1,294 @@
+
+/* ==============================
+   평가표 목록 페이지
+================================ */
+
+.assessment-list-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-height: 100%;
+    padding: 18px 14px 30px;
+    background: #f8faff;
+}
+
+/* 페이지 제목 */
+.assessment-list-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5eaf6;
+    color: var(--navy);
+}
+
+.assessment-list-header h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 800;
+}
+
+/* 검색 및 필터 */
+.assessment-filter-area {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid #e1e8fa;
+    border-radius: 12px;
+    background: white;
+}
+
+.assessment-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 100%;
+    min-width: 0;
+    height: 42px;
+    padding: 0 11px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    color: #8292b1;
+}
+
+.assessment-search:focus-within {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(55, 110, 234, 0.08);
+}
+
+.assessment-search input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    color: var(--text);
+    background: transparent;
+    font-size: 12px;
+}
+
+.assessment-search input::placeholder {
+    color: #9ba9c2;
+}
+
+.assessment-filter-area select {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 8px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    outline: none;
+    color: var(--navy);
+    background: white;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.filter-reset-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    color: var(--blue);
+    background: white;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* 목록 테이블 */
+.assessment-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--blue-border);
+    border-radius: 10px;
+    background: white;
+}
+
+.assessment-table {
+    width: 100%;
+    min-width: 680px;
+    border-collapse: collapse;
+    text-align: center;
+    font-size: 11px;
+}
+
+.assessment-table thead {
+    color: var(--navy);
+    background: #eaf0ff;
+}
+
+.assessment-table th {
+    height: 42px;
+    padding: 8px 6px;
+    font-weight: 700;
+    white-space: nowrap;
+    border-bottom: 1px solid #dce5fa;
+}
+
+.assessment-table td {
+    height: 46px;
+    padding: 7px 6px;
+    color: var(--text);
+    border-bottom: 1px solid #e8edf8;
+    white-space: nowrap;
+}
+
+.assessment-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.assessment-table tbody tr:hover {
+    background: #f8faff;
+}
+
+.work-name-cell {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 상태 표시 */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 46px;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.status-badge.completed {
+    color: #15966c;
+    background: #dcf8eb;
+}
+
+.status-badge.incomplete {
+    color: #df5555;
+    background: #ffe6e6;
+}
+
+/* 알림 및 다운로드 버튼 */
+.notify-button,
+.download-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    color: var(--blue);
+    background: white;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.notify-button:hover,
+.download-button:hover,
+.filter-reset-button:hover {
+    border-color: var(--blue);
+    background: var(--blue-light);
+}
+
+.empty-cell {
+    color: #aab5c9;
+}
+
+/* 검색 결과 없음 */
+.empty-list {
+    height: 100px !important;
+    color: var(--text-sub) !important;
+    text-align: center;
+}
+
+/* 페이지네이션 */
+.assessment-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.assessment-pagination button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 29px;
+    height: 29px;
+    border: 1px solid #e1e8fa;
+    border-radius: 50%;
+    color: var(--navy);
+    background: white;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.assessment-pagination button.active {
+    border-color: var(--blue);
+    color: white;
+    background: var(--blue);
+    font-weight: 700;
+}
+
+.assessment-pagination button:disabled {
+    color: #b5bfd1;
+    background: #f2f4f8;
+    cursor: not-allowed;
+}
+
+/* 작은 모바일 화면 */
+@media (max-width: 360px) {
+    .assessment-list-page {
+        padding: 15px 10px 24px;
+        gap: 13px;
+    }
+
+    .assessment-filter-area {
+        padding: 9px;
+        gap: 6px;
+    }
+
+    .assessment-filter-area select {
+        font-size: 10px;
+    }
+
+    .filter-reset-button {
+        padding: 0 7px;
+        font-size: 10px;
+    }
+}
+
+.work-name-button {
+    padding: 0;
+    border: none;
+    color: var(--navy);
+    background: transparent;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.work-name-button:hover {
+    color: var(--blue);
+    text-decoration: underline;
+}
+
+.status-badge:disabled {
+    cursor: default;
+}
