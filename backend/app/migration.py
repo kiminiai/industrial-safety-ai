@@ -26,7 +26,18 @@ def digest(rows):
 
 
 def ordered_tables(names):
-    return [x for x in t.metadata.sorted_tables if x.name in names]
+    from .tbm_schema import metadata as tbm_metadata
+    return [x for x in (*t.metadata.sorted_tables, *tbm_metadata.sorted_tables) if x.name in names]
+
+
+def _tbm_business_tables():
+    from .tbm_schema import preparations, revisions, requests
+    return {table.name: table for table in (preparations, revisions, requests)}
+
+
+def _business_table_map():
+    return {**t.metadata.tables, **_tbm_business_tables()}
+
 
 
 def read_legacy_sqlite(path):
@@ -122,21 +133,34 @@ def apply_snapshot(target, snapshot, *, dry_run=False):
     """Caller supplies a trusted destination; runtime CLI accepts MySQL only."""
     names=set(snapshot)
     allowed=set(t.LEGACY_TABLE_NAMES)|{'draft_requests'}
-    if names not in (set(t.LEGACY_TABLE_NAMES),allowed):
+    tbm_tables = _tbm_business_tables()
+    include_tbm = names == allowed | set(tbm_tables)
+    if names not in (set(t.LEGACY_TABLE_NAMES), allowed, allowed | set(tbm_tables)):
         raise ValueError('Snapshot table set is not an approved schema.')
+    from .tbm_schema import installed, check_ready as check_tbm_ready
+    with target.engine.connect() as probe:
+        has_tbm = installed(probe)
+    if include_tbm:
+        check_tbm_ready(target, deep=True)
+    if has_tbm:
+        allowed |= set(tbm_tables)
+    table_map = _business_table_map()
     for table in ordered_tables(names):
         validate_rows(table,snapshot[table.name])
         snapshot[table.name]=sorted(snapshot[table.name],key=lambda r:tuple(r[x.name] for x in table.primary_key.columns))
     verify_snapshot_integrity(snapshot)
+    if include_tbm:
+        from .tbm_backup import verify_tbm_snapshot
+        verify_tbm_snapshot(snapshot)
     expected={name: {'rows':len(rows),'sha256':digest(rows)} for name,rows in snapshot.items()}
     target.check_ready()
     if dry_run:
         with target.session() as c:
-            counts={name:c.execute(select(func.count()).select_from(t.metadata.tables[name])).scalar() for name in allowed}
+            counts={name:c.execute(select(func.count()).select_from(table_map[name])).scalar() for name in allowed}
         return {'mode':'dry_run','target_dialect':target.dialect,'tables':expected,'target_counts':counts,'written':0}
     with target.session(write=True, exclusive=True) as c:
         acquire_operation_lock(c,'migration:all_business_tables_v2')
-        existing={name:table_rows(c,t.metadata.tables[name]) for name in allowed}
+        existing={name:table_rows(c,table_map[name]) for name in allowed}
         populated=any(existing.values())
         if populated:
             if any(existing.get(name) for name in allowed-names):
@@ -162,17 +186,28 @@ def migrate_sqlite(source,target,*,dry_run=False):
 
 
 def backup_snapshot(db):
-    names=set(t.LEGACY_TABLE_NAMES)|{'draft_requests'}
+    names = set(t.LEGACY_TABLE_NAMES) | {'draft_requests'}
+    from .tbm_schema import installed, verify_extension
     with db.session() as c:
-        tables={x.name:table_rows(c,x) for x in ordered_tables(names)}
-    return {'schema_version':t.SCHEMA_VERSION,'format':'risk-backend-logical-v2','tables':tables,
-            'hashes':{k:digest(v) for k,v in tables.items()}}
+        has_tbm = installed(c.connection)
+        if has_tbm:
+            verify_extension(c.connection, allow_absent=False)
+            names |= set(_tbm_business_tables())
+        tables = {x.name: table_rows(c, x) for x in ordered_tables(names)}
+    # Same transaction captures core sources/assessments and TBM references.
+    return {'schema_version': t.SCHEMA_VERSION,
+            'format': 'risk-backend-logical-v2-tbm-v1' if has_tbm else 'risk-backend-logical-v2',
+            'tables': tables, 'hashes': {k: digest(v) for k, v in tables.items()}}
 
 
-def restore_snapshot(db,backup):
-    if backup.get('format')!='risk-backend-logical-v2' or backup.get('schema_version')!=t.SCHEMA_VERSION:
+def restore_snapshot(db, backup):
+    supported = {'risk-backend-logical-v2', 'risk-backend-logical-v2-tbm-v1'}
+    if backup.get('format') not in supported or backup.get('schema_version') != t.SCHEMA_VERSION:
         raise ValueError('Unrecognized backup format.')
-    tables=backup.get('tables',{})
-    if backup.get('hashes')!={k:digest(v) for k,v in tables.items()}:
+    tables = backup.get('tables', {})
+    has_tbm = backup['format'] == 'risk-backend-logical-v2-tbm-v1'
+    if has_tbm != set(_tbm_business_tables()).issubset(tables):
+        raise ValueError('Backup format and TBM table set do not match.')
+    if backup.get('hashes') != {k: digest(v) for k, v in tables.items()}:
         raise ValueError('Backup hash validation failed.')
-    return apply_snapshot(db,tables)
+    return apply_snapshot(db, tables)

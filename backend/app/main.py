@@ -20,6 +20,8 @@ from .providers import local_model_from_env
 from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput
 from .repository import Repository
 from .public_corpus import install_public_routes
+from .tbm_api import install_tbm_routes
+from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
                             RefinedSearchResponse, clarify, context_record)
 from .search_service import retrieve as retrieve_results
@@ -36,6 +38,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if excel_flag not in ('0', '1'):
         raise RuntimeError('ASSESSMENT_EXCEL_EXPORT_ENABLED must be 0 or 1.')
     excel_enabled = excel_flag == '1'
+    tbm_flag = os.environ.get('TBM_PREPARATION_ENABLED', '0')
+    if tbm_flag not in ('0', '1'):
+        raise RuntimeError('TBM_PREPARATION_ENABLED must be 0 or 1.')
+    tbm_enabled = tbm_flag == '1'
     owns_db=database is None
     token=api_key or os.environ.get('BACKEND_API_KEY','')
     if len(token)<32 or not token.isascii(): raise RuntimeError('Set BACKEND_API_KEY to a private random value of at least 32 characters.')
@@ -53,14 +59,15 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         try:
             if db.is_test: db.initialize()
             else: db.check_ready(deep=True)
+            if tbm_enabled: check_tbm_ready(db, deep=True)
             if search_provider is None:
                 search=search_from_env(repo)
             app.state.search_provider=search
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.5.1',lifespan=lifespan,
-                description='로컬 단일 팀용 개발 API. AI 최종 판정·승인·TBM 기능은 제공하지 않습니다.')
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.6.0',lifespan=lifespan,
+                description='로컬 단일 팀용 작성 지원 API. TBM 준비 초안은 선택적으로 제공하며, 실제 교육 실시·AI 최종 판정·승인은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
     allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',') if s.strip()]
@@ -102,7 +109,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
 
     @app.get('/ready')
     def ready():
-        try: db.check_ready()
+        try:
+            db.check_ready()
+            if tbm_enabled: check_tbm_ready(db)
         except (SQLAlchemyError,RuntimeError):
             return JSONResponse(status_code=503,content={'status':'not_ready'})
         return {'status':'ready'}
@@ -120,6 +129,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'public_source_catalog':{'enabled':True,'purpose_filter':True,'relevance_search':False},
                 'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
                                     'role_authorization':False,'production_ready':False},
+                'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
+                                   'meeting_records':False,'generation':False,'pptx':False,
+                                   'role_authorization':False,'production_ready':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
     @api.get('/data/summary')
     def summary(): return repo.summary()
@@ -211,5 +223,6 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     @api.get('/assessments/{assessment_id}/revisions/{version}')
     def revision(assessment_id:str,version:int): return repo.revision(assessment_id,version)
     install_public_routes(api, repo)
+    app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled, idempotency_dependency=idempotency)
     app.include_router(api)
     return app

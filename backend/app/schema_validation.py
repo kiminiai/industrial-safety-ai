@@ -8,15 +8,25 @@ from .tables import metadata
 
 
 def verify_schema(connection, *, allow_partial=False):
-    inspector = inspect(connection)
-    present = set(inspector.get_table_names())
+    from .tbm_schema import NAMES, verify_extension
+    present = set(inspect(connection).get_table_names())
     expected = set(metadata.tables)
-    if present - expected:
+    if present - expected - NAMES:
         raise RuntimeError('Unexpected tables in the dedicated backend database; no schema is modified.')
+    result = verify_table_shapes(connection, metadata.tables, present & expected,
+                                 allow_partial=allow_partial)
+    verify_extension(connection, allow_absent=True, allow_partial=allow_partial)
+    return result
+
+
+def verify_table_shapes(connection, expected_tables, present, *, allow_partial=False):
+    """Shared strict structural validation, without creating or altering tables."""
+    inspector = inspect(connection)
+    expected = set(expected_tables)
     if not allow_partial and expected - present:
         raise RuntimeError('Backend tables are missing; run the explicit schema initialization.')
     for name in sorted(present & expected):
-        table = metadata.tables[name]
+        table = expected_tables[name]
         actual = {c['name']: c for c in inspector.get_columns(name)}
         if set(actual) != set(table.c.keys()):
             raise RuntimeError(f'Schema mismatch: {name} columns. No automatic alteration is allowed.')

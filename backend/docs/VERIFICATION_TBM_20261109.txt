@@ -1,0 +1,67 @@
+백엔드 v0.6.0 TBM 준비 초안 저장 검증 / 2026-11-09
+부모: b1782ac75ba0a96c011c93c4763113a816577088
+기준: 스프레드시트 요구9·12 / 작업계획표 No.66·73 / 11/8 회의.
+
+구현
+- TBM 준비 초안 입력·수정·목록·상세·수정 이력·참조 버전 안내: API 7개.
+- 사용자 수기 입력, 공통/TBM 공공근거와 기업 이력, 같은 현장의 저장본 평가표 버전을 분리 보존.
+- 중복 요청 재시도, 동시 수정 충돌, 원문/스냅샷 해시, 입력 형식/용량 검증.
+- 별도 확장 테이블 4개, 명시적 init/check/schema-sql CLI, 기능 기본 OFF.
+- 기존 core schema v2 유지. 기존 테이블/기업 원본/분석 순위 변경 없음.
+- 논리 백업/복원에 TBM 최신본·수정 이력·재시도 연결 포함. 기존 백업 포맷 호환.
+- LLM 생성·PPTX·실제 교육 증빙·권한 기능은 미구현이며 capabilities에 구분.
+
+실행 결과
+backend에서 python -m pytest -q --junitxml=<시험 보고서 경로>
+231 passed, 8 skipped, 0 failed / 27.85초.
+구성: 확보된 기존 회귀시험 155개 + 신규 test_tbm_preparations.py 76개.
+이번 신규 시험은 독립 임시 라우터가 아니라 실제 app.main.create_app을 실행한다.
+현재 부모의 main 및 모든 사용 런타임 의존 파일을 Git blob 해시로 대조하여 사용했다.
+기존 provider/검색 코드를 임시 스텁으로 치환해 앱을 실행하지 않았다.
+데이터는 합성 기업/공공자료, DB는 명시적 Database.for_test(SQLite)다.
+
+재현 환경
+Python 3.13.5 / FastAPI 0.128.2 / Pydantic 2.13.5 / SQLAlchemy 2.0.50
+httpx 0.28.1 / pytest 9.0.2.
+
+검사
+- 실제 인증 라우터·OpenAPI 7개 작업·CORS·기능 OFF·스키마 없을 때 시작 실패.
+- 수기 날씨 null, 변경사항 빈 문자열, 한글/공백/줄바꿈 보존; 미입력 사실 자동 보충 없음.
+- 생성/수정 재시도 동일 응답·키 충돌·예전 버전 복원·동시 수정 한 건 성공.
+- 평가표 다른 현장/draft/없는 버전 거부; 공통/TBM 허용·위험평가표 전용 거부.
+- 참조 평가표 변경 이후에도 과거 TBM 원문/해시 불변 및 새 버전 안내.
+- 잘못된 Unicode/제어문자/날짜/중복 근거/임의 추가 필드/형식 한도.
+- 저장·참조 스냅샷 손상, 내부 참조 ID 불일치, 극단적 버전 백업 거부.
+- 선택적 확장 재실행·호환 부분 DDL 복구·비호환 스키마 거부.
+- TBM 포함 전체 백업/빈 대상 복원/재실행, 바뀐 백업 및 확장 미초기화 대상 무쓰기 실패.
+- MySQL DDL 컴파일과 InnoDB/utf8mb4/외래키 구조 확인 (실제 엔진 검증 아님).
+
+정확한 실행 범위
+로컬 기존 회귀시험은 제공된 v0.2 패키지에 있던 155개다.
+최신 원격 전체 테스트/과거 추가 테스트/Node 44개를 모두 다시 실행한 결과가 아니다.
+특히 이전 v0.5.0 신규 88개, v0.5.1 신규 76개 전체를 이번 231개에 합산하지 않았다.
+8 skipped는 실제 MySQL 엔진 시험. 현재 Docker/MySQL 서버·접속정보가 없어 수행하지 않았다.
+SQLite의 동시성/복원 통과를 MySQL 잠금·DDL·복원 통과로 간주하지 않는다.
+실제 공공 API·기업 원본 DB·분석 검색/임베딩·LLM·프론트 화면·운영 배포는 미수행.
+
+대조한 수정 전 핵심 파일
+main.py 03c9962907b8c6d4236ad43d1b6f87649059dcb6
+schema_validation.py 890fcbf2c2b94d6f5b6a8a9dcb07bda9e88ac2a4
+migration.py 0ad74756d27434103d3eb8a11166c9dfb54cd4e8
+변경 없이 사용한 파일
+public_corpus.py 80fe1837a6daac3c037b1b581563240b3f1b02fc
+public_sources.py 610a9983f336857f8f3482b816933b2b73ecb097
+generation.py a0701181f051df0c34e904c243566674ce378405
+analysis_search.py dd333aa4fd67e82ffee62d704b398e64958bc2c6
+clarification.py 1f2fff918f91edbc34836856749925f3d42d2ad2
+corpus_snapshot.py 01dbd58392acb31f6fa3962ce56cc14fd5025844
+search_service.py 279cf3cf704c01dd225f0df135a0981e3679eb22
+assessment_checks.py 3772e4142504f7d661a14ac5012ae6e4301af7d3
+assessment_query.py 4a0ace19f061c1b8c6fd5f11959167e3095743dd
+assessment_export.py 4c4c409857dfc3d31db96fd332e70a7966b2e48c
+
+미완료
+실제 MySQL 확장 적용/엔진 시험, 팀 API 필드 합의, 프론트 실제 연결,
+공공 API 실수집/원본 정제 및 검색, TBM 생성·PPTX·실시기록.
+이번에 작업계획표 No.66·73은 코드/로컬검증 단계만 진행한 것으로 기록한다.
+main 병합·공개 배포·실제 서버 DDL·자료 외부 전송·비밀키 업로드 없음.
