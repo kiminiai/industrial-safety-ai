@@ -20,6 +20,7 @@ from .providers import local_model_from_env
 from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput
 from .repository import Repository
 from .public_corpus import install_public_routes
+from .candidate_api import install_candidate_routes, CONTRACT_VERSION as CANDIDATE_CONTRACT
 from .tbm_api import install_tbm_routes
 from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
@@ -66,7 +67,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.6.0',lifespan=lifespan,
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.6.1',lifespan=lifespan,
                 description='로컬 단일 팀용 작성 지원 API. TBM 준비 초안은 선택적으로 제공하며, 실제 교육 실시·AI 최종 판정·승인은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
@@ -126,6 +127,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
                 'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
                 'assessment_list_filters':True,
+                'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
+                                    'result_stage':'document_retrieval','final_model_selected':False},
                 'public_source_catalog':{'enabled':True,'purpose_filter':True,'relevance_search':False},
                 'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
                                     'role_authorization':False,'production_ready':False},
@@ -222,6 +225,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     def revisions(assessment_id:str): return {'items':repo.revisions(assessment_id)}
     @api.get('/assessments/{assessment_id}/revisions/{version}')
     def revision(assessment_id:str,version:int): return repo.revision(assessment_id,version)
+    install_candidate_routes(api, lambda q, limit: retrieve_results(repo, search, q, limit))
     install_public_routes(api, repo)
     app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled, idempotency_dependency=idempotency)
     app.include_router(api)

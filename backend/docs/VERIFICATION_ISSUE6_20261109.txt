@@ -1,0 +1,43 @@
+이슈 #6 백엔드 v0.6.1 검증 기록 / 2026-11-09
+부모 커밋: 80e2b118fc31d7fcfb391e17afa468b5d5690418
+
+신규: candidate_api.py, checklist_handoff.py, test_issue6_candidates.py, 인계문서.
+main.py: 새 후보 조회 라우터·capabilities 연결 및 버전 0.6.1.
+기존 BM25/분석 코드, 기업 원본, 평가 라벨, DB 스키마 변경 없음.
+
+실행 결과
+python -m pytest tests/test_issue6_candidates.py -q: 67 passed, 0 failed.
+확보한 기존 회귀시험과 함께 python -m pytest -q: 222 passed, 8 skipped, 0 failed.
+구성: 기존 155 + 신규 67. 8 skipped는 실제 MySQL 엔진 시험.
+신규 시험은 합성 문서·합성 평가 데이터와 명시적 SQLite 시험 DB로 수행했다.
+원문 조회·원본행 연결은 실제 Repository/AnalysisBM25Search/search_service 경로를 사용했다.
+순위 계산은 명시적으로 주입한 결정적 시험 대역이다. 실제 BM25/Hybrid/BGE 실행 결과가 아니다.
+
+검증 항목
+- 후보 제외·원순위 보존·부족 슬롯·원본행 수와 문서 수 구분.
+- 모델/코퍼스 버전 충돌·잘못된 문서 및 근거 연결·NaN·잘못된 Unicode·입력 제한.
+- 보호된 APIRouter에서 401/200/422, OpenAPI 등록, no-store 응답.
+- 요청/검색 원문 불변, 현재 안전조치 null 보존, 의미 중복 임의 제거 없음.
+- 3시나리오 5/6/5개 합성 후보 수용, 관련성/대표위험 일치/조건/근거 판정 분리.
+- 판단보류와 미라벨 유지, 다른 시나리오의 위험ID·중복 라벨·버전/질의/원문 불일치 거부.
+- 첫 후보 응답→평가 인계 변환, 후속 제외 페이지를 최초 Top-K 평가로 혼용하지 않음.
+- 읽기 전용 CLI, 비공개 입력 파일 불변, 오류/요약에 원문 미노출.
+
+부모 소스 대조
+main.py 수정 전 Git blob: 53f33f4845984e6702ddaacf1fad3d13ca876fd9
+analysis_search.py: dd333aa4fd67e82ffee62d704b398e64958bc2c6
+search_service.py: 279cf3cf704c01dd225f0df135a0981e3679eb22
+corpus_snapshot.py: 01dbd58392acb31f6fa3962ce56cc14fd5025844
+db.py: d9d16888f61d28cd21f029e4517395f71d96aa70
+repository.py: ff7a7a3440961ec7bac9611f376926956110638f
+tables.py: 803b9bc3151e0a9d6c8122d9f98897b95af21f16
+위 기존 의존 모듈은 부모와 동일한 blob으로 로컬 검증했다.
+main.py는 부모 전체 원문 blob 대조 후 최소 패치·구문 검사를 수행했다.
+
+재현 한계
+전체 회귀 실행의 기반은 제공된 v0.2 패키지이다. 최신 원격 전체 앱/TBM/공공자료
+시험을 모두 재실행한 결과가 아니다. 신규 라우터는 별도 인증 ASGI 시험을 수행했다.
+수정한 최신 main 전체 런타임은 팀의 완전한 체크아웃에서 재실행해야 한다.
+실제 MySQL/프론트/최종 추천 모델/비공개 평가셋 통합 미수행.
+이슈 #6의 실제 후보 16개를 실행하거나 검수한 결과가 아니며, 시험에서는 합성값만 사용했다.
+main 병합·공개 배포·개인키/기업 원본 업로드 없음.
