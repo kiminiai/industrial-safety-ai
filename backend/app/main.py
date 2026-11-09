@@ -5,8 +5,8 @@ import secrets
 from sqlalchemy.exc import SQLAlchemyError, OperationalError
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
-from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request
+from typing import Annotated, Literal
+from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -22,12 +22,19 @@ from .repository import Repository
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
                             RefinedSearchResponse, clarify, context_record)
 from .search_service import retrieve as retrieve_results
+from .assessment_checks import AssessmentChecks, check_assessment, attach_check_headers
+from .assessment_query import list_assessments
+from .assessment_export import build_assessment_xlsx, MIME_TYPE as XLSX_MIME, TEMPLATE_VERSION
 
 
 def create_app(*, database=None, database_url=None, api_key=None, search_provider=None, draft_provider=None,
                model_timeout_seconds=None):
     if model_timeout_seconds is None:
         model_timeout_seconds=float(os.environ.get('MODEL_TIMEOUT_SECONDS','30'))
+    excel_flag = os.environ.get('ASSESSMENT_EXCEL_EXPORT_ENABLED', '0')
+    if excel_flag not in ('0', '1'):
+        raise RuntimeError('ASSESSMENT_EXCEL_EXPORT_ENABLED must be 0 or 1.')
+    excel_enabled = excel_flag == '1'
     owns_db=database is None
     token=api_key or os.environ.get('BACKEND_API_KEY','')
     if len(token)<32 or not token.isascii(): raise RuntimeError('Set BACKEND_API_KEY to a private random value of at least 32 characters.')
@@ -51,14 +58,14 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.4.1',lifespan=lifespan,
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.5.0',lifespan=lifespan,
                 description='로컬 단일 팀용 개발 API. AI 최종 판정·승인·TBM 기능은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
     allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',') if s.strip()]
     if '*' in allowed: raise RuntimeError('Wildcard CORS is not enabled in this development package.')
     app.add_middleware(CORSMiddleware,allow_origins=allowed,allow_credentials=False,
-                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After'])
+                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition'])
 
     async def guard(x_project_key: Annotated[str | None,Header()]=None):
         if not x_project_key or not x_project_key.isascii() or not secrets.compare_digest(x_project_key,token):
@@ -107,6 +114,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'model_connected':draft_provider is not None,'scope':'local_single_team',
                 'model_status':{'configured':draft_provider is not None,'reachability':'not_probed','quality_validated':False},
                 'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
+                'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
+                'assessment_list_filters':True,
+                'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
+                                    'role_authorization':False,'production_ready':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
     @api.get('/data/summary')
     def summary(): return repo.summary()
@@ -144,16 +155,55 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return await drafts.generate(data,idempotency_key)
     @api.get('/drafts/{run_id}')
     def draft_run(run_id:str): return repo.draft_run(run_id)
+    @api.post('/assessment-checks',response_model=AssessmentChecks)
+    def input_checks(data:AssessmentInput, response:Response):
+        response.headers['Cache-Control'] = 'no-store'
+        return check_assessment(data)
+
     @api.post('/assessments',status_code=201)
-    def create_assessment(data:AssessmentInput,key:str=Depends(idempotency)): return repo.save(data,key)
+    def create_assessment(data:AssessmentInput,response:Response,key:str=Depends(idempotency)):
+        result = repo.save(data,key)
+        attach_check_headers(response,result)
+        return result
     @api.put('/assessments/{assessment_id}')
-    def update_assessment(assessment_id:str,data:AssessmentUpdate,key:str=Depends(idempotency)):
-        return repo.save(data,key,assessment_id)
+    def update_assessment(assessment_id:str,data:AssessmentUpdate,response:Response,key:str=Depends(idempotency)):
+        result = repo.save(data,key,assessment_id)
+        attach_check_headers(response,result)
+        return result
     @api.get('/assessments')
-    def assessments(limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0),site_id:str|None=None):
-        return repo.assessments(limit,offset,site_id)
+    def assessments(limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0),
+                    site_id:str|None=Query(None,max_length=120), q:str|None=Query(None,max_length=300),
+                    date_from:str|None=Query(None,max_length=10),date_to:str|None=Query(None,max_length=10),
+                    document_state:Literal['draft','saved']|None=None):
+        return list_assessments(repo,limit=limit,offset=offset,site_id=site_id,q=q,
+                                date_from=date_from,date_to=date_to,document_state=document_state)
     @api.get('/assessments/{assessment_id}')
-    def assessment(assessment_id:str): return repo.get(assessment_id)
+    def assessment(assessment_id:str,response:Response):
+        result = repo.get(assessment_id)
+        attach_check_headers(response,result)
+        return result
+
+    @api.get('/assessments/{assessment_id}/checks',response_model=AssessmentChecks)
+    def stored_checks(assessment_id:str,response:Response,version:int|None=Query(None,ge=1)):
+        result = repo.get(assessment_id) if version is None else repo.revision(assessment_id,version)
+        response.headers['Cache-Control'] = 'no-store'
+        return check_assessment(result)
+
+    @api.get('/assessments/{assessment_id}/export.xlsx',response_class=Response,
+             responses={200:{'content':{XLSX_MIME:{}},'description':'개발용 작성 검토본'}})
+    def export_assessment(assessment_id:str,expected_version:int=Query(ge=1)):
+        if not excel_enabled:
+            raise DomainError('EXCEL_EXPORT_DISABLED','출력 양식·권한 합의 전에는 Excel 출력이 비활성화됩니다.',503)
+        result = repo.get(assessment_id)
+        if result['version'] != expected_version:
+            raise DomainError('VERSION_CONFLICT','확인한 버전과 현재 버전이 다릅니다. 최신 내용을 확인하세요.',409)
+        content = build_assessment_xlsx(result)
+        filename = f"risk-assessment-v{result['version']}.xlsx"
+        response = Response(content=content,media_type=XLSX_MIME,headers={
+            'Content-Disposition':f'attachment; filename="{filename}"',
+            'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'})
+        attach_check_headers(response,result)
+        return response
     @api.get('/assessments/{assessment_id}/revisions')
     def revisions(assessment_id:str): return {'items':repo.revisions(assessment_id)}
     @api.get('/assessments/{assessment_id}/revisions/{version}')
