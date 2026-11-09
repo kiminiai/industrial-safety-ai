@@ -19,6 +19,7 @@ from .security import RequestBoundaryMiddleware
 from .providers import local_model_from_env
 from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput
 from .repository import Repository
+from .public_corpus import install_public_routes
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
                             RefinedSearchResponse, clarify, context_record)
 from .search_service import retrieve as retrieve_results
@@ -58,7 +59,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.5.0',lifespan=lifespan,
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.5.1',lifespan=lifespan,
                 description='로컬 단일 팀용 개발 API. AI 최종 판정·승인·TBM 기능은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
@@ -116,6 +117,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
                 'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
                 'assessment_list_filters':True,
+                'public_source_catalog':{'enabled':True,'purpose_filter':True,'relevance_search':False},
                 'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
                                     'role_authorization':False,'production_ready':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
@@ -208,5 +210,6 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     def revisions(assessment_id:str): return {'items':repo.revisions(assessment_id)}
     @api.get('/assessments/{assessment_id}/revisions/{version}')
     def revision(assessment_id:str,version:int): return repo.revision(assessment_id,version)
+    install_public_routes(api, repo)
     app.include_router(api)
     return app

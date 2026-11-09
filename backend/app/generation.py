@@ -12,6 +12,7 @@ from .db import now, acquire_operation_lock
 from .errors import DomainError
 from .integrations import DisabledDraft
 from .models import GeneratedDraft
+from .public_corpus import ensure_source_purpose
 from .repository import dump, new_id
 from . import tables as t
 
@@ -84,6 +85,7 @@ class DraftService:
         chunk_ids=list(dict.fromkeys(request.chunk_ids))
         if not chunk_ids: raise DomainError('INSUFFICIENT_EVIDENCE','참고자료를 먼저 선택해야 합니다.',422)
         evidence=await self._io(self.repository.chunks,chunk_ids)
+        ensure_source_purpose(evidence, 'risk_assessment')
         if not getattr(self.provider,'local_only',False) and any(e['usage_scope']!='external_approved' for e in evidence):
             raise DomainError('DATA_EGRESS_NOT_APPROVED','기업자료의 외부 모델 전송은 승인 전 차단됩니다.',403)
         if not getattr(self.provider,'local_only',False):

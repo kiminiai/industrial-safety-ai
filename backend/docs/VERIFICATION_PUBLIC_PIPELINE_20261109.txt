@@ -1,0 +1,46 @@
+백엔드 v0.5.1 공공자료 파이프라인 검증 / 2026-11-09
+부모: 3a8e4a9e5659afa2393c5b884084623d58eaadbe
+작업계획표: No.68 수집·보관, No.69 정제본 적재·용도별 조회·분석 인계.
+
+변경
+- public_acquisition.py: 설정 기반 GET 수집, 페이지 검증, 재시도, 원본 중복 방지, 수집 이력.
+- public_corpus.py: 검수 정제본 적재, 공통/전용 분기, 원문·출처 조회 및 JSONL 내보내기.
+- generation.py: 위험성평가 생성 전 TBM 전용 근거 거부.
+- main.py: 기존 인증 라우터에 공공 근거 목록/상세 등록, capabilities 및 버전 0.5.1.
+- 신규 테스트 및 TXT 인계 문서. backend 외부 변경 없음, 기존 DB schema v2 유지.
+
+실행 결과
+명령: backend에서 python -m pytest -q --junitxml=<로컬 결과 경로>
+231 passed, 8 skipped, 0 failed / 14.17초.
+구성: 확보된 기존 회귀시험 155개 + 신규 test_public_pipeline.py 76개.
+8 skipped는 실제 MySQL 엔진 시험이다. Docker/MySQL/접속정보가 없어 실행하지 않았다.
+환경: Python 3.13.5, FastAPI 0.128.2, Pydantic 2.13.5, SQLAlchemy 2.0.50,
+httpx 0.28.1, pytest 9.0.2. 실제 수집 시험이 아닌 HTTPX MockTransport와 합성 자료/명시적 SQLite 시험 DB 사용.
+
+시험 항목
+페이지/total/성공 코드·비정상 JSON·Unicode·용량·429/503·타임아웃·리다이렉트·DNS·키 누출 방지,
+부분 수집·반복 페이지·중복 레코드·HTML 오류 응답·파일 헤더·임시파일 정리·CLI,
+원문 해시·권리/적용성 검토 필드·불변 적재·재실행·롤백·동시 중복 요청,
+공통/위험평가표/TBM 분리·원문 무변경·기업 카탈로그 보존·모델 호출 전 용도 검증,
+인증 라우터 목록/상세·페이지 경계·JSONL 해시 및 결정성·출처/원문 값 보존.
+MySQL 문장 컴파일 시험은 실제 MySQL 엔진 동작 시험이 아니다.
+
+재현 범위/한계
+로컬 실행 기반은 제공된 v0.2 코드 패키지의 회귀시험이다. 최신 원격 전체 테스트/Node 시험을 재실행한 결과가 아니다.
+이 변경이 사용하는 기존 모듈의 Git blob을 부모 원격 버전과 대조했다:
+db.py d9d16888f61d28cd21f029e4517395f71d96aa70
+repository.py ff7a7a3440961ec7bac9611f376926956110638f
+tables.py 803b9bc3151e0a9d6c8122d9f98897b95af21f16
+models.py f3cadfbf8f3831494ae8a456cca65b086b5417bc
+generation.py 수정 전 45eb0e1746e1b7a98efb40329049be1ec814d49d
+public_sources.py 610a9983f336857f8f3482b816933b2b73ecb097 (변경 없음)
+원격 main.py 수정 전 blob 4e367f9586489f3f69aba7caa970264ea0501243와 정확히 일치하는 내용을 기반으로 패치했다.
+최신 main 전체 런타임의 재실행 대신 패치 구문검사와 같은 인증 라우터에 대한 독립 ASGI 시험을 수행했다.
+따라서 최신 전체 앱/프론트 통합은 별도 재검증이 필요하다.
+
+현재 미검증
+공공 API 인증키·실제 endpoint/응답 스키마·원본 다운로드, 기업/공공 원본의 실제 DB 적재,
+MySQL 엔진·실제 분석 검색기·Chroma·임베딩·LLM·프론트 화면·운영 배포.
+JSONL은 분석 인계 스냅샷이며 현재 기업 BM25 입력과 다른 형식이다. 검색 연결 완료가 아니다.
+수집/조회가 가능하다는 코드 시험은 안전성·자료 이용허락·현장 효용성의 검증 결과가 아니다.
+공공 원본·키·회사 자료는 Git에 넣지 않는다. main 병합 또는 서비스 공개 없음.
