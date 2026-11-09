@@ -19,7 +19,7 @@ function HomePage() {
     <div>
       <h1 className="page-title">안녕하세요!</h1>
       <p className="page-description">
-        NeuroFlow 산업 안전 관리 서비스입니다.
+        SafeMate 산업 안전 관리 서비스입니다.
       </p>
 
       <div className="home-banner">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bell, UserRound } from "lucide-react";
 import Modal from "../common/Modal";
+import logo from "../../logo/logo.png"
 
 
 function Header(){
@@ -10,7 +11,7 @@ function Header(){
         <>
         <header className={'header'}>
             <div className={'header-title'}>
-                <span className={'header-logo'}>M</span>
+                <img src={logo} className={'header-logo'}/>
                 <span>SafeMate</span>
             </div>
 
