@@ -11,11 +11,28 @@ REQUIRED = {
  '/api/v1/sources/chunks/{chunk_id}':{'get'}, '/api/v1/search':{'get'},
  '/api/v1/search/clarify':{'post'}, '/api/v1/search/refine':{'post'}, '/api/v1/drafts':{'post'},
  '/api/v1/drafts/{run_id}':{'get'}, '/api/v1/assessments':{'get','post'},
+ '/api/v1/search/candidates':{'post'},
+ '/api/v1/drafts/{run_id}/assessment-preview':{'post'},
+ '/api/v1/assessment-checks':{'post'},
+ '/api/v1/assessments/{assessment_id}/checks':{'get'},
+ '/api/v1/assessments/{assessment_id}/export.xlsx':{'get'},
  '/api/v1/assessments/{assessment_id}':{'get','put'},
  '/api/v1/assessments/{assessment_id}/revisions':{'get'},
  '/api/v1/assessments/{assessment_id}/revisions/{version}':{'get'},
 }
 MAX_RESPONSE_BYTES = 1024*1024
+CORS_OPERATIONS = (
+    ('/api/v1/search/candidates','POST','content-type,x-project-key'),
+    ('/api/v1/drafts','POST','content-type,x-project-key,idempotency-key'),
+    ('/api/v1/drafts/contract-check/assessment-preview','POST','content-type,x-project-key'),
+    ('/api/v1/assessment-checks','POST','content-type,x-project-key'),
+    ('/api/v1/assessments','POST','content-type,x-project-key,idempotency-key'),
+    ('/api/v1/assessments/contract-check','PUT','content-type,x-project-key,idempotency-key'),
+    ('/api/v1/assessments/contract-check/checks','GET','x-project-key'),
+    ('/api/v1/assessments/contract-check/export.xlsx','GET','x-project-key'),
+)
+REQUIRED_EXPOSED_HEADERS = {'x-request-id','retry-after','x-assessment-warning-count',
+                            'x-assessment-review-url','content-disposition'}
 
 
 def checked_origin(value):
@@ -43,6 +60,31 @@ def get_json(client,path,token=None):
     except (httpx.HTTPError,ValueError,UnicodeError):return None,'TRANSPORT_OR_PROTOCOL_ERROR'
 
 
+def inspect_cors(client,token,origin):
+    """OPTIONS never performs the listed POST/PUT operations or creates data."""
+    operations=[]
+    for path,method,requested_headers in CORS_OPERATIONS:
+        try:
+            r=client.options(path,headers={'Origin':origin,'Access-Control-Request-Method':method,
+                'Access-Control-Request-Headers':requested_headers})
+            allowed_headers={x.strip().lower() for x in r.headers.get('access-control-allow-headers','').split(',')}
+            allowed_methods={x.strip().upper() for x in r.headers.get('access-control-allow-methods','').split(',')}
+            passed=(r.status_code==200 and r.headers.get('access-control-allow-origin')==origin
+                    and method in allowed_methods and set(requested_headers.split(','))<=allowed_headers)
+            operations.append({'method':method,'path':path,'ok':passed,'status_code':r.status_code})
+        except httpx.HTTPError:
+            operations.append({'method':method,'path':path,'ok':False,'status_code':None})
+    try:
+        with client.stream('GET','/api/v1/capabilities',headers={'Origin':origin,'X-Project-Key':token}) as response:
+            exposed={x.strip().lower() for x in response.headers.get('access-control-expose-headers','').split(',')}
+            readable=(response.status_code==200 and response.headers.get('access-control-allow-origin')==origin
+                      and REQUIRED_EXPOSED_HEADERS<=exposed)
+    except httpx.HTTPError:
+        readable=False
+    passed=all(x['ok'] for x in operations) and readable
+    return {'status':'passed' if passed else 'blocked','operations':operations,'download_headers_readable':readable}
+
+
 def inspect_runtime(client,token,frontend_origin=None):
     values,checks={},{}
     for name,path,protected in [('health','/health',False),('database','/ready',False),
@@ -63,18 +105,30 @@ def inspect_runtime(client,token,frontend_origin=None):
     if 'model_status' not in caps:configured=caps.get('model_connected') is True
     cors={'status':'not_requested'}
     if frontend_origin is not None:
-        try:
-            r=client.options('/api/v1/assessments',headers={'Origin':frontend_origin,
-              'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'content-type,x-project-key,idempotency-key'})
-            passed=r.status_code==200 and r.headers.get('access-control-allow-origin')==frontend_origin
-            cors={'status':'passed' if passed else 'blocked','status_code':r.status_code}
-        except httpx.HTTPError: cors={'status':'transport_failed'}
+        cors=inspect_cors(client,token,frontend_origin)
+    enabled=lambda field:isinstance(caps.get(field),dict) and caps[field].get('enabled') is True
+    workflow={'candidate_window_enabled':enabled('candidate_window'),
+              'assessment_preview_enabled':enabled('assessment_preview'),
+              'input_checks_enabled':enabled('assessment_checks'),
+              'excel_export_enabled':enabled('assessment_excel')}
+    blockers=[]
+    if not mysql:blockers.append('MYSQL_NOT_READY')
+    if not search:blockers.append('SEARCH_NOT_CONNECTED')
+    if type(count) is not int or count<1:blockers.append('SOURCE_DATA_NOT_READY')
+    if missing:blockers.append('API_CONTRACT_INCOMPLETE')
+    if configured is not True:blockers.append('LOCAL_MODEL_NOT_CONFIGURED')
+    # Configuration and OpenAPI do not prove an actual model request succeeded.
+    blockers.append('MODEL_GENERATION_NOT_VERIFIED')
+    if not workflow['excel_export_enabled']:blockers.append('EXCEL_EXPORT_DISABLED')
+    if cors['status']!='passed':blockers.append('FRONTEND_ORIGIN_NOT_VERIFIED')
+    blockers.append('FRONTEND_SCREEN_NOT_VERIFIED')
     ok=all(c['ok'] for c in checks.values()) and mysql and search and type(count) is int and count>0 and cors['status'] in ('not_requested','passed')
     return {'inspection':'mysql_search_read_path_ready' if ok else 'incomplete','checks':checks,
       'storage':storage,'source_records':count if type(count) is int else None,'mysql_ready':mysql,
       'search_provider_loaded':search,'model_configured':configured is True,'model_transport_tested':False,
       'frontend_cors':cors,'frontend_screen_integration':'not_verified','database_writes_requested':False,
-      'search_quality_evaluated':False}
+      'search_quality_evaluated':False,'workflow':workflow,'blockers':blockers,
+      'end_to_end_verified':False}
 
 
 def main(argv=None):

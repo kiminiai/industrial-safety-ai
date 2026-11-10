@@ -29,7 +29,12 @@ const preview=assessmentDraftFromSelection(draft,[0],{site_id:site.site_id,title
 assert.equal(preview.payload.document_state,'draft');assert.equal(preview.payload.tasks[0].risk_items[0].current_measures,null);
 assert.ok(preview.review.items[0].citation_chunk_ids.includes(refined.items[0].evidence.chunk_id));
 assert.deepEqual(preview.payload.tasks[0].risk_items[0].measures,[]);
-const payload=structuredClone(preview.payload);payload.document_state='saved';
+const serverPreview=await api.previewAssessment(draft.run_id,{site_id:site.site_id,title:'합성 검토 평가',
+ author_name:'합성 작성자',task_name:'합성 작업',conditions:'별도 검토',selected_candidate_indexes:[0]});
+assert.equal(serverPreview.assessment_created,false);assert.equal(serverPreview.model_called,false);
+assert.equal(serverPreview.payload.tasks[0].description,refined.request_context.effective_query);
+assert.deepEqual(serverPreview.review.items[0].citation_chunk_ids,preview.review.items[0].citation_chunk_ids);
+const payload=structuredClone(serverPreview.payload);payload.document_state='saved';
 payload.tasks[0].risk_items[0].hazard='사람이 검토한 합성 위험';
 payload.tasks[0].risk_items[0].measures=[{text:'사람이 입력한 합성 조치'}];
 const checks=await api.checkAssessment(payload);

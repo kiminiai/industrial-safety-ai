@@ -9,6 +9,7 @@
 - [남은 승인·연결 조건](docs/APPROVALS_PENDING.txt)
 - [최신 화면/API 연결 안내](docs/FRONTEND_API_HANDOFF.txt)
 - [AI 초안 선택·검토·저장 연결](docs/ASSESSMENT_PREVIEW_HANDOFF.txt)
+- [최신 백엔드 v0.8 실행·API·검증 안내](docs/BACKEND_INTEGRATION_V08.txt)
 
 백엔드 코드만 포함합니다. 원본 XLSX, 검색 JSONL, 실제 DB, 환경 비밀키는 포함하지 않습니다.
 분석 모듈은 별도 체크아웃 또는 팀 병합 후 읽기 전용으로 사용하며, src/ 코드를 변경하지 않습니다.

@@ -1,0 +1,71 @@
+백엔드 통합 연결 v0.8.0 / 2026-11-10
+변경 범위: backend/ 내부. 프론트·분석 소스 및 DB 스키마 변경 없음.
+
+1. 선택 초안 변환 API
+POST /api/v1/drafts/{run_id}/assessment-preview
+X-Project-Key 필요. 저장 요청이 아니므로 Idempotency-Key는 필요하지 않다.
+입력:
+  {"site_id":"EXISTING_SITE_ID","title":"작성할 평가표 제목","task_name":"사용자 작업명",
+   "selected_candidate_indexes":[0],"conditions":"사용자가 직접 확인한 조건","author_name":null}
+selected_candidate_indexes는 해당 run의 candidates 배열에서 0부터 시작하는 고유 인덱스다.
+1~30개 선택, 범위를 벗어나거나 반복·문자열·불리언이면 422.
+등록된 사업장과 status=succeeded인 AI 실행만 사용한다.
+작업 내용은 저장된 run.work_text를 읽으며 클라이언트가 work_text로 바꿔치기할 수 없다.
+GET /drafts/{run_id}에도 work_text가 추가되었다. 기존 필드는 유지한다.
+
+반환:
+contract_version=assessment-preview-v1
+payload: 기존 AssessmentInput 그대로 사용하는 document_state=draft 편집 초안
+review: 선택 순서, 후보 인덱스, 모든 인용 chunk/원문 근거, 과거 조치와 AI 제안
+assessment_created=false / model_called=false / safety_assessed=false
+Cache-Control: no-store. 변환은 DB/모델을 변경하지 않는다.
+현재 조치·전후 위험성 수준·담당자·기한·완료일은 빈 값, 감소대책은 빈 배열이다.
+원본/AI 제안을 현장 사실로 저장하지 않으며 review를 AssessmentInput에 섞어 보내지 않는다.
+404: 없는 실행 / 409 DRAFT_NOT_READY: 실행 중·실패 / 422: 없는 사업장·잘못된 선택
+502 INVALID_DRAFT_RECORD: 저장된 출력과 출처 연결 불일치.
+
+2. 프론트 담당 연결 순서
+검색/조건 보완 → 참고 chunk 명시 선택 → POST /drafts → AI 후보 명시 선택 →
+POST /drafts/{run_id}/assessment-preview → 사람이 payload 편집 → POST /assessment-checks →
+사람이 저장 요청 → POST /assessments → 상세/버전 확인 → 사용자가 Excel 출력 요청.
+변환 호출 모듈: api.previewAssessment(runId,data).
+저장본을 만들 때 document_state=saved는 명시적으로 선택한다. 이는 승인이나 조치 완료가 아니다.
+draft 상태로 임시 저장한 문서는 Excel 출력 시 409 EXPORT_REQUIRES_SAVED_DOCUMENT.
+출력은 downloadAssessment(id,expectedVersion). 구버전은 409이며 자동 덮어쓰기/재시도하지 않는다.
+필요한 사이트 ID, 작업명·조건, 위험성 수준의 현재/개선 후 의미는 실제 입력을 사용한다.
+화면의 Date.now() 임시 ID, 완료/미완료, localStorage 기록을 서버 상태로 자동 전환하지 않는다.
+
+3. 브라우저/실행 점검
+python scripts/check_integration.py --base-url http://127.0.0.1:8000 --frontend-origin http://localhost:5173
+BACKEND_API_KEY는 프로세스 환경에 설정한다. 명령행·Git·브라우저 영구 저장소에 넣지 않는다.
+검사 대상은 핵심 API 25개 동작과 8개 브라우저 preflight, 다운로드 헤더 노출이다.
+OPTIONS가 POST/PUT을 실제 실행하지 않는다. 원본/평가표/모델을 수정하거나 호출하지 않는다.
+다운로드 헤더: X-Request-ID, Retry-After, X-Assessment-Warning-Count,
+X-Assessment-Review-Url, Content-Disposition.
+보고서 workflow/blockers는 연결 누락을 구분한다. 모델 설정과 실제 생성 성공은 별개이며
+end_to_end_verified=false를 유지한다. 이 읽기 전용 점검은 UI 시험이나 모델 품질 시험이 아니다.
+
+4. Excel 실행 설정
+ASSESSMENT_EXCEL_EXPORT_ENABLED=0 기본값 유지.
+개발 검토 출력이 필요한 환경에서 명시적으로 1을 지정한다.
+compose.yaml에도 이 값을 전달하도록 수정했다. 기존에는 셸에 지정해도 컨테이너에 전달되지 않았다.
+양식은 assessment-review-table-v1 개발 검토본이며 최종 기업 제출 양식/개별 역할 권한은 아니다.
+Docker 내부 127.0.0.1은 호스트 모델 서버를 뜻하지 않는다. 모델망·허용 경로를 별도 확인한다.
+
+5. 기존 TBM API용 호출 모듈 보완
+listTbmPreparations(params), updateTbmPreparation(id,completeInput,key),
+tbmRevisions(id), tbmRevision(id,version), tbmReferenceStatus(id) 추가.
+기존 create/get/generate/edit/download 메서드와 함께 사용한다.
+수정에는 서버 최신 input 전체와 expected_version을 전달한다. 누락된 필드를 자동 보충하지 않는다.
+reference-status의 needs_refresh는 자동 교육자료 재생성/저장 신호가 아니다. 사람이 확인한다.
+기존 비활성 설정 유지. TBM 실제 회의·참석·녹음·전사나 새 기능을 추가한 것은 아니다.
+
+6. 실제 분석 모듈 통신 시험 재현
+분석 저장소 src/는 수정하거나 이 백엔드에 복사하지 않는다.
+BACKEND_ANALYSIS_TEST_ROOT=<분석팀 검토 체크아웃 절대경로>
+python -m pip install -r requirements-dev.txt -r requirements-search.txt
+python -m pytest tests/test_analysis_http_workflow.py -q -s
+분석 모듈 blob을 기존 승인 핀과 대조한다. 달라졌으면 시험 실패이며 가짜 검색으로 바꾸지 않는다.
+경로 미설정은 skipped, 잘못된 코드/의존성은 실패다. 소스/자료/키를 Git에 포함하지 않는다.
+시험은 BM25 A/B 실제 코드, 합성 5문서, SQLite 시험 사본, 합성 OpenAI 프로토콜 HTTP 서버를 사용한다.
+실제 LLM·MySQL·현장 품질·프론트 UI 검증이 아니다.

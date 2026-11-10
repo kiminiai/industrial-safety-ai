@@ -1,5 +1,10 @@
 AI 초안 → 사람 검토 → 평가표 저장 연결 / 2026-11-10
 
+최신: 서버 POST /drafts/{run_id}/assessment-preview도 제공한다.
+서버가 저장된 실행/작업 내용/선택 근거를 읽어 payload와 review를 반환한다.
+실제 서버 연결에는 이 API를 우선 사용하고 BACKEND_INTEGRATION_V08.txt 참고.
+아래 순수 변환 모듈은 기존 클라이언트 변환 용도로 보존한다.
+
 1. 추가된 순수 변환 모듈
 backend/clients/assessment-draft.mjs의 assessmentDraftFromSelection(draft,indexes,context).
 네트워크·브라우저 저장소·자동 저장을 사용하지 않는다. 기존 서버/DB 계약 변경 없음.

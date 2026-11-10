@@ -38,3 +38,35 @@ test('invalid version or resource ID sends no request',async()=>{
   assert.throws(()=>api.downloadTbmEducation('tbm_1',0));
   assert.equal(calls,0);
 });
+
+test('TBM input update preserves the complete explicit body and has no retry on conflict',async()=>{
+  let calls=0;const payload={expected_version:2,site_id:'site_1',title:'합성 준비',work_date:'2026-11-10',
+    work_text:'사용자 입력',weather:null,assessment_reference:{assessment_id:'a_1',version:1},reference_chunk_ids:[]};
+  const api=make(async(url,o)=>{
+    calls++;assert.equal(o.method,'PUT');assert.equal(o.headers['Idempotency-Key'],'tbm-input-update-001');
+    assert.deepEqual(JSON.parse(o.body),payload);
+    return Response.json({error:{code:'VERSION_CONFLICT',message:'새 버전 확인'}},{status:409});
+  });
+  await assert.rejects(api.updateTbmPreparation('tbm_1',payload,'tbm-input-update-001'),e=>e.status===409);
+  assert.equal(calls,1);assert.equal(payload.expected_version,2);
+});
+test('TBM reference freshness is returned without updating preparation or education',async()=>{
+  const calls=[],status={needs_refresh:true,reference_version:1,current_version:3};
+  const api=make(async(url,o)=>{calls.push([url,o]);return Response.json(status);});
+  assert.deepEqual(await api.tbmReferenceStatus('tbm_1'),status);
+  assert.equal(calls.length,1);assert.equal(calls[0][1].method,'GET');
+  assert.ok(calls[0][0].endsWith('/tbm/preparations/tbm_1/reference-status'));
+});
+test('TBM historical retrieval uses the requested version, not latest',async()=>{
+  const api=make(async(url,o)=>{
+    assert.ok(url.endsWith('/tbm/preparations/tbm_1/revisions/2'));
+    assert.equal(o.method,'GET');return Response.json({version:2});
+  });
+  assert.equal((await api.tbmRevision('tbm_1',2)).version,2);
+});
+test('TBM invalid history versions and excessive list offset are blocked before transport',()=>{
+  let calls=0;const api=make(async()=>{calls++;return Response.json({});});
+  assert.throws(()=>api.tbmRevision('tbm_1',0));
+  assert.throws(()=>api.updateTbmPreparation('tbm_1',{expected_version:0},'tbm-update-0001'));
+  assert.throws(()=>api.listTbmPreparations({offset:100001}));assert.equal(calls,0);
+});

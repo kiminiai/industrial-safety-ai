@@ -37,7 +37,7 @@ def test_config_not_reachability(tmp_path):
 
 def test_all_contract_routes_exist(client):
     paths=client.get('/openapi.json').json()['paths']
-    assert sum(map(len,checker.REQUIRED.values()))==20
+    assert sum(map(len,checker.REQUIRED.values()))==25
     for path,methods in checker.REQUIRED.items():assert methods <= paths[path].keys()
 
 def test_no_write_and_no_sqlite_promotion(client):
@@ -78,3 +78,47 @@ def test_mock_ready_not_claim_ui_or_model():
     assert report['inspection']=='mysql_search_read_path_ready'
     assert not report['model_transport_tested'] and report['frontend_screen_integration']=='not_verified'
     assert set(calls)=={'GET'}
+
+
+def test_workflow_flags_and_blockers_never_promote_configuration_to_e2e(client):
+    report=checker.inspect_runtime(client,KEY,'http://localhost:5173')
+    assert report['workflow']=={'candidate_window_enabled':True,'assessment_preview_enabled':True,
+        'input_checks_enabled':True,'excel_export_enabled':False}
+    assert {'MYSQL_NOT_READY','SEARCH_NOT_CONNECTED','LOCAL_MODEL_NOT_CONFIGURED','EXCEL_EXPORT_DISABLED',
+        'MODEL_GENERATION_NOT_VERIFIED','FRONTEND_SCREEN_NOT_VERIFIED'}<=set(report['blockers'])
+    assert report['end_to_end_verified'] is False
+    assert len(report['frontend_cors']['operations'])==8
+    assert report['frontend_cors']['download_headers_readable'] is True
+
+
+@pytest.mark.parametrize('blocked_path',[operation[0] for operation in checker.CORS_OPERATIONS])
+def test_each_browser_operation_must_pass_not_only_create(blocked_path):
+    calls=[]
+    def respond(request):
+        calls.append(request.method)
+        if request.method=='GET':
+            return httpx.Response(200,headers={'Access-Control-Allow-Origin':'http://localhost:5173',
+                'Access-Control-Expose-Headers':','.join(checker.REQUIRED_EXPOSED_HEADERS)})
+        headers={'Access-Control-Allow-Origin':'http://localhost:5173',
+            'Access-Control-Allow-Methods':request.headers['Access-Control-Request-Method'],
+            'Access-Control-Allow-Headers':request.headers['Access-Control-Request-Headers']}
+        return httpx.Response(400 if request.url.path==blocked_path else 200,headers=headers)
+    with httpx.Client(base_url='http://127.0.0.1',transport=httpx.MockTransport(respond)) as client:
+        report=checker.inspect_cors(client,KEY,'http://localhost:5173')
+    assert report['status']=='blocked'
+    assert len([x for x in report['operations'] if not x['ok']])==1
+    assert set(calls)=={'GET','OPTIONS'} and KEY not in json.dumps(report)
+
+
+def test_download_headers_are_required_even_when_all_preflights_pass():
+    def respond(request):
+        if request.method=='GET':
+            return httpx.Response(200,headers={'Access-Control-Allow-Origin':'http://localhost:5173',
+                'Access-Control-Expose-Headers':'x-request-id,retry-after'})
+        return httpx.Response(200,headers={'Access-Control-Allow-Origin':'http://localhost:5173',
+            'Access-Control-Allow-Methods':request.headers['Access-Control-Request-Method'],
+            'Access-Control-Allow-Headers':request.headers['Access-Control-Request-Headers']})
+    with httpx.Client(base_url='http://127.0.0.1',transport=httpx.MockTransport(respond)) as client:
+        report=checker.inspect_cors(client,KEY,'http://localhost:5173')
+    assert all(x['ok'] for x in report['operations'])
+    assert report['status']=='blocked' and not report['download_headers_readable']

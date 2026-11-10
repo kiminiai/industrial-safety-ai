@@ -4,6 +4,16 @@ import {createRiskApi} from '../../clients/risk-api.mjs';
 const mime='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const make=fetchImpl=>createRiskApi({baseUrl:'http://localhost:8000',getProjectKey:()=> 'synthetic-project-key-0000000000000000',fetchImpl});
 
+test('server preview is a read-only POST with explicit selection and no write key',async()=>{
+  const payload={site_id:'site_1',title:'합성 평가',task_name:'합성 작업',selected_candidate_indexes:[1,0]};
+  const api=make(async(url,o)=>{
+    assert.equal(new URL(url).pathname,'/api/v1/drafts/run_1/assessment-preview');
+    assert.equal(o.method,'POST');assert.deepEqual(JSON.parse(o.body),payload);
+    assert.equal(o.headers['Idempotency-Key'],undefined);return Response.json({assessment_created:false});
+  });
+  assert.equal((await api.previewAssessment('run_1',payload)).assessment_created,false);
+});
+
 test('candidate window forwards query, exclusions and fingerprint without reranking',async()=>{
   const payload={query:'경사면 운반',limit:5,candidate_limit:20,exclude_document_uids:['a'.repeat(64)+':DOC-00001'],expected_search_fingerprint:'b'.repeat(64)};
   const result={items:[{rank:3,score:0.2}],search:{engine:'bm25'}};

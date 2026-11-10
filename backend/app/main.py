@@ -28,6 +28,7 @@ from .clarification import (ClarificationRequest, RefinedSearchRequest, Clarific
 from .search_service import retrieve as retrieve_results
 from .assessment_checks import AssessmentChecks, check_assessment, attach_check_headers
 from .assessment_query import list_assessments
+from .assessment_preview import PreviewRequest, AssessmentPreview, build_preview, CONTRACT_VERSION as PREVIEW_CONTRACT
 from .assessment_export import build_assessment_xlsx, MIME_TYPE as XLSX_MIME, TEMPLATE_VERSION
 
 
@@ -71,7 +72,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.7.0',lifespan=lifespan,
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.8.0',lifespan=lifespan,
                 description='로컬 단일 팀용 작성 지원 API. TBM 준비 초안은 선택적으로 제공하며, 실제 교육 실시·AI 최종 판정·승인은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
@@ -130,6 +131,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'model_status':{'configured':draft_provider is not None,'reachability':'not_probed','quality_validated':False},
                 'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
                 'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
+                'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
                 'assessment_list_filters':True,
                 'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
                                     'result_stage':'document_retrieval','final_model_selected':False},
@@ -178,6 +180,12 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return await drafts.generate(data,idempotency_key)
     @api.get('/drafts/{run_id}')
     def draft_run(run_id:str): return repo.draft_run(run_id)
+    @api.post('/drafts/{run_id}/assessment-preview',response_model=AssessmentPreview)
+    def assessment_preview(run_id:str,data:PreviewRequest,response:Response):
+        run = repo.draft_run(run_id)
+        repo.require_site(data.site_id)
+        response.headers['Cache-Control'] = 'no-store'
+        return build_preview(run,data)
     @api.post('/assessment-checks',response_model=AssessmentChecks)
     def input_checks(data:AssessmentInput, response:Response):
         response.headers['Cache-Control'] = 'no-store'

@@ -41,6 +41,11 @@ class Repository:
             return {'total': count(c,t.sites), 'items': [dict(r) for r in c.execute(
                 select(t.sites).order_by(t.sites.c.created_at.desc(),t.sites.c.site_id).limit(limit).offset(offset))]}
 
+    def require_site(self, site_id):
+        with self.db.session() as c:
+            if c.execute(select(t.sites.c.site_id).where(t.sites.c.site_id == site_id)).fetchone() is None:
+                raise DomainError('SITE_NOT_FOUND','등록된 현장 ID가 필요합니다.',422)
+
     def catalog(self, *, limit=20, offset=0, work_step=None, accident_type=None) -> dict:
         conditions = []
         if work_step is not None: conditions.append(t.hazard_catalog.c.work_step == work_step)
@@ -235,7 +240,7 @@ class Repository:
             if row is None: raise DomainError('NOT_FOUND','초안 실행기록을 찾지 못했습니다.',404)
             ids=[r[0] for r in c.execute(select(t.retrieval_evidence.c.chunk_id)
                 .where(t.retrieval_evidence.c.run_id == run_id).order_by(t.retrieval_evidence.c.rank))]
-        return {'run_id':row['run_id'],'status':row['status'],'model_name':row['model_name'],
+        return {'run_id':row['run_id'],'status':row['status'],'work_text':row['work_text'],'model_name':row['model_name'],
                 'prompt_version':row['prompt_version'],'error_code':row['error_code'],'elapsed_ms':row['elapsed_ms'],
                 'data':json.loads(row['output_json']) if row['output_json'] else None,
                 'evidence':self.chunks(ids),'created_at':row['created_at'],'notice':NOTICE}
