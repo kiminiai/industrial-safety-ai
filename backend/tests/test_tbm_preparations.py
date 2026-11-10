@@ -414,11 +414,11 @@ def test_backup_tamper_rejected_before_writes(env, tmp_path):
     target.close()
 
 
-def test_openapi_documents_seven_operations(env):
+def test_openapi_documents_nine_operations(env):
     c, db, repo, p = env
     paths = c.get('/openapi.json').json()['paths']
     relevant = {k: v for k, v in paths.items() if k.startswith('/api/v1/tbm/preparations')}
-    assert sum(sum(m in {'get','post','put'} for m in v) for v in relevant.values()) == 7
+    assert sum(sum(m in {'get','post','put'} for m in v) for v in relevant.values()) == 9
     assert 'PreparationDocument' in c.get('/openapi.json').json()['components']['schemas']
     caps = c.get('/api/v1/capabilities').json()
     assert caps['tbm_preparation']['enabled'] is True

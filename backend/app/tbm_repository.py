@@ -40,6 +40,13 @@ def decode_snapshot(row, *, tbm_id=None, version=None):
         for reference in result.references:
             if sha(canonical(reference.data)) != reference.sha256:
                 raise ValueError('Reference checksum mismatch.')
+        if result.education is not None:
+            from .tbm_education import validate_content
+            try:
+                validate_content(result.education, result.input.model_dump(mode='json'),
+                                 [r.model_dump(mode='json') for r in result.references])
+            except DomainError as exc:
+                raise ValueError('Education context differs from snapshot.') from exc
         return result.model_dump(mode='json')
     except (KeyError, ValueError, TypeError, UnicodeError, ValidationError):
         raise error('TBM_SNAPSHOT_INVALID', '저장된 TBM 초안의 내용·버전을 확인하세요.', 503) from None
@@ -139,13 +146,17 @@ class TBMRepository:
                 old = decode_snapshot(row, tbm_id=tbm_id, version=row['version'])
                 if old['input']['site_id'] != payload.site_id:
                     raise error('TBM_SITE_IMMUTABLE', '현장 변경은 새 TBM 초안으로 작성하세요.')
-            inputs = PreparationInput.model_validate(payload.model_dump(exclude={'expected_version'}))
+            inputs = PreparationInput.model_validate(payload.model_dump(exclude={'expected_version', 'education'}))
             references = source_snapshots(connection, inputs)
+            education = getattr(payload, 'education', None)
+            if education is not None:
+                from .tbm_education import validate_content
+                validate_content(education, inputs.model_dump(mode='json'), [r.model_dump(mode='json') for r in references])
             stamp = now()
             document = PreparationDocument(tbm_id=tbm_id or new_id('tbm'),
                 version=old['version'] + 1 if old else 1, input=inputs, references=references,
                 created_at=old['created_at'] if old else stamp, updated_at=stamp,
-                warnings=input_warnings(inputs))
+                warnings=input_warnings(inputs), education=education)
             result = document.model_dump(mode='json')
             encoded = canonical(result)
             if len(encoded.encode('utf-8')) > MAX_SNAPSHOT_BYTES:

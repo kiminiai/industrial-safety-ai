@@ -46,4 +46,6 @@ def install_tbm_routes(api, repo, *, enabled, idempotency_dependency):
     @api.get('/tbm/preparations/{tbm_id}/reference-status', dependencies=dependencies)
     def reference_status(tbm_id: str):
         return tbm.reference_status(tbm_id)
+    from .tbm_education import install_education_routes
+    install_education_routes(api, tbm, dependencies, idempotency_dependency)
     return tbm

@@ -44,6 +44,31 @@ class AssessmentReference(InputModel):
     _id = field_validator('assessment_id')(valid_id)
 
 
+class EducationSection(InputModel):
+    title: str = Field(min_length=1, max_length=200)
+    text: str = Field(min_length=1, max_length=10000)
+    reference_ids: list[str] = Field(default_factory=list, max_length=20)
+    kind: Literal['user_input', 'reference', 'review_note']
+    _title = field_validator('title')(nonblank)
+    _text = field_validator('text')(nonblank)
+
+class EducationContent(InputModel):
+    format_version: Literal['tbm-education-v1'] = 'tbm-education-v1'
+    context_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    mode: Literal['extractive_template', 'user_edited']
+    sections: list[EducationSection] = Field(min_length=1, max_length=40)
+    model_generated: Literal[False] = False
+    meeting_status: Literal['not_recorded'] = 'not_recorded'
+    notice: Literal[NOTICE] = NOTICE
+
+class EducationRequest(InputModel):
+    expected_version: int = Field(ge=1, le=2147483646, strict=True)
+
+class EducationEdit(EducationRequest):
+    context_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
+    sections: list[EducationSection] = Field(min_length=1, max_length=40)
+
+
 class PreparationInput(InputModel):
     site_id: str = Field(min_length=1, max_length=120)
     title: str = Field(min_length=1, max_length=300)
@@ -84,6 +109,7 @@ class PreparationInput(InputModel):
 
 class PreparationUpdate(PreparationInput):
     expected_version: int = Field(ge=1, le=2147483646, strict=True)
+    education: EducationContent | None = None
 
 
 class ReferenceSnapshot(InputModel):
@@ -108,6 +134,7 @@ class PreparationDocument(InputModel):
     model_generated: Literal[False] = False
     automatic_weather: Literal[False] = False
     notice: str = NOTICE
+    education: EducationContent | None = None
     _id = field_validator('tbm_id')(valid_id)
 
     @model_validator(mode='after')

@@ -94,7 +94,18 @@ class DraftService:
             raise DomainError('CONTEXT_TOO_LARGE','선택한 근거가 길어서 입력 한도를 초과했습니다.',422)
         if self.semaphore.locked(): raise DomainError('MODEL_BUSY','다른 생성 요청이 처리 중입니다.',429)
         async with self.semaphore:
-            run_id,existing=await self._io(self._begin,request,evidence,request_key,digest)
+            # A DB thread can commit after its awaiting task was cancelled. Wait
+            # for its result before recording cancellation, so no orphaned run
+            # remains 'running' and blocks the same idempotency key forever.
+            begin_task=asyncio.create_task(self._io(self._begin,request,evidence,request_key,digest))
+            try:
+                run_id,existing=await asyncio.shield(begin_task)
+            except asyncio.CancelledError:
+                with anyio.CancelScope(shield=True):
+                    run_id,existing=await asyncio.shield(begin_task)
+                    if run_id is not None:
+                        await self._io(self._fail,run_id,'CANCELLED',time.perf_counter())
+                raise
             if existing: return await self._io(self._replay,existing,digest)
             start=time.perf_counter()
             try:

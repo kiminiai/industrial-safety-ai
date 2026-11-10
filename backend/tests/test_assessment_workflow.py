@@ -223,7 +223,7 @@ def test_export_invalid_xml_characters_not_silently_removed(value):
     assert exc.value.code == 'EXCEL_TEXT_INVALID'
 
 
-@pytest.mark.parametrize('value', ['x' * 32768, '😀' * 16384])
+@pytest.mark.parametrize('value', ['x' * 32768, '😀' * 16384], ids=['ascii-limit', 'utf16-limit'])
 def test_export_cell_limit_no_truncation(value):
     with pytest.raises(DomainError) as exc:
         _text(value)

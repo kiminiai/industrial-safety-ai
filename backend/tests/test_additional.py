@@ -13,11 +13,16 @@ def test_busy_request_does_not_start_second_run(client):
     repo=client.app.state.repository
     cid=repo.catalog()['items'][0]['chunk_id']
     request=DraftRequest(work_text='가상 작업',chunk_ids=[cid])
-    provider=FakeLocalModel('timeout')
+    started=asyncio.Event()
+    class WaitingModel(FakeLocalModel):
+        async def generate(self, **kwargs):
+            started.set()
+            await asyncio.Event().wait()
+    provider=WaitingModel()
     service=DraftService(repo,provider,timeout_seconds=2)
     async def run():
         first=asyncio.create_task(service.generate(request))
-        await asyncio.sleep(.01)
+        await asyncio.wait_for(started.wait(), 5)
         with pytest.raises(DomainError) as exc:
             await service.generate(request)
         assert exc.value.code=='MODEL_BUSY'

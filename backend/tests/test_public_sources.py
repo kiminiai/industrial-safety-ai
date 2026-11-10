@@ -111,7 +111,13 @@ def test_blank_or_large_file_does_not_stage(tmp_path, monkeypatch):
 
 def test_symlinks_rejected(tmp_path):
     raw = tmp_path / 'raw'; raw.write_bytes(b'synthetic')
-    link = tmp_path / 'link'; link.symlink_to(raw)
+    link = tmp_path / 'link'
+    try:
+        link.symlink_to(raw)
+    except OSError as exc:
+        if getattr(exc, 'winerror', None) == 1314:
+            pytest.skip('OS symlink privilege unavailable; symlink protection NOT verified')
+        raise
     with pytest.raises(DomainError):
         stage_public_source(PublicSource(**BASE), link, tmp_path / 'private')
     dest = tmp_path / 'actual'; dest.mkdir()

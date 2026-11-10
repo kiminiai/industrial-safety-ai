@@ -134,6 +134,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                                     'role_authorization':False,'production_ready':False},
                 'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
                                    'meeting_records':False,'generation':False,'pptx':False,
+                                   'education_template':tbm_enabled,'education_edit':tbm_enabled,
+                                   'education_mode':'extractive_template','llm_generation':False,
                                    'role_authorization':False,'production_ready':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
     @api.get('/data/summary')

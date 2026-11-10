@@ -1,0 +1,56 @@
+백엔드 전체 검증 및 TBM 교육자료 개발 / 2026-11-10
+
+원격 기준: feature/backend 611c843fe2a2f577df8bed3541c77948bc7a6686
+변경은 로컬 backend-work/backend 안에서 수행. 커밋·푸시·병합 없음.
+외부 원본·시트·이슈·발표자료 수정 없음. 별도의 개인 인수인계 Page 생성.
+
+최신 전체 시험 결과
+667 passed / 10 skipped / 0 failed / 0 errors / 57.18초.
+별도 Node 클라이언트 단위시험: 44 passed / 0 failed.
+두 결과는 서로 다른 시험 종류이며 임의로 최신 서비스 검증 수치로 합산하지 않음.
+test_client_transport는 실제 로컬 TCP+Node 클라이언트+실제 앱 경로,
+검색과 모델은 합성 공급자, 저장은 명시적 SQLite 오프라인 시험 DB다.
+
+미실행
+실제 MySQL 엔진 시험 8개: 서버·Docker·폐기용 접속설정 미확보.
+심볼릭 링크 차단 시험 2개: Windows WinError 1314 권한 부재.
+해당 권한 오류에만 skip하며 나머지 OSError는 그대로 실패로 처리.
+미실행을 통과로 간주하지 않는다.
+
+환경
+Python 3.12 / FastAPI 0.128.2 / Pydantic 2.13.5 / SQLAlchemy 2.0.50
+pytest 9.0.2 / httpx 0.28.1 / Node 설치본.
+고정 Python 의존성을 별도 .test-deps 폴더에 설치해 시험한 뒤,
+Git 저장소 밖의 프로젝트 tmp/backend-test-deps-1110 폴더로 옮겨 보관했다.
+Windows 자식 프로세스까지 한글을 일관되게 처리하도록 PYTHONUTF8=1 사용.
+
+명령 (backend 디렉터리)
+PYTHONPATH=<별도 시험 의존성 폴더>
+PYTHONUTF8=1
+python -m pytest -q --basetemp=<새 시험 전용 폴더> --junitxml=<결과 XML>
+node --test tests/client/risk-api.test.mjs
+실제 실행 결과: 프로젝트 tmp/backend-final.xml, tmp/backend-final.log
+초기 비교 결과: tmp/backend-baseline.xml (수정 전 실패 포함)
+
+발견·수정
+1. DB 쓰기 스레드가 run 생성 커밋 후 취소돼 호출자에게 ID를 반환하지 못하면
+   실행중 기록이 남았다. 시작 작업 결과를 기다린 뒤 취소 실패 상태를 기록한다.
+   커밋 직후 의도적으로 대기시키고 취소하는 회귀시험으로 재현·검증했다.
+2. 기존 동시 생성 시험의 고정 10ms 대기는 실행 속도에 따라 실패했다.
+   모델 진입 Event를 기준으로 실제 동시성 조건을 보장하도록 수정했다.
+3. 긴 입력값이 pytest 테스트 이름이 되어 Windows 환경변수 길이 한도를 넘었다.
+   실제 입력값은 유지하고 짧은 테스트 ID만 지정했다.
+4. cp949/UTF-8 부모·자식 프로세스 차이는 UTF-8 실행 설정으로 해소했다.
+   CLI 표준출력 실패를 애플리케이션 성공으로 숨기지 않았다.
+
+새 기능
+POST/PUT /api/v1/tbm/preparations/{tbm_id}/education
+템플릿 기반 사용자 입력·참고자료 원문 구성, 사용자 수정, 버전 저장.
+출처 ID·입력/근거 해시·중복 요청·충돌·미입력 유지·과거 이력·백업복원 검증.
+서버 템플릿으로 위장한 사용자 편집 거부. 사용자 편집을 사실 확인으로 처리하지 않음.
+DB 스키마·기업 원본·검색 순위·분석 라벨·프론트는 변경하지 않았다.
+
+미완료
+실제 MySQL·LLM·분석 최종 추천 모듈·프론트 통합, PPTX 출력,
+현장 사용자/전문가 적합성 검수, 실제 공공자료 수집·적재 및 운영 배포.
+자세한 API와 인계는 docs/TBM_EDUCATION_API.txt 참조.

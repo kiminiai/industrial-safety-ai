@@ -251,7 +251,12 @@ def test_repeat_integrity_conflict(public_db, tmp_path):
 
 def test_raw_symlink_block(public_db, tmp_path):
     h, root = handoff(tmp_path)
-    (tmp_path/'alias').symlink_to(root, target_is_directory=True)
+    try:
+        (tmp_path/'alias').symlink_to(root, target_is_directory=True)
+    except OSError as exc:
+        if getattr(exc, 'winerror', None) == 1314:
+            pytest.skip('OS symlink privilege unavailable; symlink protection NOT verified')
+        raise
     with pytest.raises(DomainError): ingest_public(public_db, h, tmp_path/'alias')
 
 
