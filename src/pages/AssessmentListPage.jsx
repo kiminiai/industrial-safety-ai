@@ -16,6 +16,7 @@ function AssessmentListPage() {
     const [period, setPeriod] = useState("all");
     const [status, setStatus] = useState("all");
     const [currentPage, setCurrentPage] = useState(1);
+    const [selectedAssessments, setSelectedAssessments] = useState([]);
 
     const itemsPerPage = 5;
 
@@ -137,9 +138,44 @@ function AssessmentListPage() {
     };
 
     // 미완료 알림
+    // 미완료 알림 보내기
     const handleNotify = (assessment) => {
-        alert(
-            `"${assessment.workName}" 평가표의 미완료 알림 기능입니다.\n실제 알림 발송은 백엔드 연동 후 구현할 수 있습니다.`
+
+        // 기존 알림 목록 불러오기
+        const notifications = JSON.parse(
+            localStorage.getItem("notifications") || "[]"
+        );
+
+        // 새로운 알림 생성
+        const newNotification = {
+            id: crypto.randomUUID(),
+            assessmentId: assessment.id,
+            message: `"${assessment.workName}" 위험성평가표를 작성해 주세요.`,
+            createdAt: new Date().toISOString(),
+            isRead: false,
+            recipient: "worker"
+        };
+
+        // 기존 알림에 새로운 알림 추가
+        const updatedNotifications = [
+            ...notifications,
+            newNotification
+        ];
+
+        // localStorage 저장
+        localStorage.setItem(
+            "notifications",
+            JSON.stringify(updatedNotifications)
+        );
+
+        alert("알림을 보냈습니다.");
+    };
+
+    const handleSelectAssessment = (assessmentId) => {
+        setSelectedAssessments((prev) =>
+            prev.includes(assessmentId)
+                ? prev.filter((id) => id !== assessmentId)
+                : [...prev, assessmentId]
         );
     };
 
@@ -306,7 +342,7 @@ function AssessmentListPage() {
                         ))
                     ) : (
                         <tr>
-                            <td colSpan={isAdmin ? 6:5} className="empty-list">
+                            <td colSpan={isAdmin ? 6 : 5} className="empty-list">
                                 검색 결과가 없습니다.
                             </td>
                         </tr>

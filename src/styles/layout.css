@@ -310,3 +310,81 @@
   background: rgba(255, 255, 255, 0.15);
 }
 
+
+/* 알림 개수 */
+.icon-button {
+    position: relative;
+}
+
+.notification-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #ef4444;
+    color: white;
+
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 50%;
+}
+
+/* 알림 목록 */
+.notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.notification-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 14px;
+    border-radius: 8px;
+
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.notification-item:hover {
+    background: #f3f4f6;
+}
+
+.notification-item.unread {
+    background: #eff6ff;
+}
+
+.notification-item.read {
+    opacity: 0.65;
+}
+
+.notification-content {
+    flex: 1;
+}
+
+.notification-content p {
+    margin: 0 0 5px;
+    font-size: 14px;
+}
+
+.notification-content span {
+    font-size: 12px;
+    color: #888;
+}
+
+.new-badge {
+    color: #2563eb;
+    font-size: 11px;
+    font-weight: 700;
+}
+
