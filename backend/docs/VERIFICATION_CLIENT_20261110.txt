@@ -1,0 +1,29 @@
+위험성평가표 클라이언트 연결 검증 / 2026-11-10
+
+후속 개발: assessment-draft.mjs의 선택 초안 변환까지 추가한 최신 결과는
+ASSESSMENT_PREVIEW_HANDOFF.txt 참고. 전체 Node 시험은 65 passed로 증가했고
+변환을 포함한 loopback HTTP 통합 시험 32회 요청도 다시 통과했다.
+아래 56 passed는 변환 모듈 추가 전 4개 API 연결 단계의 기록이다.
+
+추가: searchCandidates / checkAssessment / assessmentChecks / downloadAssessment.
+기존 서버 API를 호출하는 인계 모듈이며 프론트 화면 파일·검색 모델·DB 구조 변경 없음.
+PPTX와 XLSX는 각각 MIME/고정 파일명을 확인하고 JSON 오류를 파일로 저장하지 않음.
+저장 버전 충돌은 409로 전달하며 자동 재시도하지 않음.
+
+검증 결과
+- node --test tests/client/*.test.mjs: 56 passed, 0 failed (신규 7 + 기존 49).
+- python -m pytest tests/test_client_transport.py -q -s: 1 passed.
+  합성 입력·SQLite 시험 사본·합성 검색/모델로 실제 loopback HTTP 32회 요청.
+  미저장 점검이 저장하지 않음, 과거 버전 점검, 오래된 버전 출력 거부,
+  최신 버전 XLSX 바이트 수신, 저장/수정/중복 요청/근거·접근키 오류 흐름 검증.
+  제한 실행에서는 Windows asyncio 내부 socketpair 연결 대기 때문에 서버 시작 실패.
+  로컬 통신을 허용한 재실행에서 통과함. 제품 코드를 변경하여 우회하지 않음.
+  의존 라이브러리 deprecation 안내 3건은 오류가 아님.
+
+이번 변경 이후 전체 Python 회귀 675개를 다시 실행한 것은 아니다.
+직전 전체 결과는 VERIFICATION_PPTX_20261110.txt의 675 passed / 10 skipped 참고.
+실제 프론트 화면·MySQL·LLM·E5/BGE 온라인 연결 및 전문가/현장 검증은 포함하지 않음.
+Excel 기능은 기본 비활성 상태를 유지하며 시험 환경에서만 명시적으로 활성화함.
+
+분석팀 최신 현황은 ANALYSIS_HANDOFF.txt 상단에 실험·평가·실제 연결을 구분해 반영.
+미팅 원문은 별도 로컬 검토본이며 이번 개발 변경에 포함하지 않음.

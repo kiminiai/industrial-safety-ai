@@ -65,8 +65,7 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
   async function request(method,path,{query,body,requestKey,signal,authenticated=true,binary=false}={}) {
     const url=new URL(path,base);
     for (const [k,v] of Object.entries(query??{})) if (v!==null&&v!==undefined) url.searchParams.set(k,String(v));
-    const pptxMime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
-    const headers={Accept:binary?pptxMime:'application/json'};
+    const headers={Accept:binary?binary.mimeType:'application/json'};
     if (authenticated) {
       const token=await getProjectKey();
       if (typeof token!=='string'||token.length<32||! /^[\x21-\x7e]+$/.test(token)) throw new RiskApiError('개발용 접근 키를 확인하세요.',{code:'PROJECT_KEY_REQUIRED'});
@@ -86,10 +85,10 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
       const response=await fetchImpl(url.toString(),{method,headers,...(encoded===undefined?{}:{body:encoded}),signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
       const requestId=response.headers.get('X-Request-ID');let data;
       if (response.ok && binary) {
-        if (response.headers.get('Content-Type')?.split(';')[0] !== pptxMime) {
-          throw new RiskApiError('PPTX 파일 응답을 확인하세요.',{code:'INVALID_RESPONSE',status:response.status,requestId});
+        if (response.headers.get('Content-Type')?.split(';')[0] !== binary.mimeType) {
+          throw new RiskApiError('파일 응답 형식을 확인하세요.',{code:'INVALID_RESPONSE',status:response.status,requestId});
         }
-        return {blob:await response.blob(),fileName:`tbm-education-v${query.version}.pptx`,requestId};
+        return {blob:await response.blob(),fileName:binary.fileName,requestId};
       }
       try {data=await response.json();} catch (e) {
         if (controller.signal.aborted) throw e;
@@ -117,6 +116,7 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
     getHazard:(i,o={})=>request('GET',`${p}/hazards/${id(i)}`,o),
     getEvidence:(i,o={})=>request('GET',`${p}/sources/chunks/${id(i)}`,o),
     search:(q,k=5,o={})=>request('GET',`${p}/search`,{...o,query:{q:text(q),limit:integer(k,1,20)}}),
+    searchCandidates:(v,o={})=>request('POST',`${p}/search/candidates`,{...o,body:object(v)}),
     clarify:(v,o={})=>request('POST',`${p}/search/clarify`,{...o,body:object(v)}),
     refine:(v,o={})=>request('POST',`${p}/search/refine`,{...o,body:object(v)}),
     createDraft:(v,k,o={})=>request('POST',`${p}/drafts`,{...o,body:object(v),requestKey:key(k)}),
@@ -126,12 +126,15 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
     updateAssessment:(i,v,k,o={})=>{object(v);integer(v.expected_version,1,Number.MAX_SAFE_INTEGER);return request('PUT',`${p}/assessments/${id(i)}`,{...o,body:v,requestKey:key(k)});},
     listAssessments:(q={},o={})=>request('GET',`${p}/assessments`,{...o,query:page(q)}),
     getAssessment:(i,o={})=>request('GET',`${p}/assessments/${id(i)}`,o),
+    checkAssessment:(v,o={})=>request('POST',`${p}/assessment-checks`,{...o,body:object(v)}),
+    assessmentChecks:(i,v,o={})=>request('GET',`${p}/assessments/${id(i)}/checks`,{...o,query:{version:integer(v,1,2147483647)}}),
+    downloadAssessment:(i,v,o={})=>request('GET',`${p}/assessments/${id(i)}/export.xlsx`,{...o,query:{expected_version:integer(v,1,2147483647)},binary:{mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',fileName:`risk-assessment-v${v}.xlsx`}}),
     revisions:(i,o={})=>request('GET',`${p}/assessments/${id(i)}/revisions`,o),
     revision:(i,v,o={})=>request('GET',`${p}/assessments/${id(i)}/revisions/${integer(v,1,Number.MAX_SAFE_INTEGER)}`,o),
     createTbmPreparation:(v,k,o={})=>request('POST',`${p}/tbm/preparations`,{...o,body:object(v),requestKey:key(k)}),
     getTbmPreparation:(i,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}`,o),
     generateTbmEducation:(i,v,k,o={})=>request('POST',`${p}/tbm/preparations/${id(i)}/education`,{...o,body:{expected_version:integer(v,1,2147483646)},requestKey:key(k)}),
     editTbmEducation:(i,v,k,o={})=>{object(v);integer(v.expected_version,1,2147483646);return request('PUT',`${p}/tbm/preparations/${id(i)}/education`,{...o,body:v,requestKey:key(k)});},
-    downloadTbmEducation:(i,v,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}/education.pptx`,{...o,query:{version:integer(v,1,2147483647)},binary:true}),
+    downloadTbmEducation:(i,v,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}/education.pptx`,{...o,query:{version:integer(v,1,2147483647)},binary:{mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',fileName:`tbm-education-v${v}.pptx`}}),
   });
 }

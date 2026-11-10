@@ -1,6 +1,7 @@
 // Synthetic contract fixture. This is not the team's browser UI or a real LLM.
 import assert from 'node:assert/strict';
 import {createRiskApi,assessmentUpdatePayload} from '../../clients/risk-api.mjs';
+import {assessmentDraftFromSelection} from '../../clients/assessment-draft.mjs';
 const baseUrl=process.env.TEST_BASE_URL,key=process.env.TEST_PROJECT_KEY;
 let requests=0;
 const api=createRiskApi({baseUrl,getProjectKey:()=>key,fetchImpl:async(...a)=>{requests++;return fetch(...a);}});
@@ -23,9 +24,17 @@ const replay=await api.createDraft({work_text:refined.request_context.effective_
 assert.equal(replay.run_id,draft.run_id);
 const run=await api.getDraft(draft.run_id);assert.equal(run.status,'succeeded');assert.ok(run.model_name.includes('synthetic'));
 // Explicit simulated human review. No automatic safety decision or submission.
-const payload={site_id:site.site_id,title:'합성 검토 평가',author_name:'합성 작성자',document_state:'saved',
- tasks:[{name:'합성 작업',description:'입력 확인',conditions:'별도 검토',risk_items:[{catalog_id:selected.catalog_id,
- origin_run_id:draft.run_id,hazard:'사람이 검토한 합성 위험',current_measures:null,measures:[{text:'사람이 입력한 합성 조치'}]}]}]};
+const preview=assessmentDraftFromSelection(draft,[0],{site_id:site.site_id,title:'합성 검토 평가',
+ author_name:'합성 작성자',task_name:'합성 작업',work_text:refined.request_context.effective_query,conditions:'별도 검토'});
+assert.equal(preview.payload.document_state,'draft');assert.equal(preview.payload.tasks[0].risk_items[0].current_measures,null);
+assert.ok(preview.review.items[0].citation_chunk_ids.includes(refined.items[0].evidence.chunk_id));
+assert.deepEqual(preview.payload.tasks[0].risk_items[0].measures,[]);
+const payload=structuredClone(preview.payload);payload.document_state='saved';
+payload.tasks[0].risk_items[0].hazard='사람이 검토한 합성 위험';
+payload.tasks[0].risk_items[0].measures=[{text:'사람이 입력한 합성 조치'}];
+const checks=await api.checkAssessment(payload);
+assert.ok(checks.warning_count>0);assert.equal(checks.safety_assessed,false);
+assert.equal((await api.summary()).assessments,0); // Checks never save a document.
 const saved=await api.createAssessment(payload,'fixture-save-01');
 assert.equal((await api.createAssessment(payload,'fixture-save-01')).assessment_id,saved.assessment_id);
 assert.equal((await api.listAssessments({site_id:site.site_id})).total,1);
@@ -35,6 +44,12 @@ const changed=await api.updateAssessment(saved.assessment_id,update,'fixture-upd
 assert.equal(changed.version,2);assert.equal(changed.author_name,'합성 작성자');
 assert.equal((await api.revisions(saved.assessment_id)).items.length,2);
 assert.equal((await api.revision(saved.assessment_id,1)).title,payload.title);
+const storedChecks=await api.assessmentChecks(saved.assessment_id,1);
+assert.equal(storedChecks.version,1);assert.equal(storedChecks.safety_assessed,false);
+await assert.rejects(api.downloadAssessment(saved.assessment_id,1),e=>e.code==='VERSION_CONFLICT'&&e.status===409);
+const workbook=await api.downloadAssessment(saved.assessment_id,2);
+assert.equal(workbook.fileName,'risk-assessment-v2.xlsx');
+assert.deepEqual(new Uint8Array(await workbook.blob.arrayBuffer()).slice(0,4),new Uint8Array([80,75,3,4]));
 await assert.rejects(api.updateAssessment(saved.assessment_id,update,'fixture-update-02'),e=>e.code==='VERSION_CONFLICT'&&e.status===409);
 await assert.rejects(api.createAssessment({...payload,title:'다른 내용'},'fixture-save-01'),e=>e.status===409);
 await assert.rejects(api.getEvidence('missing_fixture_chunk'),e=>e.status===404);
