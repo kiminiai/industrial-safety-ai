@@ -30,7 +30,7 @@ function LoginPage() {
       password === import.meta.env.VITE_WORKER_PASSWORD
     ) {
       sessionStorage.setItem("userRole", "worker");
-      navigate("/");
+      navigate("/homepage");
       return;
     }
 

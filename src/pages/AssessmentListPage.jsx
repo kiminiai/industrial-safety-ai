@@ -20,6 +20,8 @@ function AssessmentListPage() {
     const itemsPerPage = 5;
 
     const navigate = useNavigate();
+    const userRole = sessionStorage.getItem("userRole");
+    const isAdmin = userRole === "admin";
 
     // 저장된 평가표 불러오기
     useEffect(() => {
@@ -222,7 +224,7 @@ function AssessmentListPage() {
                         <th>작업명</th>
                         <th>작성일자</th>
                         <th>상태</th>
-                        <th>미완료 알림</th>
+                        {isAdmin && <th>미완료 알림</th>}
                         <th>파일 다운로드</th>
                     </tr>
                     </thead>
@@ -267,22 +269,22 @@ function AssessmentListPage() {
                                     </button>
                                 </td>
 
-                                <td>
-                                    {assessment.status === "미완료" ? (
-                                        <button
-                                            type="button"
-                                            className="notify-button"
-                                            onClick={() =>
-                                                handleNotify(assessment)
-                                            }
-                                        >
-                                            <Bell size={15}/>
-                                            알림 보내기
-                                        </button>
-                                    ) : (
-                                        <span className="empty-cell">-</span>
-                                    )}
-                                </td>
+                                {isAdmin && (
+                                    <td>
+                                        {assessment.status === "미완료" ? (
+                                            <button
+                                                type="button"
+                                                className="notify-button"
+                                                onClick={() => handleNotify(assessment)}
+                                            >
+                                                <Bell size={15}/>
+                                                알림 보내기
+                                            </button>
+                                        ) : (
+                                            <span className="empty-cell">-</span>
+                                        )}
+                                    </td>
+                                )}
 
                                 <td>
                                     {assessment.status === "완료" ? (
@@ -304,7 +306,7 @@ function AssessmentListPage() {
                         ))
                     ) : (
                         <tr>
-                            <td colSpan="6" className="empty-list">
+                            <td colSpan={isAdmin ? 6:5} className="empty-list">
                                 검색 결과가 없습니다.
                             </td>
                         </tr>
