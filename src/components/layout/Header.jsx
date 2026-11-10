@@ -1,7 +1,6 @@
-
-import { useEffect, useState } from "react";
-import { Bell, UserRound } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import {useEffect, useState} from "react";
+import {Bell, UserRound} from "lucide-react";
+import {useNavigate} from "react-router-dom";
 import Modal from "../common/Modal";
 import logo from "../../logo/logo.png";
 
@@ -17,14 +16,17 @@ function Header() {
 
     // 알림 목록 불러오기
     const loadNotifications = () => {
-
         const savedNotifications = JSON.parse(
             localStorage.getItem("notifications") || "[]"
         );
 
-        const userNotifications = savedNotifications.filter(
-            (notification) => notification.recipient === userRole
-        );
+        const userRole = sessionStorage.getItem("userRole");
+
+        const userNotifications = savedNotifications
+            .filter(notification => notification.recipient === userRole)
+            .sort((a, b) =>
+                new Date(b.createdAt) - new Date(a.createdAt)
+            );
 
         setNotifications(userNotifications);
     };
@@ -48,7 +50,7 @@ function Header() {
         // 읽음 처리
         const updatedNotifications = allNotifications.map((item) =>
             item.id === notification.id
-                ? { ...item, isRead: true }
+                ? {...item, isRead: true}
                 : item
         );
 

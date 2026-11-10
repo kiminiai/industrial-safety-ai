@@ -71,7 +71,7 @@ function AssessmentListPage() {
                 matchesStatus &&
                 matchesPeriod
             );
-        });
+        }).sort((a, b)=>getCreatedDate(b) - getCreatedDate(a))
     }, [assessments, searchTerm, period, status]);
 
     // 페이지네이션
@@ -158,8 +158,8 @@ function AssessmentListPage() {
 
         // 기존 알림에 새로운 알림 추가
         const updatedNotifications = [
-            ...notifications,
-            newNotification
+            newNotification,
+            ...notifications
         ];
 
         // localStorage 저장
