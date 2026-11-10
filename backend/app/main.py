@@ -43,6 +43,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if tbm_flag not in ('0', '1'):
         raise RuntimeError('TBM_PREPARATION_ENABLED must be 0 or 1.')
     tbm_enabled = tbm_flag == '1'
+    pptx_flag = os.environ.get('TBM_PPTX_EXPORT_ENABLED', '0')
+    if pptx_flag not in ('0', '1'):
+        raise RuntimeError('TBM_PPTX_EXPORT_ENABLED must be 0 or 1.')
+    pptx_enabled = tbm_enabled and pptx_flag == '1'
     owns_db=database is None
     token=api_key or os.environ.get('BACKEND_API_KEY','')
     if len(token)<32 or not token.isascii(): raise RuntimeError('Set BACKEND_API_KEY to a private random value of at least 32 characters.')
@@ -67,14 +71,14 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             yield
         finally:
             if owns_db: db.close()
-    app=FastAPI(title='위험성평가 작성 지원 API',version='0.6.1',lifespan=lifespan,
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.7.0',lifespan=lifespan,
                 description='로컬 단일 팀용 작성 지원 API. TBM 준비 초안은 선택적으로 제공하며, 실제 교육 실시·AI 최종 판정·승인은 제공하지 않습니다.')
     app.state.repository=repo
     app.add_middleware(RequestBoundaryMiddleware)
     allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',') if s.strip()]
     if '*' in allowed: raise RuntimeError('Wildcard CORS is not enabled in this development package.')
     app.add_middleware(CORSMiddleware,allow_origins=allowed,allow_credentials=False,
-                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition'])
+                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition','X-TBM-Template','X-TBM-Version'])
 
     async def guard(x_project_key: Annotated[str | None,Header()]=None):
         if not x_project_key or not x_project_key.isascii() or not secrets.compare_digest(x_project_key,token):
@@ -133,7 +137,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
                                     'role_authorization':False,'production_ready':False},
                 'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
-                                   'meeting_records':False,'generation':False,'pptx':False,
+                                   'meeting_records':False,'generation':False,'pptx':pptx_enabled,
                                    'education_template':tbm_enabled,'education_edit':tbm_enabled,
                                    'education_mode':'extractive_template','llm_generation':False,
                                    'role_authorization':False,'production_ready':False},
@@ -229,6 +233,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     def revision(assessment_id:str,version:int): return repo.revision(assessment_id,version)
     install_candidate_routes(api, lambda q, limit: retrieve_results(repo, search, q, limit))
     install_public_routes(api, repo)
-    app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled, idempotency_dependency=idempotency)
+    app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
+        idempotency_dependency=idempotency, pptx_enabled=pptx_enabled)
     app.include_router(api)
     return app

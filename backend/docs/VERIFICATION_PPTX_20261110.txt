@@ -1,0 +1,43 @@
+백엔드 v0.7.0 — TBM PPTX 출력·클라이언트 인계 / 2026-11-10
+부모: 669b375 (TBM 교육자료 템플릿 생성·수정)
+
+구현
+- 선택한 TBM 저장 버전의 교육자료를 편집 가능한 PPTX로 출력.
+- GET /api/v1/tbm/preparations/{tbm_id}/education.pptx?version=N
+- 버전 필수, 프로젝트 인증, 기본 OFF, 누락 초안·없는 버전·잘못된 문자 오류 처리.
+- 사용자 입력·선택 참고 원문·검토 안내 구분, 원문·출처·문서버전·해시를 노트에 보존.
+- 긴 본문 자동 페이지 분할, 최대 200장 초과 시 명시적 오류. 조용한 잘림 없음.
+- 외부 이미지/영상 수집·새 DB 테이블·파일 영구저장·실시완료 처리 없음.
+- python-pptx==1.0.2 의존성 및 Compose 환경변수 반영.
+- 백엔드 배포판 내부 JS 클라이언트에 TBM 생성·수정·PPTX Blob 다운로드 추가.
+- 프론트 화면·분석 검색 알고리즘·원본/가공 데이터는 변경하지 않음.
+
+전체 검증
+Python 675 passed / 10 skipped / 0 failed / 0 errors / 60.34초.
+Node 클라이언트 49 passed / 0 failed.
+별도 실행 결과를 기존 667개·44개에 합산하지 않음.
+실제 앱 API·저장·버전·복원·출처를 합성자료와 명시적 SQLite 시험 DB로 검증.
+PPTX ZIP 무결성, python-pptx 재열기, 편집 가능한 텍스트·한글·노트 원문,
+페이지 분할·잘못된 문자·헤더·권한·비활성·필수 버전·다운로드 시 DB 불변 검증.
+Node는 파일 Blob·올바른 MIME·JSON 오류·잘못된 리소스/버전 무호출을 검증.
+
+10 skipped
+- 실제 MySQL 엔진 시험 8개.
+- OS 심볼릭 링크 권한을 요구하는 시험 2개.
+미실행을 통과로 집계하지 않음.
+
+재현 (backend 디렉터리 / Python 3.12 / UTF-8)
+python -m pip install -r requirements-dev.txt
+PYTHONUTF8=1
+python -m pytest -q --basetemp=<새 임시 폴더> --junitxml=<결과.xml>
+node --test tests/client/risk-api.test.mjs tests/client/tbm-api.test.mjs
+
+아직 별도 검증 필요
+실제 MySQL·실제 LLM·프론트 화면 통합, 실제 사용자/전문가 적합성,
+PowerPoint 실제 앱의 운영환경 렌더링, 실제 공공자료 적재.
+파일 구조·재열기 시험을 현장 교육·법적 적합성 검증으로 표현하지 않음.
+
+설계 산출물
+기존 시트 보존, 다음 두 신규 탭에 ERD·처리흐름·전후 비교 추가.
+ERD시각화(도준)_v0.2_1110 / 시각화플로우_v0.2_1110
+https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit

@@ -53,11 +53,30 @@ education을 생략할 경우 이전 교육자료를 자동 복사하지 않고 
 과거 교육자료는 revisions API로 계속 조회할 수 있다.
 저장·조회·재시도·백업/복원 시 교육자료의 조건/출처 결합을 검증한다.
 
+3) GET /api/v1/tbm/preparations/{tbm_id}/education.pptx?version=N
+Header: X-Project-Key
+TBM_PREPARATION_ENABLED=1, TBM_PPTX_EXPORT_ENABLED=1로 활성화.
+선택 버전의 교육자료를 편집 가능한 PPTX로 반환한다. version은 필수다.
+Content-Disposition: attachment; filename="tbm-education-vN.pptx"
+X-TBM-Version / X-TBM-Template 헤더로 버전·템플릿을 확인한다.
+파일 생성은 새 저장 버전·실시기록·완료 상태를 만들지 않는다.
+내용이 길면 여러 장으로 분리하고, 전체 항목 원문·출처·해시는 발표자 노트에 보존.
+200장 제한을 초과하면 자르지 않고 422. 지원하지 않는 문자는 422.
+외부 이미지·영상·파일을 네트워크에서 가져오지 않는다.
+PPTX는 임시 메모리에서 만들며 원본 DB나 서버 디스크에 파일을 쌓지 않는다.
+실행 의존성: python-pptx==1.0.2 (requirements.txt에 포함).
+
+프론트 인계용 clients/risk-api.mjs
+createTbmPreparation / getTbmPreparation / generateTbmEducation / editTbmEducation
+downloadTbmEducation(tbmId, version): {blob, fileName, requestId}
+정상 PPTX MIME만 파일로 받으며 JSON 오류·HTML을 다운로드 파일로 처리하지 않는다.
+프론트 화면은 이번 백엔드 작업에서 수정하지 않았다.
+
 현재 미완료
-실제 LLM 기반 내용 구성, 실제 MySQL, 프론트 연동, PPTX 출력,
+실제 LLM 기반 내용 구성, 실제 MySQL, 프론트 화면 연동,
 이미지/영상 포함, 전문가 현장 적합성 검수, 실제 TBM 실시기록.
 capabilities.tbm_preparation.education_template/education_edit는 활성화 상태를,
-llm_generation=false 및 pptx=false는 미구현 범위를 표시한다.
+llm_generation=false는 미연결을, pptx는 출력 활성화 여부를 표시한다.
 기존 generation=false도 실제 LLM 미연결을 나타내며 새 템플릿과 구분한다.
 
 실행환경

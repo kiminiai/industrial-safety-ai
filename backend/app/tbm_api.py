@@ -5,7 +5,7 @@ from .tbm_models import PreparationInput, PreparationUpdate, PreparationDocument
 from .tbm_repository import TBMRepository
 
 
-def install_tbm_routes(api, repo, *, enabled, idempotency_dependency):
+def install_tbm_routes(api, repo, *, enabled, idempotency_dependency, pptx_enabled=False):
     tbm = TBMRepository(repo.db)
 
     def require_enabled(response: Response):
@@ -48,4 +48,16 @@ def install_tbm_routes(api, repo, *, enabled, idempotency_dependency):
         return tbm.reference_status(tbm_id)
     from .tbm_education import install_education_routes
     install_education_routes(api, tbm, dependencies, idempotency_dependency)
+
+    @api.get('/tbm/preparations/{tbm_id}/education.pptx', dependencies=dependencies)
+    def export_education(tbm_id: str, version: int = Query(ge=1, le=2147483647)):
+        if not pptx_enabled:
+            raise DomainError('TBM_PPTX_DISABLED', 'PPTX 출력을 활성화한 뒤 사용할 수 있습니다.', 503)
+        from .tbm_export import build_tbm_pptx, MIME_TYPE, TEMPLATE_VERSION
+        document = tbm.get(tbm_id, version)
+        result = build_tbm_pptx(document)
+        return Response(content=result, media_type=MIME_TYPE, headers={
+            'Content-Disposition':f'attachment; filename="tbm-education-v{version}.pptx"',
+            'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
+            'X-TBM-Template':TEMPLATE_VERSION, 'X-TBM-Version':str(version)})
     return tbm

@@ -62,10 +62,11 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
   if (!['http:','https:'].includes(base.protocol)||(base.protocol==='http:'&&!local)||base.username||base.password||base.search||base.hash||base.pathname!=='/') throw new TypeError('Use HTTPS root or HTTP loopback; no credentials in URL.');
   integer(timeoutMs,1,300000);
   if (typeof fetchImpl!=='function'||typeof getProjectKey!=='function') throw new TypeError('fetch and temporary key provider required.');
-  async function request(method,path,{query,body,requestKey,signal,authenticated=true}={}) {
+  async function request(method,path,{query,body,requestKey,signal,authenticated=true,binary=false}={}) {
     const url=new URL(path,base);
     for (const [k,v] of Object.entries(query??{})) if (v!==null&&v!==undefined) url.searchParams.set(k,String(v));
-    const headers={Accept:'application/json'};
+    const pptxMime='application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    const headers={Accept:binary?pptxMime:'application/json'};
     if (authenticated) {
       const token=await getProjectKey();
       if (typeof token!=='string'||token.length<32||! /^[\x21-\x7e]+$/.test(token)) throw new RiskApiError('개발용 접근 키를 확인하세요.',{code:'PROJECT_KEY_REQUIRED'});
@@ -84,6 +85,12 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
     try {
       const response=await fetchImpl(url.toString(),{method,headers,...(encoded===undefined?{}:{body:encoded}),signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
       const requestId=response.headers.get('X-Request-ID');let data;
+      if (response.ok && binary) {
+        if (response.headers.get('Content-Type')?.split(';')[0] !== pptxMime) {
+          throw new RiskApiError('PPTX 파일 응답을 확인하세요.',{code:'INVALID_RESPONSE',status:response.status,requestId});
+        }
+        return {blob:await response.blob(),fileName:`tbm-education-v${query.version}.pptx`,requestId};
+      }
       try {data=await response.json();} catch (e) {
         if (controller.signal.aborted) throw e;
         throw new RiskApiError('API가 JSON 응답을 반환하지 않았습니다.',{code:'INVALID_RESPONSE',status:response.status,requestId});
@@ -121,5 +128,10 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
     getAssessment:(i,o={})=>request('GET',`${p}/assessments/${id(i)}`,o),
     revisions:(i,o={})=>request('GET',`${p}/assessments/${id(i)}/revisions`,o),
     revision:(i,v,o={})=>request('GET',`${p}/assessments/${id(i)}/revisions/${integer(v,1,Number.MAX_SAFE_INTEGER)}`,o),
+    createTbmPreparation:(v,k,o={})=>request('POST',`${p}/tbm/preparations`,{...o,body:object(v),requestKey:key(k)}),
+    getTbmPreparation:(i,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}`,o),
+    generateTbmEducation:(i,v,k,o={})=>request('POST',`${p}/tbm/preparations/${id(i)}/education`,{...o,body:{expected_version:integer(v,1,2147483646)},requestKey:key(k)}),
+    editTbmEducation:(i,v,k,o={})=>{object(v);integer(v.expected_version,1,2147483646);return request('PUT',`${p}/tbm/preparations/${id(i)}/education`,{...o,body:v,requestKey:key(k)});},
+    downloadTbmEducation:(i,v,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}/education.pptx`,{...o,query:{version:integer(v,1,2147483647)},binary:true}),
   });
 }

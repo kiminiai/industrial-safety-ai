@@ -31,6 +31,8 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set a private MYSQL_PASSWORD}
       BACKEND_API_KEY: ${BACKEND_API_KEY:?set a private random key of at least 32 characters}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      TBM_PREPARATION_ENABLED: ${TBM_PREPARATION_ENABLED:-0}
+      TBM_PPTX_EXPORT_ENABLED: ${TBM_PPTX_EXPORT_ENABLED:-0}
     ports:
       - '127.0.0.1:8000:8000'
     depends_on:
