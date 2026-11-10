@@ -96,13 +96,14 @@
 
 .chat-profile h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: 18px;
   color: var(--navy);
+    font-weight: 900;
 }
 
 .chat-profile p {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-sub);
 }
 

@@ -65,7 +65,7 @@ NeuroFlow의 산업 안전 관리 서비스인 SafeFlow의 프론트엔드를 �
 | TaskInputPage | `/assessment/new` | 작업정보 입력 및 위험요인 추천 |
 | AssessmentDraftPage | `/assessment/draft` | 선택한 위험요인 확인 및 위험성 평가 초안 작성 |
 | AssessmentListPage | `/assessments` | 위험성 평가표 목록 조회 및 관리 |
-| SettingsPage | `/settings` | 서비스 설정 |
+| TBMPage | `/settings` | 서비스 설정 |
 
 공통 레이아웃인 `AppLayout`에 Header와 Sidebar를 배치하고, URL에 따라 각 페이지를 표시하는 구조이다.
 

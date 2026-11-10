@@ -1,0 +1,428 @@
+/*전체 페이지 */
+
+.tbm-page {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.tbm-page * {
+    box-sizing: border-box;
+}
+
+/*페이지 헤더*/
+
+.tbm-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-shrink: 0;
+}
+
+.tbm-form {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 20px;
+}
+
+.tbm-header h1 {
+    margin: 0 0 6px;
+    color: var(--navy);
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.tbm-header p {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.tbm-header-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--blue-light);
+    color: var(--blue);
+}
+
+/*카드 공통*/
+
+.tbm-card {
+    margin-bottom: 16px;
+    padding: 17px 15px;
+    border: 1px solid var(--blue-border);
+    border-radius: 14px;
+    background: #ffffff;
+    box-shadow: 0 3px 12px rgba(40, 75, 140, 0.04);
+}
+
+/*섹션 제목*/
+
+.tbm-section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.tbm-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--blue-light);
+    color: var(--blue);
+}
+
+.tbm-section-title h2 {
+    margin: 0 0 4px;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.tbm-section-title p {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/*입력 영역*/
+
+.tbm-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 17px;
+}
+
+.tbm-form-group label,
+.tbm-page .input-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* 일반 input, select, textarea */
+
+.tbm-form-group > input,
+.tbm-form-group > select,
+.tbm-form-group > textarea {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tbm-form-group > input,
+.tbm-form-group > select {
+    height: 40px;
+}
+
+.tbm-form-group > textarea {
+    min-height: 75px;
+    resize: vertical;
+    line-height: 1.7;
+}
+
+/* Common Input */
+
+.tbm-page .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin-bottom: 17px;
+}
+
+.tbm-page .input-group label {
+    margin: 0;
+}
+
+.tbm-page .input-group .common-input {
+    width: 100%;
+    height: 40px;
+    padding: 10px 11px;
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    background: #ffffff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+/* 입력 포커스 */
+
+.tbm-page .tbm-form-group > input:focus,
+.tbm-page .tbm-form-group > select:focus,
+.tbm-page .tbm-form-group > textarea:focus,
+.tbm-page .input-group .common-input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(41, 76, 135, 0.08);
+}
+
+/* Placeholder */
+
+.tbm-page input::placeholder,
+.tbm-page textarea::placeholder {
+    color: #aab5c8;
+}
+
+/* 필수 입력 표시 */
+
+.tbm-page .required {
+    color: var(--danger);
+}
+
+/* 도움말 */
+
+.tbm-help {
+    margin-top: -2px;
+    color: var(--text-sub);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/*가로 배치*/
+
+.tbm-form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+/*위험요인 목록*/
+
+.tbm-hazard-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.tbm-hazard-item {
+    padding: 14px;
+    border: 1px solid var(--blue-border);
+    border-radius: 10px;
+    background: #f8faff;
+}
+
+.tbm-hazard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.tbm-hazard-item .tbm-form-group:last-child {
+    margin-bottom: 0;
+}
+
+/*위험요인 삭제 버튼*/
+
+.tbm-page .common-button.tbm-delete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--danger);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tbm-page .common-button.tbm-delete-btn:hover {
+    background: #fff1f1;
+}
+
+/*위험요인 추가 버튼*/
+
+.tbm-page .common-button.tbm-add-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    height: 40px;
+    margin-top: 13px;
+    padding: 0 12px;
+    border: 1px dashed var(--blue-border);
+    border-radius: 9px;
+    background: var(--blue-light);
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.tbm-page .common-button.tbm-add-btn:hover {
+    background: #e4ebff;
+}
+
+/*자료 생성 영역*/
+
+.tbm-submit-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 22px;
+}
+
+/* PPT 생성 버튼 */
+
+.tbm-page .common-button.tbm-submit-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 400px;
+    height: 46px;
+    padding: 0 16px;
+    border: 1px solid var(--navy);
+    border-radius: 10px;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.tbm-page .common-button.tbm-submit-btn:hover {
+    background: #17356c;
+}
+
+.tbm-page .common-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.tbm-submit-help {
+    margin-top: 10px;
+    color: var(--text-sub);
+    font-size: 10px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/*Toast*/
+
+.tbm-page .toast-message {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    z-index: 200;
+    transform: translateX(-50%);
+}
+
+/*모바일 대응*/
+
+@media (max-width: 600px) {
+    .tbm-page {
+        padding: 15px 10px 24px;
+    }
+
+    .tbm-header {
+        margin-bottom: 17px;
+    }
+
+    .tbm-header h1 {
+        font-size: 19px;
+    }
+
+    .tbm-header p {
+        font-size: 11px;
+    }
+
+    .tbm-header-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+    .tbm-card {
+        padding: 15px 13px;
+        margin-bottom: 13px;
+    }
+
+    .tbm-section-title {
+        gap: 9px;
+        margin-bottom: 17px;
+    }
+
+    .tbm-section-title h2 {
+        font-size: 14px;
+    }
+
+    .tbm-section-title p {
+        font-size: 10px;
+    }
+
+    .tbm-form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .tbm-hazard-item {
+        padding: 12px;
+    }
+
+    .tbm-submit-area {
+        margin-top: 18px;
+    }
+
+    .tbm-page .common-button.tbm-submit-btn {
+        max-width: 100%;
+    }
+
+    .tbm-page .toast-message {
+        top: 15px;
+    }
+}
+
+/* 스크롤바 크기 조절 */
+.tbm-form::-webkit-scrollbar {
+  width: 4px;
+}
+
+.tbm-form::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.tbm-form::-webkit-scrollbar-track {
+  background: transparent;
+}

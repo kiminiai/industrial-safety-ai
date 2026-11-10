@@ -7,7 +7,7 @@ import HomePage from "./pages/HomePage";
 import TaskInputPage from "./pages/TaskInputPage";
 import AssessmentDraftPage from "./pages/AssessmentDraftPage";
 import AssessmentListPage from "./pages/AssessmentListPage";
-import SettingsPage from "./pages/SettingsPage";
+import TBMPage from "./pages/TBMPage";
 import AssessmentConfirmPage from "./pages/AssessmentConfirmPage";
 
 // 로그인 여부 확인
@@ -35,7 +35,7 @@ function App() {
                     <Route path="/assessment/draft" element={<AssessmentDraftPage/>}/>
                     <Route path="/assessment/confirm" element={<AssessmentConfirmPage/>}/>
                     <Route path="/assessments" element={<AssessmentListPage/>}/>
-                    <Route path="/settings" element={<SettingsPage/>}/>
+                    <Route path="/tbm" element={<TBMPage/>}/>
                 </Route>
             </Route>
 

@@ -4,16 +4,16 @@ import {
   Home,
   ClipboardPenLine,
   FolderOpen,
-  Settings,
   ShieldCheck,
   Menu,
+    Presentation
 } from "lucide-react";
 
 const menuItems = [
   { name: "홈", path: "/homepage", icon: Home },
   { name: "위험성 평가 작성", path: "/assessment/new", icon: ClipboardPenLine },
   { name: "평가표 목록", path: "/assessments", icon: FolderOpen },
-  { name: "설정", path: "/settings", icon: Settings },
+  { name: "TBM 자료 생성", path: "/tbm", icon: Presentation },
 ];
 
 function Sidebar() {

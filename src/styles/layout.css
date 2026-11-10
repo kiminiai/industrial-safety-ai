@@ -3,7 +3,8 @@
   display: flex;
   width: 100%;
   max-width: 540px;
-  min-height: 1080px;
+  height: 100vh;
+  min-height: 0;
   margin: 0 auto;
   overflow: hidden;
   background: var(--white);
@@ -16,7 +17,8 @@
   flex-direction: column;
   flex-shrink: 0;
   width: 112px;
-  min-height: 100vh;
+  height: 100%;
+  min-height: 0;
   padding: 16px 8px;
   color: white;
   background: linear-gradient(180deg, #294c87, #17356c);
@@ -106,8 +108,12 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
   background: #f8faff;
 }
+
 
 .header {
   display: flex;
@@ -163,8 +169,10 @@
 .main-content {
   flex: 1;
   min-width: 0;
+  min-height: 0;
   padding: 18px 13px 30px;
   overflow-x: hidden;
+  overflow-y: auto;
 }
 
 .page-title {
