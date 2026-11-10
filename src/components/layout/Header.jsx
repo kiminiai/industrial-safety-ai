@@ -8,11 +8,13 @@ function Header() {
 
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
+    const [isMyPageOpen, setIsMyPageOpen] = useState(false);
 
     const navigate = useNavigate();
 
     // 현재 로그인한 사용자 권한
     const userRole = sessionStorage.getItem("userRole");
+    const userId = sessionStorage.getItem("userId");
 
     // 알림 목록 불러오기
     const loadNotifications = () => {
@@ -87,6 +89,16 @@ function Header() {
         }
     };
 
+    // 로그아웃
+    const handleLogout = () => {
+        sessionStorage.removeItem("userRole");
+        sessionStorage.removeItem("userId");
+
+        setIsMyPageOpen(false);
+
+        navigate("/");
+    };
+
     // 읽지 않은 알림 개수
     const unreadCount = notifications.filter(
         (notification) => !notification.isRead
@@ -120,7 +132,7 @@ function Header() {
 
                     <button
                         className="icon-button"
-                        onClick={() => alert("마이페이지 준비 중입니다.")}
+                        onClick={() => setIsMyPageOpen(true)}
                         aria-label="마이페이지"
                     >
                         <UserRound size={20}/>
@@ -184,6 +196,34 @@ function Header() {
 
                 )}
 
+            </Modal>
+
+            <Modal
+                isOpen={isMyPageOpen}
+                title="마이페이지"
+                onClose={() => setIsMyPageOpen(false)}
+            >
+                <div className="mypage-content">
+
+                    <div className="mypage-user-info">
+                        <UserRound size={32}/>
+
+                        <div>
+                            <p className="mypage-label">사용자 아이디</p>
+                            <p className="mypage-id">
+                                {userId || "아이디 정보 없음"}
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        className="logout-button"
+                        onClick={handleLogout}
+                    >
+                        로그아웃
+                    </button>
+
+                </div>
             </Modal>
         </>
     );

@@ -388,3 +388,45 @@
     font-weight: 700;
 }
 
+.mypage-content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.mypage-user-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+.mypage-label {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 5px;
+}
+
+.mypage-id {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.logout-button {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: white;
+    color: #ef4444;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.logout-button:hover {
+    background: #fef2f2;
+}
