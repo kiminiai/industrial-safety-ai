@@ -1,21 +1,27 @@
 const {chromium,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');const path=require('node:path');
 (async()=>{
- const root=path.resolve(__dirname,'../..'),out=path.join(root,'output/screen-integration-1111');await fs.mkdir(out,{recursive:true});
+ const root=path.resolve(__dirname,'../..'),out=path.join(root,'output',process.env.SAFEMATE_TEST_OUTPUT||'screen-integration-1111');await fs.mkdir(out,{recursive:true});
  if(!process.env.SAFEMATE_RUNTIME_DIR)throw new Error('Set SAFEMATE_RUNTIME_DIR to the private local runtime folder.');
  const cfg=JSON.parse(await fs.readFile(path.join(process.env.SAFEMATE_RUNTIME_DIR,'private-config.json'),'utf8'));
  const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
  page.setDefaultTimeout(20000);page.on('response',r=>{if(r.url().includes('/api/v1/'))console.log(r.status(),new URL(r.url()).pathname);});const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const report={actual_frontend:true,actual_mysql:true,actual_bm25:true,actual_local_llm:true,source:'user-provided deidentified reconstructed dataset',expert_safety_validated:false};
+ const expectedEngine=process.env.SAFEMATE_EXPECT_SEARCH||'bm25';
+ const report={actual_frontend:true,actual_mysql:true,actual_bm25:false,actual_e5:false,actual_local_llm:true,source:'user-provided deidentified reconstructed dataset',expert_safety_validated:false};
  async function login(){await page.goto('http://127.0.0.1:5173/');await page.getByLabel('작성자 이름').fill('통합 검증');await page.getByLabel('프로젝트 접근키').fill(cfg.api_key);await page.getByRole('button',{name:'서버 연결',exact:true}).click();await expect(page.getByRole('button',{name:'작성 시작'})).toBeVisible();}
  try{
+  const capsResponse=await page.request.get('http://127.0.0.1:8000/api/v1/capabilities',{headers:{'X-Project-Key':cfg.api_key}});
+  expect(capsResponse.status()).toBe(200);const caps=await capsResponse.json();expect(caps.storage).toBe('mysql');expect(caps.search.engine).toBe(expectedEngine);
+  report.actual_bm25=expectedEngine==='bm25';report.actual_e5=expectedEngine==='e5';report.search_identity=caps.search;
   await login();await page.getByRole('button',{name:'작성 시작'}).click();
   const siteName='통합 검증 현장 '+Date.now();await page.getByLabel('새 현장명',{exact:true}).fill(siteName);await page.getByRole('button',{name:'현장 등록',exact:true}).click();
   const title='통합검증 대차 운반 '+Date.now();
   await page.getByLabel('작업명',{exact:true}).fill(title);
   await page.getByLabel('작업 내용',{exact:true}).fill('물류 창고에서 수동 운반 대차로 물품을 운반합니다. 운반 중 작업자와 충돌하거나 물품이 낙하할 위험을 확인합니다.');
   await page.getByLabel('확인한 작업조건').fill('통합 동작 시험용 입력이며 실제 작업 실시 기록이 아님');
+  const groupedResponse=expectedEngine==='e5'?page.waitForResponse(r=>r.url().endsWith('/api/v1/search/risk-candidates')&&r.request().method()==='POST'):null;
   await page.getByRole('button',{name:'위험요인 검색',exact:true}).click();
+  if(groupedResponse){const response=await groupedResponse;expect(response.status()).toBe(200);const body=await response.json();expect(body.search_identity.engine).toBe('e5');expect(body.counts.raw_pool_k).toBe(20);expect(body.items.length).toBeGreaterThan(0);expect(body.items.length).toBeLessThanOrEqual(5);report.candidate_counts=body.counts;report.first_candidate={document_id:body.items[0].document_id,citation_chunk_id:body.items[0].citation_chunk_id};await fs.writeFile(path.join(out,'search-response.json'),JSON.stringify(body,null,2));}
   await expect(page.getByRole('heading',{name:'참고자료 선택'})).toBeVisible();
   await page.locator('.hazard-card input[type=checkbox]').first().check();await page.screenshot({path:path.join(out,'01-search.png'),fullPage:true});
   await page.getByRole('button',{name:'선택한 근거로 AI 초안 생성',exact:true}).click();
