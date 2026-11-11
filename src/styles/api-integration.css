@@ -1,0 +1,11 @@
+.api-notice{padding:12px;border:1px solid #cddaf1;border-radius:10px;background:#f4f8ff;font-size:12px;line-height:1.6;margin:12px 0;overflow-wrap:anywhere}
+.api-error{color:#a52132;background:#fff1f2;border-color:#e6b6be}
+.api-fields{display:grid;gap:12px;margin:14px 0;border:0;padding:0}.api-fields label{display:grid;gap:6px;font-size:13px}.api-fields input,.api-fields select,.api-fields textarea,.login-form input{box-sizing:border-box;max-width:100%;width:100%;padding:10px;border:1px solid #ccd7e8;border-radius:8px;background:white;font:inherit}
+.api-reference{margin:10px 0;padding:10px;background:#f7f9fc;border-radius:8px;font-size:12px;overflow-wrap:anywhere;white-space:pre-wrap;word-break:break-word;max-width:100%;box-sizing:border-box}.api-reference pre{white-space:pre-wrap;word-break:break-word;font:inherit}
+.api-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.api-actions button,.api-fields button{padding:10px 14px;border:1px solid #cbd6e8;border-radius:8px;background:#fff;color:#254b8a;cursor:pointer}.api-actions button:disabled,button:disabled{opacity:.55;cursor:not-allowed}
+.assessment-hazard-card label{display:grid;gap:6px}.assessment-hazard-card textarea{width:100%;box-sizing:border-box}.login-form label{display:grid;gap:8px;font-size:13px}.login-form p{font-size:12px;line-height:1.6}.api-pagination{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px}
+.assessment-confirm-page .confirm-hazard-card p{display:block;word-break:normal;overflow-wrap:anywhere}
+.assessment-filter-area>input,.assessment-filter-area label input{box-sizing:border-box;min-width:0;padding:9px;border:1px solid #cbd6e8;border-radius:8px;background:white;font:inherit;font-size:12px}
+.assessment-filter-area>input{flex:1 1 55%;width:55%}.assessment-filter-area label{display:flex;gap:8px;align-items:center;flex:1 1 100%;font-size:12px}.assessment-filter-area label input{flex:1}
+.assessment-list-page .work-name-button{min-width:110px;max-width:130px;white-space:normal;font-size:12px;text-align:left}
+.assessment-list-page .assessment-table{min-width:420px}.assessment-table .api-actions{flex-direction:column;gap:6px;margin:6px 0}.assessment-table .api-actions button{padding:6px;font-size:11px;white-space:nowrap}

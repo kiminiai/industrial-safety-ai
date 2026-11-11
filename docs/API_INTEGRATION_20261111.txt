@@ -1,0 +1,43 @@
+프론트 실제 API 연결 / 2026-11-11
+
+변경
+- 기존 React 라우트·공통 레이아웃·색상·화면별 CSS를 사용해 실제 API 연결.
+- .env의 브라우저 노출 계정 비교는 개인 인증이 아니므로 개발 서버 연결 화면으로 명확히 표시.
+  서버 주소·작성자 이름·프로젝트 접근키를 입력하고 /capabilities, /ready 확인.
+- 접근키는 메모리에만 유지. 새로고침 후 재연결. userId/userRole은 화면용이며 서버 권한 아님.
+- TaskInputPage: 현장 조회·등록 → 실제 BM25 검색 → 원문/관리번호/행 표시 →
+  참고자료 선택 → LLM 초안 생성 → 후보 선택 → 서버의 assessment-preview 호출.
+- AssessmentDraftPage: 원래 AI 제안은 참고 영역으로 분리. 현재 조치·위험등급·대책은 직접 입력.
+  작업명·내용·조건과 복수 작업/위험항목·직접 추가·제외를 처리. 기존 ID·출처 연결 유지.
+- AssessmentConfirmPage: 입력 누락 확인 → 확인사항 검토 → 작성중/저장본을 명시 → 서버 저장.
+  같은 논리 요청의 키를 보존. 중복 클릭 차단. 409·네트워크 오류 시 편집 입력 유지.
+- AssessmentListPage: 서버 목록·검색·문서 상태·평가일 필터·페이지 처리·상세 재편집.
+  다운로드는 실제 저장본 ID와 버전을 사용. XLSX와 CSV를 구분.
+- TBMPage: 서버의 준비 정보·저장 평가표 선택·교육자료 템플릿 생성·문장 편집·저장·PPTX 연결.
+  저장되지 않은 교육 문장 변경이 있으면 PPTX를 내려받지 않음.
+- 헤더의 브라우저 가짜 알림을 사용하지 않음. 서버 알림 미연결 상태를 표시.
+- assessments/notifications를 localStorage에 쓰거나 읽지 않음. 원래 mock 파일은 보존하되 참조하지 않음.
+
+실행
+npm ci
+npm run dev
+VITE_API_BASE_URL은 서버 루트 주소만 선택적으로 설정. 접근키를 VITE_*에 넣지 않음.
+기본 UI 127.0.0.1:5173 / API 127.0.0.1:8000.
+백엔드 feature/backend의 34d171c 이후 코드와 로컬 환경 보완이 필요.
+CSV/XLSX/TBM/PPTX 활성 설정은 서버 capabilities로 확인해 버튼을 제어.
+
+실제 화면 시험
+SAFEMATE_RUNTIME_DIR=<로컬 비공개 실행 폴더>
+node tests/live-integration.cjs
+이 시험은 개발 DB에 '통합검증' 제목의 평가표와 TBM 준비본을 만든다.
+기존 자료를 삭제하지 않으며, 운영 DB를 시험 대상으로 사용하지 않는다.
+실제 Chrome·MySQL·BM25·로컬 Qwen이 실행 중이어야 한다. 모의 응답으로 대체하지 않는다.
+검색 → 생성 → 편집 → 입력 검사 → 서버 저장 → XLSX·CSV → 상세 수정 → 재접속 후 조회 → TBM·PPTX.
+결과와 화면 이미지는 저장소 바깥 output/screen-integration-1111에 기록.
+실행 결과: 실제 Chrome·MySQL·BM25·Qwen 조합으로 전체 흐름 통과.
+추가 tests/review-and-conflict.cjs에서 실제 409 충돌·입력 보존과 390px 화면 범위 확인.
+npm run build 통과. 전체 백엔드 시험은 실제 MySQL 포함 732 passed, Windows 조건 2 skipped.
+
+남은 범위
+개인 계정·조직별 권한·실제 알림 발송, 원격 서버 배포, 최종 검색모델 선정,
+전문가 안전성·실제 업무 효과 검증은 별도. 이번 개발 연결로 완료됐다고 주장하지 않음.

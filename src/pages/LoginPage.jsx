@@ -1,95 +1,23 @@
-import {useState} from "react";
-import {useNavigate} from "react-router-dom";
-import {User, LockKeyhole, ShieldCheck} from "lucide-react";
-import "../styles/loginpage.css";
-import logo from "../logo/logo.png"
-
-function LoginPage() {
-    const [userId, setUserId] = useState("");
-    const [password, setPassword] = useState("");
-    const [error, setError] = useState("");
-
-    const navigate = useNavigate();
-
-    const handleLogin = (e) => {
-        e.preventDefault();
-        setError("");
-
-        if (
-            userId === import.meta.env.VITE_ADMIN_ID &&
-            password === import.meta.env.VITE_ADMIN_PASSWORD
-        ) {
-            sessionStorage.setItem("userRole", "admin");
-            sessionStorage.setItem("userId", userId);
-
-            navigate("/homepage");
-            return;
-        }
-
-        if (
-            userId === import.meta.env.VITE_WORKER_ID &&
-            password === import.meta.env.VITE_WORKER_PASSWORD
-        ) {
-            sessionStorage.setItem("userRole", "worker");
-            sessionStorage.setItem("userId", userId);
-
-            navigate("/homepage");
-            return;
-        }
-
-        setError("아이디 또는 비밀번호를 확인해 주세요.");
-    };
-
-    return (
-        <main className="login-page">
-            <div className="app-frame login-frame">
-                <div className="login-card">
-                    {/* 로고 영역 */}
-                    <div className="login-logo">
-                        <div className="login-logo-icon">
-                            <img src={logo} alt={logo} className={"login-logo-image"}/>
-                        </div>
-
-                        <h1>SafeMate</h1>
-                        <p>
-                            산업 현장의 안전을
-                            <br/>
-                            더 스마트하게
-                        </p>
-                    </div>
-
-                    {/* 로그인 입력 영역 */}
-                    <form className="login-form" onSubmit={handleLogin}>
-                        <label className="login-input">
-                            <User size={19}/>
-                            <input
-                                type="text"
-                                placeholder="아이디로 입력하세요"
-                                value={userId}
-                                onChange={(e) => setUserId(e.target.value)}
-                            />
-                        </label>
-
-                        <label className="login-input">
-                            <LockKeyhole size={19}/>
-                            <input
-                                type="password"
-                                placeholder="비밀번호를 입력하세요"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                            />
-                        </label>
-
-                        {error && <p className="login-error">{error}</p>}
-
-                        <button type="submit" className="login-button">
-                            로그인
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </main>
-    );
+import {useState} from 'react';
+import {useNavigate} from 'react-router-dom';
+import {connectBackend} from '../api/connection';
+import '../styles/loginpage.css';
+import logo from '../logo/logo.png';
+export default function LoginPage(){
+ const [base,setBase]=useState(import.meta.env.VITE_API_BASE_URL||'http://127.0.0.1:8000');
+ const [key,setKey]=useState(''),[name,setName]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const navigate=useNavigate();
+ async function connect(e){e.preventDefault();setBusy(true);setError('');try{
+ await connectBackend(base,key);setKey('');sessionStorage.setItem('userRole','worker');sessionStorage.setItem('userId',name||'개발 사용자');navigate('/homepage');
+ }catch(e){setError(e.message);}finally{setBusy(false);}}
+ return <main className="login-page"><div className="app-frame login-frame"><div className="login-card">
+ <div className="login-logo"><img src={logo} alt="SafeMate" className="login-logo-image"/><h1>SafeMate</h1><p>개발 서버 연결</p></div>
+ <form className="login-form" onSubmit={connect}>
+ <label>서버 주소<input value={base} onChange={e=>setBase(e.target.value)} required/></label>
+ <label>작성자 이름<input value={name} onChange={e=>setName(e.target.value)} maxLength={100}/></label>
+ <label>프로젝트 접근키<input type="password" autoComplete="off" value={key} onChange={e=>setKey(e.target.value)} required/></label>
+ <p>팀 개발용 연결입니다. 개인 계정 로그인·관리자 권한은 제공하지 않습니다. 접근키는 현재 창의 메모리에만 유지됩니다.</p>
+ {error&&<p role="alert" className="login-error">{error}</p>}
+ <button className="login-button" disabled={busy}>{busy?'연결 확인 중…':'서버 연결'}</button>
+ </form></div></div></main>;
 }
-
-export default LoginPage;
