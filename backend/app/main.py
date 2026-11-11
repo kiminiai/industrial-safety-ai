@@ -26,6 +26,7 @@ from .risk_candidate_api import install_risk_candidate_routes, CONTRACT_VERSION 
 from .e5_search import AnalysisE5Search
 from .tbm_api import install_tbm_routes
 from .tbm_assistant import install_assistant
+from . import field_observations
 from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
                             RefinedSearchResponse, clarify, context_record)
@@ -57,6 +58,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         raise RuntimeError('TBM_PPTX_EXPORT_ENABLED must be 0 or 1.')
     pptx_enabled = tbm_enabled and pptx_flag == '1'
     owns_db=database is None
+    observations_enabled=False
     token=api_key or os.environ.get('BACKEND_API_KEY','')
     if len(token)<32 or not token.isascii(): raise RuntimeError('Set BACKEND_API_KEY to a private random value of at least 32 characters.')
     if database is None:
@@ -69,10 +71,12 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     drafts=DraftService(repo,draft_provider,model_timeout_seconds)
     @asynccontextmanager
     async def lifespan(app):
-        nonlocal search
+        nonlocal search, observations_enabled
         try:
             if db.is_test: db.initialize()
             else: db.check_ready(deep=True)
+            with db.engine.connect() as connection:
+                observations_enabled=field_observations.installed(connection)
             if tbm_enabled: check_tbm_ready(db, deep=True)
             if search_provider is None:
                 search=search_from_env(repo)
@@ -142,6 +146,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
                 'assessment_list_filters':True,
                 'site_update':{'enabled':True,'conflict_check':'expected_name_and_location'},
+                'field_observations':{'enabled':observations_enabled,'assessment_reference':'immutable_revision'},
                 'assessment_csv':{'enabled':csv_enabled,'formula_escape':True,'role_authorization':False},
                 'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
                                     'result_stage':'document_retrieval','final_model_selected':isinstance(search,AnalysisE5Search)},
@@ -274,5 +279,6 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
         idempotency_dependency=idempotency, pptx_enabled=pptx_enabled)
     install_assistant(api, draft_provider, drafts.semaphore, enabled=tbm_enabled)
+    field_observations.install_routes(api, db, lambda: observations_enabled)
     app.include_router(api)
     return app

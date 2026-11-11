@@ -131,15 +131,70 @@ def inspect_runtime(client,token,frontend_origin=None):
       'end_to_end_verified':False}
 
 
+def inspect_team_stack(api, ui, token):
+    """Inspect the server and browser proxy separately without creating a trial or generating text."""
+    checks = {}
+    caps, error = get_json(api,'/api/v1/capabilities',token)
+    checks['api_capabilities'] = error or 'ok'
+    direct_ready, error = get_json(api,'/ready')
+    checks['api_ready'] = error or ('ok' if direct_ready.get('status')=='ready' else 'not_ready')
+    proxied_ready, error = get_json(ui,'/ready')
+    checks['ui_ready'] = error or ('ok' if proxied_ready.get('status')=='ready' else 'not_ready')
+    through_ui, error = get_json(ui,'/api/v1/capabilities')
+    checks['ui_api_proxy'] = error or 'ok'
+    schema, error = get_json(api,'/openapi.json')
+    required = {
+        '/api/v1/search/risk-candidates':'post','/api/v1/tbm/assistant':'post',
+        '/api/v1/assessments/{assessment_id}/revisions/{version}':'get',
+        '/api/v1/drafts/{run_id}':'get','/api/v1/field-observations/export.csv':'get',
+        '/api/v1/assessments/{aid}/revisions/{version}/observations/{oid}':'put',
+    }
+    required.update({
+        '/api/v1/drafts':'post', '/api/v1/assessments':'post',
+        '/api/v1/assessments/{assessment_id}/export.xlsx':'get','/api/v1/assessments/{assessment_id}/export.csv':'get',
+        '/api/v1/tbm/preparations/{tbm_id}/education.pptx':'get',
+        '/api/v1/assessments/{aid}/revisions/{version}/observations':'get',
+    })
+    def section(data,name):
+        value=(data or {}).get(name)
+        return value if isinstance(value,dict) else {}
+    paths=section(schema,'paths')
+    missing=[path for path,method in required.items() if method not in section(paths,path)]
+    checks['api_routes']=error or ('missing' if missing else 'ok')
+    caps = caps or {}
+    through_ui = through_ui or {}
+    search = section(caps,'search')
+    views=(caps,through_ui)
+    checks['mysql']='ok' if all(c.get('storage')=='mysql' for c in views) else 'not_ready'
+    checks['e5_candidates']='ok' if search.get('engine')=='e5' and all(
+        section(c,'risk_candidates').get('enabled') is True for c in views) else 'not_ready'
+    identities = ['engine','model_revision','corpus_sha256','embedding_sha256','analysis_commit']
+    proxy_search=section(through_ui,'search')
+    checks['matching_search_identity']='ok' if all(search.get(k) and search[k]==proxy_search.get(k) for k in identities) else 'mismatch'
+    for feature in ('assessment_csv','assessment_excel','field_observations'):
+        checks[feature]='ok' if all(section(c,feature).get('enabled') is True for c in views) else 'not_ready'
+    for feature in ('pptx','conversational_input'):
+        checks['tbm_'+feature]='ok' if all(section(c,'tbm_preparation').get(feature) is True for c in views) else 'not_ready'
+    checks['model_configuration']='ok' if all(section(c,'model_status').get('configured') is True for c in views) else 'not_ready'
+    return {'ready':all(v=='ok' for v in checks.values()), 'checks':checks, 'missing_routes':missing,
+            'model_inference_tested':False, 'browser_workflow_tested':False, 'database_writes_requested':False}
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base-url',default='http://127.0.0.1:8000');parser.add_argument('--frontend-origin')
+    parser.add_argument('--team-ui',help='Check the frontend proxy, E5, exports and field observation routes.')
     args=parser.parse_args(argv)
     try:
         base=checked_origin(args.base_url);origin=checked_origin(args.frontend_origin) if args.frontend_origin else None
         token=os.environ.get('BACKEND_API_KEY','')
         if len(token)<32 or not all(33<=ord(c)<=126 for c in token):raise ValueError('Temporary key required.')
         with httpx.Client(base_url=base,timeout=5,trust_env=False,follow_redirects=False) as client:
+            if args.team_ui:
+                with httpx.Client(base_url=checked_origin(args.team_ui),timeout=5,trust_env=False,follow_redirects=False) as ui:
+                    result=inspect_team_stack(client,ui,token)
+                print(json.dumps(result,ensure_ascii=False,indent=2))
+                return 0 if result['ready'] else 2
             result=inspect_runtime(client,token,origin)
         print(json.dumps(result,ensure_ascii=False,sort_keys=True))
         return 0 if result['inspection']=='mysql_search_read_path_ready' else 2

@@ -9,13 +9,16 @@ from .tables import metadata
 
 def verify_schema(connection, *, allow_partial=False):
     from .tbm_schema import NAMES, verify_extension
+    from .field_observations import observations, verify as verify_observations
     present = set(inspect(connection).get_table_names())
     expected = set(metadata.tables)
-    if present - expected - NAMES:
+    if present - expected - NAMES - {observations.name}:
         raise RuntimeError('Unexpected tables in the dedicated backend database; no schema is modified.')
     result = verify_table_shapes(connection, metadata.tables, present & expected,
                                  allow_partial=allow_partial)
     verify_extension(connection, allow_absent=True, allow_partial=allow_partial)
+    if observations.name in present:
+        verify_observations(connection)
     return result
 
 

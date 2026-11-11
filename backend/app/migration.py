@@ -27,7 +27,8 @@ def digest(rows):
 
 def ordered_tables(names):
     from .tbm_schema import metadata as tbm_metadata
-    return [x for x in (*t.metadata.sorted_tables, *tbm_metadata.sorted_tables) if x.name in names]
+    from .field_observations import observations
+    return [x for x in (*t.metadata.sorted_tables, *tbm_metadata.sorted_tables, observations) if x.name in names]
 
 
 def _tbm_business_tables():
@@ -36,7 +37,8 @@ def _tbm_business_tables():
 
 
 def _business_table_map():
-    return {**t.metadata.tables, **_tbm_business_tables()}
+    from .field_observations import observations
+    return {**t.metadata.tables, **_tbm_business_tables(), observations.name:observations}
 
 
 
@@ -134,12 +136,20 @@ def apply_snapshot(target, snapshot, *, dry_run=False):
     names=set(snapshot)
     allowed=set(t.LEGACY_TABLE_NAMES)|{'draft_requests'}
     tbm_tables = _tbm_business_tables()
-    include_tbm = names == allowed | set(tbm_tables)
-    if names not in (set(t.LEGACY_TABLE_NAMES), allowed, allowed | set(tbm_tables)):
+    from .field_observations import observations, installed as has_observations, verify as verify_observations, Observation
+    core_names = names - {observations.name}
+    include_tbm = core_names == allowed | set(tbm_tables)
+    if core_names not in (set(t.LEGACY_TABLE_NAMES), allowed, allowed | set(tbm_tables)) or (
+            observations.name in names and 'draft_requests' not in names):
         raise ValueError('Snapshot table set is not an approved schema.')
     from .tbm_schema import installed, check_ready as check_tbm_ready
     with target.engine.connect() as probe:
         has_tbm = installed(probe)
+        if has_observations(probe):
+            verify_observations(probe)
+            allowed.add(observations.name)
+        elif observations.name in names:
+            raise ValueError('Initialize field observations before restoring this backup.')
     if include_tbm:
         check_tbm_ready(target, deep=True)
     if has_tbm:
@@ -149,6 +159,16 @@ def apply_snapshot(target, snapshot, *, dry_run=False):
         validate_rows(table,snapshot[table.name])
         snapshot[table.name]=sorted(snapshot[table.name],key=lambda r:tuple(r[x.name] for x in table.primary_key.columns))
     verify_snapshot_integrity(snapshot)
+    if observations.name in names:
+        from uuid import UUID
+        saved={(r['assessment_id'],r['version']) for r in snapshot['assessment_revisions']
+               if json.loads(r['snapshot_json'])['document_state']=='saved'}
+        for row in snapshot[observations.name]:
+            value=Observation.model_validate_json(row['payload_json'])
+            if ((row['assessment_id'],row['assessment_version']) not in saved or row['version']<1
+                    or str(UUID(row['observation_id']))!=row['observation_id']
+                    or (row['protocol'],row['scenario'])!=(value.protocol,value.scenario)):
+                raise ValueError('Invalid observation or revision reference.')
     if include_tbm:
         from .tbm_backup import verify_tbm_snapshot
         verify_tbm_snapshot(snapshot)
@@ -188,24 +208,33 @@ def migrate_sqlite(source,target,*,dry_run=False):
 def backup_snapshot(db):
     names = set(t.LEGACY_TABLE_NAMES) | {'draft_requests'}
     from .tbm_schema import installed, verify_extension
+    from .field_observations import observations, installed as has_observations, verify as verify_observations
     with db.session() as c:
         has_tbm = installed(c.connection)
+        with_observations=has_observations(c.connection)
+        if with_observations:
+            verify_observations(c.connection)
+            names.add(observations.name)
         if has_tbm:
             verify_extension(c.connection, allow_absent=False)
             names |= set(_tbm_business_tables())
         tables = {x.name: table_rows(c, x) for x in ordered_tables(names)}
     # Same transaction captures core sources/assessments and TBM references.
     return {'schema_version': t.SCHEMA_VERSION,
-            'format': 'risk-backend-logical-v2-tbm-v1' if has_tbm else 'risk-backend-logical-v2',
+            'format': ('risk-backend-logical-v2-tbm-v1' if has_tbm else 'risk-backend-logical-v2')
+                      + ('-observations-v1' if with_observations else ''),
             'tables': tables, 'hashes': {k: digest(v) for k, v in tables.items()}}
 
 
 def restore_snapshot(db, backup):
     supported = {'risk-backend-logical-v2', 'risk-backend-logical-v2-tbm-v1'}
+    supported |= {name+'-observations-v1' for name in supported}
     if backup.get('format') not in supported or backup.get('schema_version') != t.SCHEMA_VERSION:
         raise ValueError('Unrecognized backup format.')
     tables = backup.get('tables', {})
-    has_tbm = backup['format'] == 'risk-backend-logical-v2-tbm-v1'
+    has_tbm = '-tbm-v1' in backup['format']
+    if backup['format'].endswith('-observations-v1') != ('field_observations' in tables):
+        raise ValueError('Backup format and observation table set do not match.')
     if has_tbm != set(_tbm_business_tables()).issubset(tables):
         raise ValueError('Backup format and TBM table set do not match.')
     if backup.get('hashes') != {k: digest(v) for k, v in tables.items()}:

@@ -90,8 +90,11 @@ def initialize(db):
                     raise RuntimeError('Schema initialization lock unavailable.')
             connection.commit()
             present = set(inspect(connection).get_table_names())
-            if present - set(core.metadata.tables) - NAMES:
+            from .field_observations import observations, verify as verify_observations
+            if present - set(core.metadata.tables) - NAMES - {observations.name}:
                 raise RuntimeError('Unexpected tables; TBM schema is not modified.')
+            if observations.name in present:
+                verify_observations(connection)
             verify_table_shapes(connection, core.metadata.tables, present & set(core.metadata.tables))
             if list(connection.execute(select(core.schema_versions.c.version)).scalars()) != [core.SCHEMA_VERSION]:
                 raise RuntimeError('Initialize and verify the current core database first.')
