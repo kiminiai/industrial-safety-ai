@@ -119,6 +119,7 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
     getEvidence:(i,o={})=>request('GET',`${p}/sources/chunks/${id(i)}`,o),
     search:(q,k=5,o={})=>request('GET',`${p}/search`,{...o,query:{q:text(q),limit:integer(k,1,20)}}),
     searchCandidates:(v,o={})=>request('POST',`${p}/search/candidates`,{...o,body:object(v)}),
+    searchRiskCandidates:(v,o={})=>request('POST',`${p}/search/risk-candidates`,{...o,body:object(v)}),
     clarify:(v,o={})=>request('POST',`${p}/search/clarify`,{...o,body:object(v)}),
     refine:(v,o={})=>request('POST',`${p}/search/refine`,{...o,body:object(v)}),
     createDraft:(v,k,o={})=>request('POST',`${p}/drafts`,{...o,body:object(v),requestKey:key(k)}),

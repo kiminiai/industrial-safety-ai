@@ -9,3 +9,4 @@
 .assessment-filter-area>input{flex:1 1 55%;width:55%}.assessment-filter-area label{display:flex;gap:8px;align-items:center;flex:1 1 100%;font-size:12px}.assessment-filter-area label input{flex:1}
 .assessment-list-page .work-name-button{min-width:110px;max-width:130px;white-space:normal;font-size:12px;text-align:left}
 .assessment-list-page .assessment-table{min-width:420px}.assessment-table .api-actions{flex-direction:column;gap:6px;margin:6px 0}.assessment-table .api-actions button{padding:6px;font-size:11px;white-space:nowrap}
+.api-candidate-group{min-width:0}.api-support{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid #dce5fa;white-space:normal}.api-support>div{min-width:0}.api-support pre{white-space:pre-wrap;overflow-wrap:anywhere}
