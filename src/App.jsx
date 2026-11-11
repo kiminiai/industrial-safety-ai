@@ -6,6 +6,7 @@ import TaskInputPage from './pages/TaskInputPage';
 import AssessmentDraftPage from './pages/AssessmentDraftPage';
 import AssessmentConfirmPage from './pages/AssessmentConfirmPage';
 import AssessmentListPage from './pages/AssessmentListPage';
+import AssessmentHistoryPage from './pages/AssessmentHistoryPage';
 import TBMPage from './pages/TBMPage';
 import {connectBackend, errorMessage} from './api/connection';
 import './styles/api-integration.css';
@@ -38,6 +39,7 @@ export default function App() {
       <Route path="/assessment/draft" element={<AssessmentDraftPage/>}/>
       <Route path="/assessment/confirm" element={<AssessmentConfirmPage/>}/>
       <Route path="/assessments" element={<AssessmentListPage/>}/>
+      <Route path="/assessments/:id/history" element={<AssessmentHistoryPage/>}/>
       <Route path="/tbm" element={<TBMPage/>}/>
     </Route>
     <Route path="*" element={<Navigate to="/" replace/>}/>

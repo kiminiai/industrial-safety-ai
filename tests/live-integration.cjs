@@ -50,6 +50,16 @@ const fs=require('node:fs/promises');const path=require('node:path');
   const stored=await page.evaluate(()=>({assessments:localStorage.getItem('assessments'),notifications:localStorage.getItem('notifications')}));expect(stored).toEqual({assessments:null,notifications:null});
   await openHome();await page.getByRole('button',{name:'목록 조회',exact:true}).click();await page.getByLabel('검색어').fill(title);await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();
   report.saved_title=title;report.reload_persistence=true;report.server_version=2;report.downloads=['xlsx','csv'];
+  await page.getByRole('link',{name:title+' 수정 이력',exact:true}).click();
+  await expect(page.getByLabel('이전 버전')).toHaveValue('1');
+  await expect(page.getByLabel('이후 버전')).toHaveValue('2');
+  const comparison=page.getByRole('region',{name:'비교 결과'});
+  await expect(comparison.getByText('통합 시험에서 사용자가 입력한 현재 조치',{exact:true})).toBeVisible();
+  await expect(comparison.getByText('수정 후 현재 조치',{exact:true})).toBeVisible();
+  await page.reload();
+  await expect(comparison.getByText('수정 후 현재 조치',{exact:true})).toBeVisible();
+  await page.screenshot({path:path.join(out,'05-revision-history.png'),fullPage:true});
+  report.revision_comparison=true;
   await page.locator('a[href="/tbm"]').click();await page.getByLabel('현장',{exact:true}).selectOption({label:siteName});
   await page.getByLabel('자료 제목').fill('통합검증 TBM');await page.getByLabel('당일 작업 내용').fill('대차 운반 전 작업조건 확인 · 시험 입력');
   if(caps.tbm_preparation.conversational_input){
