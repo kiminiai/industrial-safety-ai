@@ -1,4 +1,4 @@
-# Optional E5 environment. Installed versions; Windows inference currently blocked by App Control.
+# Optional E5 environment. Pinned versions; actual Windows CPU inference and full UI workflow verified.
 -r requirements.txt
 rank-bm25==0.2.2
 # Install torch from the official CPU index separately; see docs/ISSUE3_E5_HANDOFF.md.

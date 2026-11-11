@@ -50,7 +50,7 @@ model 폴더의 backend-model-manifest.json:
 - HF_HUB_OFFLINE=1, TRANSFORMERS_OFFLINE=1
 - 기존 MYSQL_* / BACKEND_API_KEY / CORS_ORIGINS / LLM 설정 유지
 선택 의존성: requirements-e5.txt. CPU torch는 공식 CPU wheel index에서 별도 설치 가능.
-설치 버전 고정은 재현을 위한 기록이며, 이 Windows 환경에서 정상 추론이 검증되었다는 뜻이 아니다.
+동일 고정 버전으로 현재 Windows CPU 환경의 실제 E5 추론 및 전체 화면 연결을 검증했다.
 start_local_stack.py의 private runtime-paths.json에 search_backend/e5_model_path/e5_cache_path로 지정 가능.
 Docker 기본 파일은 E5 모델/자료 mount 및 선택 의존성을 포함하지 않는다. 해당 컨테이너 실행은 미검증이다.
 
@@ -66,14 +66,34 @@ Docker 기본 파일은 E5 모델/자료 mount 및 선택 의존성을 포함하
 - 새 코드 반영 후 실제 MySQL·BM25·Qwen 화면 회귀 시험 통과: 검색→초안→검토→저장→버전2 수정→재접속 조회→XLSX/CSV 출력. TBM 템플릿/PPTX도 통과. E5 추론 시험과 구분한다.
 - 모델 파일 다운로드 및 파일 해시 확인 완료.
 
-## 미완료 및 실행 병목
-실제 E5 로드 중 scipy.stats._biasedurn DLL을 Windows App Control이 차단했다.
-ImportError: DLL load failed while importing _biasedurn: 애플리케이션 제어 정책에서 이 파일을 차단했습니다.
-따라서 이 PC의 E5 실제 임베딩 생성·실제 API 추론·E5 기반 전체 화면 시험은 미완료다.
-보안 정책은 변경하지 않았다. 차단을 숨기거나 다른 점수/검색기로 대체하지 않았다.
-현재 구동 중인 로컬 서비스는 명시적 BM25 설정을 유지하며 실제 MySQL·Qwen 작성/저장/출력 흐름을 제공한다.
-승인된 실행 환경에서 동일 모델·분석 코드·코퍼스로 E5 로드를 통과한 뒤 SEARCH_BACKEND=e5를 지정해야 한다.
-그 다음 capabilities.search.engine=e5, risk_candidates.enabled=true를 확인하고 원시 Top20와 후보 API의
-대표/보조 순서·출처를 대조한 뒤 화면 검색→초안→저장→XLSX를 다시 검증해야 한다.
-현장 데이터 전체에 대한 전문가 검증·관련성 판정·안전성 검증은 별도다.
+## 실제 E5 통합 검증 완료 — 2026-11-11 후속 검증
+초기 Windows DLL 차단 이후 현재 사용자 실행 환경에서 동일 공식 배포본으로 재검증했다.
+이전 실행 미완료 상태는 아래 실제 시험으로 해소됐다. 현재 로컬 서비스는 SEARCH_BACKEND=e5로 구동한다.
+엘리스클라우드 배포 시험은 아니다.
+
+- 모델: intfloat/multilingual-e5-small, 위 고정 revision 유지.
+- 실제 DB 2,608개 원본 행 → 2,501개 검색 문서의 384차원 정규화 임베딩 생성·캐시 완료.
+- 실제 API capabilities: search.engine=e5, risk_candidates.enabled=true, storage=mysql.
+- 고정 질의 HTTP 시험: 원시 20문서 → 고유 위험요인 4개.
+  분석팀 실제 aggregate_candidates와 대표·보조 문서 순서/조치/출처 일치.
+  반환 근거 문서 20개의 chunk/catalog API 연결 확인, 반복 검색 응답 동일, 버전 충돌 409 확인.
+- 실제 Chrome 시험: 입력 질의에 원시 20문서 → 위험요인 후보 5개.
+  E5 후보 선택 → 실제 로컬 Qwen 초안 → 사용자 검토 → MySQL 저장 → 버전2 수정 →
+  재접속 조회 → XLSX/CSV 다운로드까지 통과.
+- MySQL 저장 위험항목의 origin_run_id와 실제 초안 실행 기록,
+  선택한 E5 citation_chunk_id 연결을 추가 대조했다.
+- 다운로드 XLSX: ZIP 무결성, openpyxl 읽기, 평가표 제목·검토한 현재/추가 조치·담당자 일치 확인.
+- TBM 준비·추출식 템플릿·PPTX 출력도 통과. 실제 교육 실시나 LLM TBM 생성 검증은 아니다.
+- 실제 자료는 사용자가 제공한 비식별 재구성 자료다. 분석팀 원본과 동일 코퍼스라는 주장은 하지 않는다.
+- 백엔드 전체 752 passed / 2 skipped는 앞선 전체 시험 결과이며 실제 E5 화면 시험과 별도로 기록한다.
+- 현장 전문가의 관련성·누락·대책 적절성·안전성 검증은 별도다.
+- Docker/엘리스클라우드 배포, 외부 접속 공개 운영은 이번 검증에 포함되지 않는다.
+
+프론트 재현 시험:
+SAFEMATE_RUNTIME_DIR=비공개_실행설정_폴더
+SAFEMATE_EXPECT_SEARCH=e5
+SAFEMATE_TEST_OUTPUT=e5-integration-1111
+node tests/live-integration.cjs
+시험은 API 모델이 실제 e5인지 먼저 확인하며, 새 후보 endpoint 응답을 검증한다.
+보고서/화면 캡처/다운로드 파일은 로컬 output/e5-integration-1111에 보관하고 Git에 올리지 않았다.
 모델·기업 자료·DB·캐시·비밀키는 Git에 포함하지 않았다.
