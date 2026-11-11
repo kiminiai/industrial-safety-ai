@@ -14,6 +14,10 @@ class SiteInput(StrictModel):
     name: Short
     location: Annotated[str, Field(max_length=500)] | None = None
 
+class SiteUpdate(SiteInput):
+    expected_name: Short
+    expected_location: Annotated[str, Field(max_length=500)] | None
+
 class MeasureInput(StrictModel):
     text: Text
 

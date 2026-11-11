@@ -28,6 +28,7 @@ def test_handoff_client_http(tmp_path,source_bundle,monkeypatch):
             return {'candidates':[{'hazard':'합성 참고 문구','suggested_current_measures':None,
               'proposed_reduction_measures':['합성 제안'],'citation_chunk_ids':[evidence[0]['chunk_id']]}]}
     monkeypatch.setenv('ASSESSMENT_EXCEL_EXPORT_ENABLED','1')  # Synthetic test only; no deployment setting change.
+    monkeypatch.setenv('ASSESSMENT_CSV_EXPORT_ENABLED','1')
     key=secrets.token_hex(24);app=create_app(database=db,api_key=key,search_provider=Search(),draft_provider=Model())
     sock=socket.socket();sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
     server=uvicorn.Server(uvicorn.Config(app,log_level='error',access_log=False))

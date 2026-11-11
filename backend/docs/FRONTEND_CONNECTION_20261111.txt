@@ -1,0 +1,67 @@
+백엔드 화면 연결 보완 / 2026-11-11
+기준: feature/backend 4e0b693 / frontend bba7e72 / analysis 285d56b
+
+1. 최신 확인
+- Discord 파이널 프로젝트 일반·퀵미팅·정보공유방을 읽음.
+- 분석 담당 11/10 18:45: 추가 모델은 실험 중이며 새 코드 미게시.
+  E5/BGE-M3 전환이나 최종 검색모델 확정을 의미하지 않는다. 기존 BM25 연결 유지.
+- 프론트 TaskInputPage는 mockHazards, AssessmentListPage는 localStorage·CSV를 사용.
+  관리자 표시와 브라우저 알림은 서버 권한·실제 알림 발송이 아니다.
+- 공동 스프레드시트의 요구사항·작업계획·ERD·플로우를 확인.
+  공동 시트는 이번에 수정하지 않았다. DB 구조와 ERD 변경 없음.
+
+2. 현장 조회·수정 (X-Project-Key 필요)
+GET /api/v1/sites/{site_id}
+PUT /api/v1/sites/{site_id}
+예:
+  {"name":"사용자가 수정한 현장명","location":null,
+   "expected_name":"조회 당시 현장명","expected_location":"조회 당시 위치"}
+expected_location은 null도 명시한다. name/location은 전체 교체 값이다.
+수정 직전 행을 잠그고 조회 당시 이름·위치를 비교한다. 다른 값이면 409 SITE_CONFLICT.
+입력을 유지하고 최신 현장을 다시 조회한 뒤 사람이 반영 내용을 결정한다.
+자동 재시도·자동 덮어쓰기 없음. 같은 요청을 다시 보내도 기존 값이 바뀌었다면 충돌한다.
+404 SITE_NOT_FOUND / 잘못된 형식 422 / 잘못된 키 401.
+현장 ID·생성일은 유지하며 평가표·작업·TBM·버전 이력을 다시 작성하지 않는다.
+현장 공통 이름/위치는 변경되며 과거 평가표의 보이는 현장명이 바뀔 수 있다.
+작업명·설명·조건은 기존 PUT /assessments/{id}와 expected_version으로 수정한다.
+이번 기능은 사용자 계정 관리·조직별 권한 관리가 아니다.
+
+3. 서버 저장본 CSV 출력
+ASSESSMENT_CSV_EXPORT_ENABLED=0 기본. 개발 환경에서 명시적으로 1 설정.
+compose.yaml에도 전달한다. XLSX 플래그와는 독립적이다.
+GET /api/v1/assessments/{id}/export.csv?expected_version=N
+createRiskApi.downloadAssessmentCsv(id,N) → {blob,fileName,requestId}
+Content-Type: text/csv; charset=utf-8 / UTF-8 BOM / 모든 셀 인용 / CRLF 행 구분.
+문서ID·버전·현장·평가일·작성자·제목·안내 + 기존 XLSX와 동일한 13개 위험항목 열.
+쉼표·따옴표·셀 내부 줄바꿈을 보존한다.
+수식으로 해석될 수 있는 셀 앞에는 작은따옴표를 붙여 텍스트로 출력한다.
+이는 CSV에서만 적용하며 DB 원문은 변경하지 않는다. 완전한 원문 보존이 필요하면 XLSX 사용.
+작성중 문서 409 EXPORT_REQUIRES_SAVED_DOCUMENT / 구버전 409 VERSION_CONFLICT.
+비활성 503 CSV_EXPORT_DISABLED / 잘못된 키 401. 자동 저장·모델 호출 없음.
+다운로드 응답은 no-store, nosniff, 입력 누락 수·검토 URL 헤더를 제공한다.
+저장본은 최종 승인·안전조치 완료가 아니다. 누락 경고를 화면에서 확인해야 한다.
+CSV는 XLSX의 두 번째 입력확인 시트를 포함하지 않는다. checks API로 상세를 조회한다.
+
+4. 프론트 담당 적용 순서
+- 기존 위험요인 선택·초안 변환·검토·저장 연결은 BACKEND_INTEGRATION_V08.txt 참고.
+- 브라우저 Date.now ID 대신 서버 assessment_id/version을 사용한다.
+- 목록은 listAssessments, 수정은 getAssessment + assessmentUpdatePayload + updateAssessment.
+- 완료/미완료를 승인/미승인으로 치환하지 않는다. document_state=draft/saved를 표시한다.
+- CSV 버튼은 서버 저장본과 확인한 버전으로 downloadAssessmentCsv 호출.
+- 기존 XLSX 다운로드도 유지하며 출력 형식은 UI에서 구분한다.
+- 현장 편집은 getSite → 사용자 수정 → updateSite(기존 값 포함). 409이면 입력 보존.
+- 접근키는 메모리에서만 유지. 프론트 환경변수·Git·브라우저 저장소에 키를 넣지 않는다.
+
+5. 남은 병목
+- 최종 검색 모듈·평가 결과·출력 계약: 분석 담당 인계 대기.
+- 실제 MySQL 8.4와 LLM 접속 환경: 현재 개발 PC에 실행 도구·서버 연결 없음.
+- 프론트 실제 연결: 담당 화면 코드는 이번 작업에서 변경하지 않음.
+- 계정·개별 권한·알림: 범위 협의 후 개발. 기존 UI를 보안 구현으로 간주하지 않음.
+- 운영 배포·기업자료 외부 모델 전송·실제 안전성 검증은 이번 시험에 포함하지 않음.
+
+출처
+https://github.com/kiminiai/industrail-safety-ai/tree/feature/frontend
+https://github.com/kiminiai/industrail-safety-ai/issues/6
+https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit
+https://discord.com/channels/1562636089225642105/1562636089678630965
+https://discord.com/channels/1562636089225642105/1567077497647144990

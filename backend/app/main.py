@@ -17,7 +17,8 @@ from .integrations import DisabledSearch
 from .analysis_search import AnalysisBM25Search, search_from_env
 from .security import RequestBoundaryMiddleware
 from .providers import local_model_from_env
-from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput
+from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput, SiteUpdate
+from .assessment_csv import build_assessment_csv, MIME_TYPE as CSV_MIME
 from .repository import Repository
 from .public_corpus import install_public_routes
 from .candidate_api import install_candidate_routes, CONTRACT_VERSION as CANDIDATE_CONTRACT
@@ -40,6 +41,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if excel_flag not in ('0', '1'):
         raise RuntimeError('ASSESSMENT_EXCEL_EXPORT_ENABLED must be 0 or 1.')
     excel_enabled = excel_flag == '1'
+    csv_flag = os.environ.get('ASSESSMENT_CSV_EXPORT_ENABLED', '0')
+    if csv_flag not in ('0', '1'):
+        raise RuntimeError('ASSESSMENT_CSV_EXPORT_ENABLED must be 0 or 1.')
+    csv_enabled = csv_flag == '1'
     tbm_flag = os.environ.get('TBM_PREPARATION_ENABLED', '0')
     if tbm_flag not in ('0', '1'):
         raise RuntimeError('TBM_PREPARATION_ENABLED must be 0 or 1.')
@@ -133,6 +138,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
                 'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
                 'assessment_list_filters':True,
+                'site_update':{'enabled':True,'conflict_check':'expected_name_and_location'},
+                'assessment_csv':{'enabled':csv_enabled,'formula_escape':True,'role_authorization':False},
                 'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
                                     'result_stage':'document_retrieval','final_model_selected':False},
                 'public_source_catalog':{'enabled':True,'purpose_filter':True,'relevance_search':False},
@@ -150,6 +157,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     def create_site(data:SiteInput): return repo.create_site(data)
     @api.get('/sites')
     def sites(limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)): return repo.sites(limit,offset)
+    @api.get('/sites/{site_id}')
+    def site(site_id:str): return repo.get_site(site_id)
+    @api.put('/sites/{site_id}')
+    def update_site(site_id:str,data:SiteUpdate): return repo.update_site(site_id,data)
     @api.get('/hazards')
     def hazards(limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0),
                 work_step:str|None=Query(None,max_length=300),accident_type:str|None=Query(None,max_length=200)):
@@ -232,6 +243,18 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         filename = f"risk-assessment-v{result['version']}.xlsx"
         response = Response(content=content,media_type=XLSX_MIME,headers={
             'Content-Disposition':f'attachment; filename="{filename}"',
+            'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'})
+        attach_check_headers(response,result)
+        return response
+    @api.get('/assessments/{assessment_id}/export.csv',response_class=Response)
+    def export_assessment_csv(assessment_id:str,expected_version:int=Query(ge=1)):
+        if not csv_enabled:
+            raise DomainError('CSV_EXPORT_DISABLED', 'CSV 출력이 비활성화되어 있습니다.', 503)
+        result = repo.get(assessment_id)
+        if result['version'] != expected_version:
+            raise DomainError('VERSION_CONFLICT', '확인한 버전과 현재 버전이 다릅니다. 최신 내용을 확인하세요.', 409)
+        response = Response(content=build_assessment_csv(result),media_type=CSV_MIME,headers={
+            'Content-Disposition':f'attachment; filename="risk-assessment-v{result["version"]}.csv"',
             'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'})
         attach_check_headers(response,result)
         return response

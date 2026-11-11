@@ -46,6 +46,25 @@ class Repository:
             if c.execute(select(t.sites.c.site_id).where(t.sites.c.site_id == site_id)).fetchone() is None:
                 raise DomainError('SITE_NOT_FOUND','등록된 현장 ID가 필요합니다.',422)
 
+    def get_site(self, site_id):
+        with self.db.session() as c:
+            row = c.execute(select(t.sites).where(t.sites.c.site_id == site_id)).fetchone()
+            if row is None:
+                raise DomainError('SITE_NOT_FOUND', '현장을 찾지 못했습니다.', 404)
+            return dict(row)
+
+    def update_site(self, site_id, data):
+        with self.db.session(write=True) as c:
+            row = c.execute(select(t.sites).where(t.sites.c.site_id == site_id).with_for_update()).fetchone()
+            if row is None:
+                raise DomainError('SITE_NOT_FOUND', '현장을 찾지 못했습니다.', 404)
+            current = dict(row)
+            expected = (data.expected_name, data.expected_location)
+            if (current['name'], current['location']) != expected:
+                raise DomainError('SITE_CONFLICT', '현장 정보가 변경됐습니다. 입력을 보존하고 최신 정보를 확인하세요.', 409)
+            c.execute(update(t.sites).where(t.sites.c.site_id == site_id).values(name=data.name, location=data.location))
+            return {**current, 'name': data.name, 'location': data.location}
+
     def catalog(self, *, limit=20, offset=0, work_step=None, accident_type=None) -> dict:
         conditions = []
         if work_step is not None: conditions.append(t.hazard_catalog.c.work_step == work_step)
