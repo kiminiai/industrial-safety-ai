@@ -1,0 +1,66 @@
+AI 초안 → 사람 검토 → 평가표 저장 연결 / 2026-11-10
+
+최신: 서버 POST /drafts/{run_id}/assessment-preview도 제공한다.
+서버가 저장된 실행/작업 내용/선택 근거를 읽어 payload와 review를 반환한다.
+실제 서버 연결에는 이 API를 우선 사용하고 BACKEND_INTEGRATION_V08.txt 참고.
+아래 순수 변환 모듈은 기존 클라이언트 변환 용도로 보존한다.
+
+1. 추가된 순수 변환 모듈
+backend/clients/assessment-draft.mjs의 assessmentDraftFromSelection(draft,indexes,context).
+네트워크·브라우저 저장소·자동 저장을 사용하지 않는다. 기존 서버/DB 계약 변경 없음.
+draft는 POST /drafts 응답 또는 status=succeeded인 GET /drafts/{run_id} 응답.
+indexes는 해당 응답 candidates 배열에서 사용자가 선택한 0부터 시작하는 인덱스.
+다른 실행의 인덱스를 재사용하지 않는다. 후보 순서가 바뀌면 선택을 다시 받는다.
+context는 site_id,title,task_name,work_text와 선택적 conditions,author_name.
+site_id는 서버에 등록된 실제 사업장 ID이며 화면의 임시 숫자 ID를 대신 쓰지 않는다.
+work_text는 이번 초안 생성에 사용한 작업조건이다. 답변으로 조건이 바뀌면 초안을 다시 생성한다.
+이 함수는 서버의 출처 검증을 대체하지 않으며 서버에서 받은 응답만 전달한다.
+
+반환: {payload,review}
+payload는 서버 AssessmentInput 형태의 document_state=draft 편집 초안.
+review에는 선택별 후보 인덱스·모든 인용 chunk와 근거·AI 제안이 남는다.
+review 자체를 저장 API로 보내지 않는다. 원문 근거를 HTML로 실행하지 않고 텍스트로 표시한다.
+선택한 위험요인과 origin_run_id만 초안에 연결한다. 여러 근거 중 첫 항목을 임의의
+대표 catalog_id로 정하지 않는다. 원본 근거는 해당 AI 실행 기록에서도 조회 가능하다.
+현재 조치·전후 위험성 수준·담당자·기한·완료일은 null, 감소대책은 빈 배열로 둔다.
+과거 안전조치와 AI 감소대책은 review에만 제시하고 사용자가 검토·선택·수정한 뒤 입력한다.
+saved는 저장본을 뜻하며 제출·승인·안전 확보·교육 실시를 뜻하지 않는다.
+
+2. 호출 순서 예시 (각 단계는 별도 사용자 행동)
+import {assessmentDraftFromSelection} from './assessment-draft.mjs';
+const draft = await api.draftFromSelection(effectiveWorkText,selectedReferences,generationKey);
+const preview = assessmentDraftFromSelection(draft,selectedCandidateIndexes,{
+  site_id:siteId,title,task_name:taskName,work_text:effectiveWorkText,conditions,author_name:authorName
+});
+// 편집 화면에 preview.payload와 preview.review를 표시한다. 이 시점에는 저장하지 않는다.
+const warnings = await api.checkAssessment(editedPayload);
+// 누락 안내를 보여주고, 사용자가 명시적으로 저장을 누르면:
+const saved = await api.createAssessment(editedPayload,saveKey);
+// 수정은 서버 상세와 ID를 유지하는 assessmentUpdatePayload 사용, expected_version 필수.
+// 사용자가 출력을 요청하면 capabilities로 활성 여부 확인 후:
+const file = await api.downloadAssessment(saved.assessment_id,saved.version);
+
+생성 키와 저장 키는 서로 별개. 한 논리 요청의 불확실한 재전송은 같은 키와 같은 입력을
+유지한다. 다른 입력에 이전 키를 재사용하지 않고 클라이언트가 자동 재시도하지 않는다.
+버전 충돌 시 현재 입력을 보존하고 최신본을 조회하여 비교한다. 자동 덮어쓰기하지 않는다.
+
+3. 실제 프론트 브랜치 점검 결과 (읽기 전용)
+feature/frontend의 TaskInputPage.jsx: mockHazards 기반, 실제 검색/생성 호출 미연결.
+AssessmentDraftPage.jsx: 현재 조치·추가대책·위험성 수준을 화면 상태로 편집.
+AssessmentConfirmPage.jsx: localStorage 저장 및 입력 유무 기반 완료/미완료 표시.
+공유된 화면을 수정한 것은 아니며 아래 연결 작업이 남아 있다.
+- 서버 사업장 선택, 작업명·작업조건·작성자·실제 assessment_id/version 전달.
+- mock 위험요인 ID와 catalog_id/chunk_id/origin_run_id를 혼동하지 않기.
+- 선택한 후보와 해당 측정값의 짝을 추가·삭제·재정렬 시 함께 유지하기.
+- riskLevel은 현재/개선 후 중 무엇인지 화면에서 명확히 구분하여 입력받기.
+- 입력이 있다는 이유로 완료로 확정하지 않고 draft/saved 및 누락 안내를 따로 표시하기.
+- localStorage의 임시 자료를 서버 자료로 자동 이관하지 않기.
+- 과거 사례의 현재 조치를 현장 현재 조치에 자동 복사하지 않기.
+- 출력 전 미저장 변경을 안내하고 어떤 저장 버전을 출력하는지 표시하기.
+프론트 담당자의 코드나 분석 모듈·랭킹은 변경하지 않았다.
+
+4. 검증
+node --test tests/client/*.test.mjs: 65 passed (이번 선택/출처/현장사실 구분 9개 포함).
+실제 loopback HTTP 32회: 초안 생성→선택 변환→명시적 사람 수정→입력 점검→저장→수정→
+과거 버전 점검→구버전 Excel 거부→최신 Excel 수신까지 1개 통합 시험 통과.
+데이터·검색·모델은 합성이며 DB는 SQLite 시험 사본. 실제 화면·MySQL·LLM 시험 아님.

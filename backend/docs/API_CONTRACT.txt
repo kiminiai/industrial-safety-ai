@@ -1,0 +1,32 @@
+현재 API: v0.8.0 / 2026-11-10
+핵심 25개 동작은 scripts/check_integration.py의 REQUIRED와 실행 중 /openapi.json에서 확인.
+선택 초안 변환, 후보 검색, 입력 점검, 버전별 점검, Excel은 BACKEND_INTEGRATION_V08.txt 참고.
+아래 v0.3은 당시 API 기록이며 전체 최신 API 목록이 아니다.
+
+API 계약 v0.3 — 백엔드 제안 / 프론트 최종 합의 전 (당시 기록)
+
+/api/v1/* 에 X-Project-Key 필요. /docs와 /openapi.json에서 런타임 스키마 확인.
+GET /health: 프로세스 생존. GET /ready: DB 준비. GET /api/v1/capabilities: 저장/검색/모델 연결 구분.
+GET /api/v1/data/summary: 건수. 기업 원문을 외부로 전송하지 않는다.
+POST/GET /api/v1/sites: 현장 생성/목록.
+GET /api/v1/hazards: 등록목록, limit(1~100)/offset/work_step/accident_type.
+GET /api/v1/hazards/{catalog_id}: 상세.
+GET /api/v1/sources/chunks/{chunk_id}: 원문과 출처.
+GET /api/v1/search: q(공백만 입력 불가, 10000자 이하)/limit(1~20).
+  기존 rank/evidence/state 유지. BM25 추가필드와 ID 의미는 ANALYSIS_HANDOFF.txt 참조.
+POST /api/v1/drafts: work_text, 선택한 chunk_ids. 모델 미설정 503, 근거 부족 422.
+  선택 Idempotency-Key 사용 시 성공 응답 재사용. 실패 실행은 새 요청키 없이 자동 재호출하지 않음.
+GET /api/v1/drafts/{run_id}: 생성 상태·결과.
+POST /api/v1/assessments: 평가표 생성, Idempotency-Key 필수.
+PUT /api/v1/assessments/{assessment_id}: 전체 스냅샷 수정, expected_version 필수.
+GET /api/v1/assessments: 목록, limit/offset/site_id.
+GET /api/v1/assessments/{assessment_id}: 상세.
+GET /api/v1/assessments/{assessment_id}/revisions: 이력 목록.
+GET /api/v1/assessments/{assessment_id}/revisions/{version}: 저장 당시 스냅샷.
+
+저장 상태 draft/saved는 안전성·법적 적합성·승인을 뜻하지 않는다.
+현재 조치/현재 위험등급/예상 개선 후 위험등급/실제 완료일은 사용자 입력 값이다.
+AI 원문은 origin_run_id로 연결하며 생성 근거와 사용자 수정본을 구분한다.
+미설정 검색·모델은 503, 입력 오류422, 인증401, 없는 ID404, 수정/중복키 충돌409.
+오류 응답은 error.code/message이며 원문·비밀키·SQL 연결 문자열을 포함하지 않는다.
+프론트 화면·분석 알고리즘은 이 변경에서 수정하지 않았다.

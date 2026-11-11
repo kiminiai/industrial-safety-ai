@@ -1,0 +1,275 @@
+'''MySQL-backed single-team development API. No unapproved data transmission.'''
+import os
+import re
+import secrets
+from sqlalchemy.exc import SQLAlchemyError, OperationalError
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Literal
+from fastapi import APIRouter, Depends, FastAPI, Header, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from .db import Database, database_url_from_env
+from .errors import DomainError
+from .generation import DraftService
+from .integrations import DisabledSearch
+from .analysis_search import AnalysisBM25Search, search_from_env
+from .security import RequestBoundaryMiddleware
+from .providers import local_model_from_env
+from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput, SiteUpdate
+from .assessment_csv import build_assessment_csv, MIME_TYPE as CSV_MIME
+from .repository import Repository
+from .public_corpus import install_public_routes
+from .candidate_api import install_candidate_routes, CONTRACT_VERSION as CANDIDATE_CONTRACT
+from .risk_candidate_api import install_risk_candidate_routes, CONTRACT_VERSION as RISK_CANDIDATE_CONTRACT
+from .e5_search import AnalysisE5Search
+from .tbm_api import install_tbm_routes
+from .tbm_schema import check_ready as check_tbm_ready
+from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
+                            RefinedSearchResponse, clarify, context_record)
+from .search_service import retrieve as retrieve_results
+from .assessment_checks import AssessmentChecks, check_assessment, attach_check_headers
+from .assessment_query import list_assessments
+from .assessment_preview import PreviewRequest, AssessmentPreview, build_preview, CONTRACT_VERSION as PREVIEW_CONTRACT
+from .assessment_export import build_assessment_xlsx, MIME_TYPE as XLSX_MIME, TEMPLATE_VERSION
+
+
+def create_app(*, database=None, database_url=None, api_key=None, search_provider=None, draft_provider=None,
+               model_timeout_seconds=None):
+    if model_timeout_seconds is None:
+        model_timeout_seconds=float(os.environ.get('MODEL_TIMEOUT_SECONDS','30'))
+    excel_flag = os.environ.get('ASSESSMENT_EXCEL_EXPORT_ENABLED', '0')
+    if excel_flag not in ('0', '1'):
+        raise RuntimeError('ASSESSMENT_EXCEL_EXPORT_ENABLED must be 0 or 1.')
+    excel_enabled = excel_flag == '1'
+    csv_flag = os.environ.get('ASSESSMENT_CSV_EXPORT_ENABLED', '0')
+    if csv_flag not in ('0', '1'):
+        raise RuntimeError('ASSESSMENT_CSV_EXPORT_ENABLED must be 0 or 1.')
+    csv_enabled = csv_flag == '1'
+    tbm_flag = os.environ.get('TBM_PREPARATION_ENABLED', '0')
+    if tbm_flag not in ('0', '1'):
+        raise RuntimeError('TBM_PREPARATION_ENABLED must be 0 or 1.')
+    tbm_enabled = tbm_flag == '1'
+    pptx_flag = os.environ.get('TBM_PPTX_EXPORT_ENABLED', '0')
+    if pptx_flag not in ('0', '1'):
+        raise RuntimeError('TBM_PPTX_EXPORT_ENABLED must be 0 or 1.')
+    pptx_enabled = tbm_enabled and pptx_flag == '1'
+    owns_db=database is None
+    token=api_key or os.environ.get('BACKEND_API_KEY','')
+    if len(token)<32 or not token.isascii(): raise RuntimeError('Set BACKEND_API_KEY to a private random value of at least 32 characters.')
+    if database is None:
+        url=database_url or database_url_from_env()
+        db=Database(url)
+    else:
+        db=database
+    repo=Repository(db); search=search_provider if search_provider is not None else DisabledSearch()
+    if draft_provider is None: draft_provider=local_model_from_env()
+    drafts=DraftService(repo,draft_provider,model_timeout_seconds)
+    @asynccontextmanager
+    async def lifespan(app):
+        nonlocal search
+        try:
+            if db.is_test: db.initialize()
+            else: db.check_ready(deep=True)
+            if tbm_enabled: check_tbm_ready(db, deep=True)
+            if search_provider is None:
+                search=search_from_env(repo)
+            app.state.search_provider=search
+            yield
+        finally:
+            if owns_db: db.close()
+    app=FastAPI(title='위험성평가 작성 지원 API',version='0.8.0',lifespan=lifespan,
+                description='로컬 단일 팀용 작성 지원 API. TBM 준비 초안은 선택적으로 제공하며, 실제 교육 실시·AI 최종 판정·승인은 제공하지 않습니다.')
+    app.state.repository=repo
+    app.add_middleware(RequestBoundaryMiddleware)
+    allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',') if s.strip()]
+    if '*' in allowed: raise RuntimeError('Wildcard CORS is not enabled in this development package.')
+    app.add_middleware(CORSMiddleware,allow_origins=allowed,allow_credentials=False,
+                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition','X-TBM-Template','X-TBM-Version'])
+
+    async def guard(x_project_key: Annotated[str | None,Header()]=None):
+        if not x_project_key or not x_project_key.isascii() or not secrets.compare_digest(x_project_key,token):
+            raise DomainError('UNAUTHORIZED','프로젝트 접근 키가 필요합니다.',401)
+    def idempotency(idempotency_key: Annotated[str | None,Header()]=None):
+        if not idempotency_key or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',idempotency_key):
+            raise DomainError('IDEMPOTENCY_KEY_REQUIRED','8~100자의 고유 Idempotency-Key가 필요합니다.',422)
+        return idempotency_key
+
+    @app.exception_handler(DomainError)
+    async def domain_error(request,exc):
+        return JSONResponse(status_code=exc.status,content={'error':{'code':exc.code,'message':exc.message}})
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request,exc):
+        return JSONResponse(status_code=422,content={'error':{'code':'VALIDATION_ERROR','message':'입력 형식을 확인하세요.',
+            'fields':[{'location':list(e['loc']),'type':e['type']} for e in exc.errors()]}})
+    @app.exception_handler(SQLAlchemyError)
+    async def db_error(request,exc):
+        errno=getattr(getattr(exc,'orig',None),'args',(None,))[0]
+        retryable=errno in (1205,1213,2006,2013)
+        return JSONResponse(status_code=503,headers={'Retry-After':'1'} if retryable else {},content={'error':{
+            'code':'DATABASE_RETRYABLE' if retryable else 'DATABASE_ERROR',
+            'message':'저장소 처리에 실패했습니다. 입력과 요청 키를 보존한 뒤 다시 시도하세요.'}})
+
+    @app.exception_handler(Exception)
+    async def unexpected_error(request,exc):
+        return JSONResponse(status_code=500,content={'error':{'code':'INTERNAL_ERROR',
+            'message':'처리에 실패했습니다. 요청 식별자를 보존하고 담당자에게 문의하세요.',
+            'request_id':getattr(request.state,'request_id',None)}})
+
+    @app.get('/health')
+    def health(): return {'status':'ok','service':'risk-assessment-backend'}
+
+    @app.get('/ready')
+    def ready():
+        try:
+            db.check_ready()
+            if tbm_enabled: check_tbm_ready(db)
+        except (SQLAlchemyError,RuntimeError):
+            return JSONResponse(status_code=503,content={'status':'not_ready'})
+        return {'status':'ready'}
+
+    api=APIRouter(prefix='/api/v1',dependencies=[Depends(guard)])
+    @api.get('/capabilities')
+    def capabilities():
+        return {'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
+                'search':search.status() if isinstance(search,AnalysisBM25Search) else None,
+                'model_connected':draft_provider is not None,'scope':'local_single_team',
+                'model_status':{'configured':draft_provider is not None,'reachability':'not_probed','quality_validated':False},
+                'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
+                'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
+                'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
+                'assessment_list_filters':True,
+                'site_update':{'enabled':True,'conflict_check':'expected_name_and_location'},
+                'assessment_csv':{'enabled':csv_enabled,'formula_escape':True,'role_authorization':False},
+                'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
+                                    'result_stage':'document_retrieval','final_model_selected':isinstance(search,AnalysisE5Search)},
+                'risk_candidates':{'enabled':isinstance(search,AnalysisE5Search),'contract':RISK_CANDIDATE_CONTRACT,
+                                   'raw_pool_k':20,'candidate_top_k':5,'quality_validated':False},
+                'public_source_catalog':{'enabled':True,'purpose_filter':True,'relevance_search':False},
+                'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
+                                    'role_authorization':False,'production_ready':False},
+                'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
+                                   'meeting_records':False,'generation':False,'pptx':pptx_enabled,
+                                   'education_template':tbm_enabled,'education_edit':tbm_enabled,
+                                   'education_mode':'extractive_template','llm_generation':False,
+                                   'role_authorization':False,'production_ready':False},
+                'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
+    @api.get('/data/summary')
+    def summary(): return repo.summary()
+    @api.post('/sites',status_code=201)
+    def create_site(data:SiteInput): return repo.create_site(data)
+    @api.get('/sites')
+    def sites(limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)): return repo.sites(limit,offset)
+    @api.get('/sites/{site_id}')
+    def site(site_id:str): return repo.get_site(site_id)
+    @api.put('/sites/{site_id}')
+    def update_site(site_id:str,data:SiteUpdate): return repo.update_site(site_id,data)
+    @api.get('/hazards')
+    def hazards(limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0),
+                work_step:str|None=Query(None,max_length=300),accident_type:str|None=Query(None,max_length=200)):
+        return repo.catalog(limit=limit,offset=offset,work_step=work_step,accident_type=accident_type)
+    @api.get('/hazards/{catalog_id}')
+    def hazard(catalog_id:str): return repo.catalog_item(catalog_id)
+    @api.get('/sources/chunks/{chunk_id}')
+    def chunk(chunk_id:str): return repo.chunk(chunk_id)
+    @api.get('/search')
+    def retrieve(q:str=Query(min_length=1,max_length=10000),limit:int=Query(5,ge=1,le=20)):
+        return retrieve_results(repo, search, q, limit)
+
+    @api.post('/search/clarify',response_model=ClarificationResponse)
+    def clarification(data:ClarificationRequest):
+        return clarify(repo, data)
+
+    @api.post('/search/refine',response_model=RefinedSearchResponse)
+    def refined_search(data:RefinedSearchRequest):
+        context = context_record(data)
+        result = retrieve_results(repo, search, context['effective_query'], data.limit)
+        return {**result, 'request_context': context,
+                'notice': result['notice'] + ' 사용자 답변은 원본 사례와 별도의 작업정보입니다.'}
+
+    @api.post('/drafts')
+    async def draft(data:DraftRequest,idempotency_key:Annotated[str|None,Header()]=None):
+        if idempotency_key is not None and not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',idempotency_key):
+            raise DomainError('INVALID_REQUEST_KEY','올바른 Idempotency-Key가 필요합니다.',422)
+        return await drafts.generate(data,idempotency_key)
+    @api.get('/drafts/{run_id}')
+    def draft_run(run_id:str): return repo.draft_run(run_id)
+    @api.post('/drafts/{run_id}/assessment-preview',response_model=AssessmentPreview)
+    def assessment_preview(run_id:str,data:PreviewRequest,response:Response):
+        run = repo.draft_run(run_id)
+        repo.require_site(data.site_id)
+        response.headers['Cache-Control'] = 'no-store'
+        return build_preview(run,data)
+    @api.post('/assessment-checks',response_model=AssessmentChecks)
+    def input_checks(data:AssessmentInput, response:Response):
+        response.headers['Cache-Control'] = 'no-store'
+        return check_assessment(data)
+
+    @api.post('/assessments',status_code=201)
+    def create_assessment(data:AssessmentInput,response:Response,key:str=Depends(idempotency)):
+        result = repo.save(data,key)
+        attach_check_headers(response,result)
+        return result
+    @api.put('/assessments/{assessment_id}')
+    def update_assessment(assessment_id:str,data:AssessmentUpdate,response:Response,key:str=Depends(idempotency)):
+        result = repo.save(data,key,assessment_id)
+        attach_check_headers(response,result)
+        return result
+    @api.get('/assessments')
+    def assessments(limit:int=Query(20,ge=1,le=100),offset:int=Query(0,ge=0),
+                    site_id:str|None=Query(None,max_length=120), q:str|None=Query(None,max_length=300),
+                    date_from:str|None=Query(None,max_length=10),date_to:str|None=Query(None,max_length=10),
+                    document_state:Literal['draft','saved']|None=None):
+        return list_assessments(repo,limit=limit,offset=offset,site_id=site_id,q=q,
+                                date_from=date_from,date_to=date_to,document_state=document_state)
+    @api.get('/assessments/{assessment_id}')
+    def assessment(assessment_id:str,response:Response):
+        result = repo.get(assessment_id)
+        attach_check_headers(response,result)
+        return result
+
+    @api.get('/assessments/{assessment_id}/checks',response_model=AssessmentChecks)
+    def stored_checks(assessment_id:str,response:Response,version:int|None=Query(None,ge=1)):
+        result = repo.get(assessment_id) if version is None else repo.revision(assessment_id,version)
+        response.headers['Cache-Control'] = 'no-store'
+        return check_assessment(result)
+
+    @api.get('/assessments/{assessment_id}/export.xlsx',response_class=Response,
+             responses={200:{'content':{XLSX_MIME:{}},'description':'개발용 작성 검토본'}})
+    def export_assessment(assessment_id:str,expected_version:int=Query(ge=1)):
+        if not excel_enabled:
+            raise DomainError('EXCEL_EXPORT_DISABLED','출력 양식·권한 합의 전에는 Excel 출력이 비활성화됩니다.',503)
+        result = repo.get(assessment_id)
+        if result['version'] != expected_version:
+            raise DomainError('VERSION_CONFLICT','확인한 버전과 현재 버전이 다릅니다. 최신 내용을 확인하세요.',409)
+        content = build_assessment_xlsx(result)
+        filename = f"risk-assessment-v{result['version']}.xlsx"
+        response = Response(content=content,media_type=XLSX_MIME,headers={
+            'Content-Disposition':f'attachment; filename="{filename}"',
+            'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'})
+        attach_check_headers(response,result)
+        return response
+    @api.get('/assessments/{assessment_id}/export.csv',response_class=Response)
+    def export_assessment_csv(assessment_id:str,expected_version:int=Query(ge=1)):
+        if not csv_enabled:
+            raise DomainError('CSV_EXPORT_DISABLED', 'CSV 출력이 비활성화되어 있습니다.', 503)
+        result = repo.get(assessment_id)
+        if result['version'] != expected_version:
+            raise DomainError('VERSION_CONFLICT', '확인한 버전과 현재 버전이 다릅니다. 최신 내용을 확인하세요.', 409)
+        response = Response(content=build_assessment_csv(result),media_type=CSV_MIME,headers={
+            'Content-Disposition':f'attachment; filename="risk-assessment-v{result["version"]}.csv"',
+            'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'})
+        attach_check_headers(response,result)
+        return response
+    @api.get('/assessments/{assessment_id}/revisions')
+    def revisions(assessment_id:str): return {'items':repo.revisions(assessment_id)}
+    @api.get('/assessments/{assessment_id}/revisions/{version}')
+    def revision(assessment_id:str,version:int): return repo.revision(assessment_id,version)
+    install_candidate_routes(api, lambda q, limit: retrieve_results(repo, search, q, limit))
+    install_risk_candidate_routes(api,repo,lambda:search)
+    install_public_routes(api, repo)
+    app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
+        idempotency_dependency=idempotency, pptx_enabled=pptx_enabled)
+    app.include_router(api)
+    return app

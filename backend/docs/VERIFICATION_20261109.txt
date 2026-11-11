@@ -1,0 +1,48 @@
+백엔드 v0.5.0 검증 기록 / 2026-11-09
+부모 커밋: 7fe2f8b301c0027bcf4ba7c132c582506a31d1c1
+
+구현 범위
+- 입력 누락 checks API 및 저장/조회 응답 경고 헤더.
+- 평가표 제목·작성자·작업명·현장명 검색, 평가일 범위·draft/saved 필터.
+- 버전 대조 및 기본 차단된 개발용 Excel 출력.
+- 공통/위험평가표/TBM 분류 계약 및 로컬 공공자료 원본 보관.
+- backend/ 코드·신규 테스트·인계 문서만 변경. 기존 DB schema v2 유지.
+
+로컬 실행 결과
+- 제공된 백엔드 패키지의 기존 회귀시험: 155 passed, 8 skipped.
+- 신규 tests/test_assessment_workflow.py + tests/test_public_sources.py: 88 passed.
+- 함께 실행: 243 passed, 8 skipped, 17.99초.
+- 명령: backend 디렉터리에서 python -m pytest -q --junitxml=<로컬 보고서 경로>.
+- Python 3.13.5, FastAPI 0.128.2, Pydantic 2.13.5, SQLAlchemy 2.0.50, httpx 0.28.1, pytest 9.0.2.
+
+범위와 재현 한계
+이번 로컬 환경은 제공된 v0.2 패키지의 회귀시험에 최신 원격 app 소스와 신규 시험을 합쳤다.
+수정 전 main.py의 Git blob은 6f189eb40c8e22915b38c6182d4c21d67c5b6158로 부모 커밋과 대조했다.
+analysis_search, clarification, corpus_snapshot, search_service도 해당 부모 커밋의 blob과 대조했다.
+이 결과는 최신 원격 저장소 전체 시험·기존 Node 44개를 재실행한 결과가 아니다.
+원격 전체 시험은 팀의 동일 의존성 환경에서 다시 실행해야 한다.
+8 skipped는 실제 MySQL 엔진 시험이다. Docker/MySQL 접속 환경이 없어 수행하지 않았다.
+ASGI/TestClient와 명시적 SQLite 시험 DB를 사용했다. 이를 실제 MySQL 통과로 계산하지 않는다.
+실제 LLM·Chroma·공공 API·프론트 화면·운영 서버·기업 원본 DB 검증은 미수행이다.
+
+신규 시험 핵심
+- 공란/문자열 입력 구분, 현재 조치 자동 채움 없음, 과거 수정본 checks.
+- 기존 저장 JSON·중복요청·버전 보존, 인증 오류·CORS·OpenAPI.
+- 날짜 오류·역전 범위·null 날짜·검색 결합·SQL 특수문자·페이지 건수.
+- Excel 기본 차단·기존 버전 충돌·draft 차단·문자열 수식 실행 방지·한글/줄바꿈/공란 보존.
+- 긴 문자열·잘못된 Unicode·300행 순서·ZIP/XML 구조.
+- 공공자료 용도 분리·미검토/제외·URL 비밀키 거부·중복 원본·해시·충돌·크기·심볼릭 링크·CLI.
+
+출력 파일 확인
+합성 자료 2개 위험항목으로 XLSX를 만들고 별도 artifact_tool 리더로 읽어 13열·공란·3개 경고를 대조했다.
+평가표 전체 범위를 렌더링해 줄바꿈과 헤더·내용 배치를 확인했다.
+Microsoft Excel 데스크톱의 파일 열림 및 합의된 회사 최종 양식 검수는 아직 하지 않았다.
+실제 현장 지침이나 안전성·법적 적합성 확인 결과물이 아니다.
+
+미완료/승인 대기
+- 다운로드 권한: 플로우 실무자와 명세 관리자 간 차이. 공용키를 역할 인증으로 대체하지 않음.
+- 최종 Excel 양식과 역할 합의 후 플래그·프론트 연결.
+- 공공 API 키/활용승인·실제 다운로드·분석 정제·MySQL 적재·검색 연결.
+- TBM ERD/입력/생성/PPTX는 별도 진행. 공공자료 분류 계약만 일부 선행.
+- 실제 MySQL 원본 이관·엔진 8개 시험, 실제 모델/검색/화면 통합.
+- main 병합·공개 배포·원본/키 업로드 없음.

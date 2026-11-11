@@ -1,0 +1,101 @@
+이슈 #6 분석 인계 대응 — 백엔드 v0.6.1 / 2026-11-09
+기준: feature/backend 80e2b118fc31d7fcfb391e17afa468b5d5690418
+분석: feature/data-analysis 8b5b9ce67d82ba92492ae4c121da57169fdd0233
+기준 댓글: https://github.com/kiminiai/industrail-safety-ai/issues/6#issuecomment-6732755182
+
+1. 반영한 분석 현황
+S01 이동식 보관 선반 5개, S02 수동 운반 대차 6개, S03 롤테이너 5개:
+최신 댓글의 총 16개 대표 위험요인 후보와 시나리오별 가변 개수를 수용한다.
+16개 실제 후보 문장/원본/평가 파일은 제공되지 않았으므로 재작성하거나 생성하지 않는다.
+초기 댓글의 S02 5개로 고정하지 않는다. 실데이터셋은 분석팀의 비공개 파일로 관리한다.
+최종 정답셋, 최종 모델, 조건 재정렬 및 BGE-M3는 아직 확정/인계되지 않았다.
+기존 BM25 A/B 토큰화·순위·모델 설정, 기존 GET /search 및 /search/refine은 변경하지 않았다.
+
+2. 프론트 연결용 새 API
+POST /api/v1/search/candidates
+기존 X-Project-Key 인증 라우터에 등록. 별도 DB 테이블·네트워크·모델 호출 추가 없음.
+요청 예시(가상 입력):
+{"query":"가상 운반 작업", "scenario_id":"S02", "limit":5, "candidate_limit":20}
+query는 사용자가 확정한 작업조건을 포함한 문장을 그대로 전달한다.
+미확인 장비·작업조건을 추정해 덧붙이지 않는다. 필요 시 기존 clarify/refine 흐름을 먼저 사용한다.
+
+반환:
+- items: 기존 분석 문서 순위·점수·원문 metadata·모든 source_records 보존
+- document_id, document_uid, 관리번호 source_ids, citation_chunk_id, catalog_id
+- original_rank와 이번 응답의 rank 분리
+- search_identity/search_fingerprint: 모델·코드·코퍼스·원본 버전
+- snapshot_id: 요청·결과의 정규 JSON SHA256 (버전/변조 대조용; 전자서명 아님)
+- 현재 안전조치 null 보존, 현재 현장 조치 확인값 자동 생성 없음
+- relevance=null / condition_alignment=unreviewed / evidence_relation=unreviewed
+
+다른 후보 보기:
+이전 응답 document_uid를 exclude_document_uids에 넣고 이전 search_fingerprint를
+expected_search_fingerprint로 함께 전송한다. 모델/코퍼스가 달라지면 409로 다시 검색한다.
+제외한 문서를 빼고 기존 순서대로 반환한다. 위험요인의 의미적 중복 제거·재정렬은 하지 않는다.
+최대 20개 후보 범위 안에서만 다음 항목을 보여주며, 그 밖의 전체 결과 페이지가 아니다.
+limit은 1~20, candidate_limit은 limit 이상 20 이하. 부족한 후보는 만들지 않는다.
+
+건수 의미:
+corpus_document_count = 전체 등록 검색 문서 수 (적합 사례 수 아님)
+retrieved_document_count = 이번 후보 범위의 문서 수
+returned_document_count = 제외 처리 후 이번에 보여준 문서 수
+returned_unique_source_record_count = 이번 문서들이 가리키는 고유 원본 행 수
+unfilled_slots = 요청한 슬롯 수 - 실제 반환 문서 수
+has_more_in_window / remaining_in_window = 이번 후보 범위 내 남은 문서
+window_may_be_truncated = 후보 상한에 도달했는지 표시; 다음 결과 존재의 확정값이 아님
+total_relevant_matches = null (전체 적합 결과 수를 계산하지 않음)
+
+반드시 result_stage=document_retrieval로 사용한다.
+이 응답을 분석팀의 미공유 최종 체크리스트 추천 결과나 Hybrid/BGE 성능으로 표시하지 않는다.
+
+3. 비공개 평가파일 인계 검사
+python -m app.checklist_handoff --dataset <비공개 dataset.json> --run <비공개 run.json> --judgments <비공개 judgments.json> --documents <비공개 risk_documents.jsonl>
+
+입력 Pydantic 모델: ChecklistDataset, ChecklistRun, JudgmentSet.
+각 모델의 model_json_schema()로 기계 판독 가능한 스키마를 얻을 수 있다.
+현재 공개된 실제 파일 구조가 없으므로 이는 백엔드 인계 규격 초안이다.
+분석팀 파일을 이 규격으로 임의 변경하지 않는다. 실제 파일 형식 인계 후 변환 어댑터를 맞춘다.
+
+dataset:
+- schema_version=checklist-evaluation-v1, dataset_id, dataset_version, corpus_sha256
+- status=draft/frozen, review_status=candidate/team_reviewed/expert_reviewed
+- scenarios: scenario_id, query, reference_risks[]
+- reference_risks: hazard_id, description, occurrence_conditions, unconfirmed_conditions,
+  evidence_candidates[{document_id, source_ids, relation}]
+- relation: direct/indirect/mismatch/unreviewed. 연결 가능 여부와 직접 근거 여부는 다르다.
+
+run:
+- schema_version=checklist-run-v1, run_id, dataset_version, corpus_sha256, scenario_id, query_sha256
+- result_stage=document_retrieval/final_checklist (두 단계 결과를 섞지 않음)
+- model_name, model_revision, postprocessing_version, top_k, items[]
+- items: result_id, rank, risk_text, evidence[{document_id, source_ids, relation}]
+- 새 API의 첫 번째 응답을 run 파일로 직접 전달 가능. 제외된 문서가 있는 후속 페이지는 평가 입력으로 거부.
+- final_checklist는 분석팀이 실제 최종 추천 결과를 인계할 때만 명시한다.
+
+judgments:
+- run_id, dataset_version, corpus_sha256, judgments[]
+- result_id, label_status=judged/pending/unjudged, relevance=0/1/2/null
+- representative_match_status와 matched_hazard_ids는 관련성 점수와 별개
+- condition_alignment=match/partial/mismatch/unknown
+- evidence_relation=direct/indirect/mismatch/unreviewed
+- semantic_group_id와 notes (미검토 시 null)
+
+검사:
+버전·질의 해시·시나리오·문서ID·원본 관리번호·문서 원문을 대조한다.
+라벨 없는 항목/판단보류/빈 슬롯을 구분한다. 보류를 0점으로 바꾸지 않는다.
+관련성 2점과 대표 위험요인 일치 여부를 서로 대신 사용하지 않는다.
+Precision@5·Recall@5·의미 중복률·조건 불일치율의 계산과 모델 선정은 분석에서 수행한다.
+백엔드는 항목별 판단 준비 상태와 누락된 라벨 수만 반환한다.
+읽기 전용이며 원문/평가/분석 코드를 수정하지 않는다. API 응답과 평가파일에는
+기업 원문이 포함될 수 있으므로 Git에 올리지 않고 비공개 환경에서 보관한다.
+구조 검증 성공은 현장 안전성·전문가 정답 확정·모델 품질 통과를 뜻하지 않는다.
+
+4. 작업계획표 연결
+No.70: 다른 후보 조회, 실제 문서/원본 근거 건수, 버전 충돌 확인 추가.
+No.57: 기존 CSV 라벨 인계 검증을 유지하고 체크리스트 평가 v1 수용 규격을 추가.
+기존 평가자료·기업 원본·분석 src/·프론트 코드·DB 스키마 변경 없음.
+
+5. 아직 필요한 실연동
+최종 검색/추천 함수와 후처리 버전, 비공개 평가파일 형식, 최종 고정 코퍼스 및
+실제 팀 MySQL/프론트 환경을 받아 같은 계약으로 확인한다.
+이번 변경은 최종 모델 선정이나 실제 검색 품질 측정 결과가 아니다.

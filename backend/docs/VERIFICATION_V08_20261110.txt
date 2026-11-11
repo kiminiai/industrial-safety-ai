@@ -1,0 +1,39 @@
+백엔드 v0.8.0 검증 / 2026-11-10
+
+구현
+- POST /drafts/{run_id}/assessment-preview: 성공한 기존 실행에서 명시적으로 선택한 후보를
+  편집용 평가표 데이터로 변환. 근거·AI 제안 분리. 모델 호출·DB 저장·안전 판정 없음.
+- 최신 핵심 API 25개, 브라우저 preflight 8개와 다운로드 헤더를 읽기 전용으로 점검.
+  workflow/blockers를 구분하며 설정만으로 UI·모델 생성 완료를 표시하지 않음.
+- Docker Compose에 ASSESSMENT_EXCEL_EXPORT_ENABLED 전달 누락 보완. 기본값 0 유지.
+- 기존 TBM 목록/수정/버전/참조 최신성 API 5개의 호출 메서드 보완. 새 서버 기능/DDL 아님.
+
+실행 결과
+Python 전체: 704 passed, 10 skipped, 0 failed.
+Node 클라이언트: 70 passed, 0 failed.
+10 skipped = 실제 MySQL 엔진 8개 + Windows 심볼릭 링크 권한 2개.
+의존 라이브러리 deprecation 안내 3건. 미실행은 통과에 포함하지 않았다.
+
+통신 검증 범위
+1) 기존 합성 검색/모델 공급자 시험: 실제 loopback HTTP 33회.
+2) 검토된 분석 BM25 A/B 실제 코드: 각 23회, 총 46회 실제 loopback HTTP.
+   분석 파일 blob 핀 검사 후 로드. 원 검색 문서 ID·점수·순위 보존 확인.
+   후보 제외/검색 버전 충돌, 인용 chunk, 생성 요청 재사용, 서버 초안 변환,
+   입력 점검, 명시적 사용자 수정/저장, 버전 충돌, Excel ZIP 바이트 수신까지 검증.
+   단일 실행에서 모델 프로토콜 서버 호출은 한 번뿐임을 확인.
+   원본 합성 자료 5건 유지, 평가표는 사용자 저장 요청으로만 생성됨.
+   코퍼스·현장 데이터는 합성, DB는 SQLite 시험 사본,
+   생성 모델은 합성 OpenAI 호환 HTTP 응답 서버. 실제 LLM이나 MySQL 시험 아님.
+
+재현 (backend 디렉터리)
+python -m pip install -r requirements-dev.txt -r requirements-search.txt
+BACKEND_ANALYSIS_TEST_ROOT=<검토된 분석 체크아웃 절대경로>
+python -m pytest -q --tb=short --basetemp=<새 시험 폴더> --junitxml=<결과 XML>
+node --test tests/client/*.test.mjs
+BACKEND_ANALYSIS_TEST_ROOT 미설정 시 실제 모듈 시험 2개는 skipped가 된다.
+실제 분석 코드·코퍼스·기업 원문·접근 키·시험 DB는 업로드하지 않는다.
+
+미검증
+실제 프론트 화면, 실제 MySQL·LLM, Docker 빌드/기동, E5/Hybrid/BGE-M3 온라인 연결,
+안전 분야 전문가 품질/누락 평가, 최종 기업 제출용 Excel 양식 및 역할 권한.
+테스트 통과를 실서비스 전체 연결 완료·안전성 보증으로 표현하지 않는다.

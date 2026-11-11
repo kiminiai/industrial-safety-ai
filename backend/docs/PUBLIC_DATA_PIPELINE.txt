@@ -1,0 +1,92 @@
+공공자료 수집·적재·용도별 조회 인계 / v0.5.1 / 2026-11-09
+기준: 작업계획표 No.68·69, 요구사항 12 및 타임라인의 공공자료 수집→정제본 적재→검색 인계.
+부모 커밋: 3a8e4a9e5659afa2393c5b884084623d58eaadbe
+
+1. 범위
+공식 자료 GET 수집 → 비공개 원본 보관 → 분석 담당자의 추출·적용성/이용조건 검수 →
+기존 MySQL v2 원문/근거 테이블 적재 → 용도별 목록/상세 조회 → 분석 인계 JSONL 내보내기.
+프론트·분석 소스와 기업 원본을 변경하지 않는다. 새 DB 테이블이나 자동 스키마 변경 없음.
+이는 수집·적재 코드 구현이다. 실제 공공 API 호출·원본 확보·MySQL 운영 적재 완료가 아니다.
+공공자료를 과거 기업 평가표로 가장하여 hazard_catalog에 넣지 않는다.
+
+2. 수집 전 준비
+자료 수집(전체)의 G열 활용, L열 자료 구분과 첨부별 이용조건을 확인한다.
+공통=common / 위험평가표=risk_assessment / TBM 자료=tbm.
+API 제공 허용과 연결된 책자·이미지·영상의 가공 허용은 별개다.
+배경 통계·영상 링크·이미지 학습자료는 이 코드의 생성용 본문 적재 대상에서 제외한다.
+
+실제 실행에는 공식 명세로 확인한 endpoint·응답 경로·성공 코드와 필요 시 활용승인/인증키가 필요하다.
+현재 KOSHA 각 API의 실응답을 검증하지 않았으므로 특정 endpoint/응답 경로를 추측해 기본 설정하지 않았다.
+CollectionPlan.model_json_schema()로 설정 구조를 확인한다. 계획 파일은 저장소 밖에 둔다.
+- source: PublicSource의 source_id/title/publisher/source_url/usage/content_kind 및 검토 상태.
+- mode=json_pages: endpoint, params, 명시적 item_path 필수. 필요 시 total_path/success_path/success_value.
+- page_parameter/size_parameter/key_parameter는 해당 API 명세대로 지정한다.
+- key_env에는 환경변수 이름만 넣는다. 실제 키는 파일·로그·Git에 넣지 않는다.
+- 키는 HTTP 클라이언트가 인코딩할 원래 값으로 설정한다. 이미 URL 인코딩된 키를 이중 인코딩하지 않는다.
+- mode=file: 공식 첨부 HTTPS 주소와 file_kind(pdf/pptx/csv/text/image)를 지정한다.
+- 기본값: 페이지 100건, 최대 10페이지, 응답 4MiB, 실행 64MiB, 최대 3회 시도.
+
+교육자료 링크 API(자료 ID TBM-34)는 자료 URL, 사례 API(TBM-35)는 사례 검색,
+첨부 API(TBM-36)는 파일명·경로를 다루는 것으로 시트에 구분되어 있다.
+링크 응답을 책자 본문·영상 파일·자막으로 취급하지 않는다. 파일 다운로드는 별도 검토된 file 계획으로 실행한다.
+자동으로 응답의 모든 URL을 따라가지 않는다.
+
+3. 수집 실행 (backend 디렉터리)
+python -m app.public_acquisition --plan /private/collection-plan.json --archive-dir /private/public-archive
+Windows에서도 같은 옵션에 해당 PC의 절대경로를 넣는다.
+
+정확히 허용된 공공기관 HTTPS 호스트만 사용하며 리다이렉트를 따라가지 않는다.
+DNS 사전 점검, 응답/전체 용량 제한, 타임아웃, 제한적 재시도, 동일 페이지·중복 레코드 감지를 수행한다.
+유효한 마지막 빈 페이지 또는 확인된 total에 도달해야 complete다. 페이지 상한 도달은 partial이며 성공으로 계산하지 않는다.
+complete는 원본 전송 수집 완료만 뜻한다. 추출·권리 검수·DB 적재·현장 적용 검증 완료가 아니다.
+PDF/PPTX/이미지의 헤더 검사는 HTML 오류 응답 등 명백한 형식 오류를 거르는 기본 검사이며 완전한 문서 검증은 아니다.
+
+보관물: <파일 SHA256>.bin, source_id-<manifest hash>.json, collection-<id>-<run id>.json.
+동일 바이트 원본은 한 번 보관하며 기존 원본을 덮어쓰지 않는다. 수집 영수증에 페이지·건수·시간·오류 코드를 남긴다.
+stage_public_source의 api_called=false는 보관 함수 자체가 네트워크를 호출하지 않았다는 뜻이다.
+실제 수집기 호출 시도/complete/partial 여부는 collection 영수증으로 확인한다.
+로그/오류에는 키·응답 본문을 출력하지 않는다. 원본 저장소는 비공개·Git 외부로 유지한다.
+
+4. 분석 정제본 계약
+PublicHandoff.model_json_schema()를 참조한다.
+format_version=public-excerpts-v1, source, raw_sha256, extraction_version, reviewed_by, excerpts.
+각 excerpt: excerpt_id, locator(실제 페이지/사례 위치), text(원문 발췌), work_tags.
+원문 파일을 먼저 보관하고 해당 해시를 넘긴다. 현재 현장의 사실이나 자동 생성한 예방대책을 원문인 것처럼 넣지 않는다.
+source.logistics_applicability=applicable, reuse_review=allowed, reuse_basis가 있어야 생성용 정제본을 적재한다.
+검토자가 입력한 상태이며 코드가 법적 이용허락이나 산업안전 적합성을 판정했다는 뜻은 아니다.
+PDF/PPTX 본문·표 추출, 이미지/영상 내용 검수는 분석 인계 단계이며 이 수집기에서 자동 수행하지 않는다.
+
+5. 적재/조회/내보내기
+기존 DATABASE_URL 및 MySQL 준비 절차를 사용한다. 운영 CLI의 SQLite 대체 실행은 없다.
+python -m app.public_corpus --handoff /private/reviewed-excerpts.json --archive-dir /private/public-archive
+
+source_documents → source_records → document_chunks에 한 트랜잭션으로 적재한다.
+문서 버전은 정제본 전체의 해시, 근거 ID는 pubdoc_/pubrec_/pubchk_ 접두사로 구분한다.
+source_documents.sheet_name=public-excerpts-v1:common|risk_assessment|tbm,
+usage_scope=public_reviewed_local_reference.
+source_records.raw_json에 원문 해시·URL·locator·검수자·추출 버전을 보존한다.
+source_row는 발췌 순번이며 PDF 페이지가 아니다. 실제 위치는 locator로 조회한다.
+같은 정제본 재실행은 중복 적재하지 않고, 다른 검수/추출 버전은 별도 불변 버전으로 보존한다.
+다른 자료 사이의 의미적 중복 판정은 수행하지 않는다.
+
+기존 X-Project-Key 인증을 거치는 조회 API:
+GET /api/v1/public-sources/chunks?purpose=risk_assessment&limit=20&offset=0
+GET /api/v1/public-sources/chunks?purpose=tbm&limit=20&offset=0
+GET /api/v1/public-sources/chunks/{chunk_id}?purpose=tbm
+공통+선택 용도만 반환한다. 조회 total은 저장된 발췌 건수이며 관련성 점수/전체 사고 건수가 아니다.
+위험성평가 생성기에 TBM 전용 근거가 전달되면 모델 호출 전에 거부한다.
+현재 역할별 사용자 인증은 아니며 기존 단일 팀 개발용 공용키 범위다.
+
+python -m app.public_corpus --export-purpose risk_assessment --output-dir /private/analysis-handoff
+python -m app.public_corpus --export-purpose tbm --output-dir /private/analysis-handoff
+용도별 원문·출처·ID·태그 JSONL와 해시/건수 manifest를 출력한다.
+형식 public-search-handoff-v1은 기존 기업 BM25 JSONL와 다르므로 기존 분석 입력파일을 덮어쓰면 안 된다.
+이 단계는 임베딩 생성·Chroma 적재·BM25 순위 결합이 아니다. 분석팀의 변환/선정된 검색기 연결은 다음 작업이다.
+
+6. 남은 실연결
+- 활용승인/키와 서비스별 실제 endpoint·응답 샘플 확인, 수집기 실실행.
+- 첨부별 원문 확보·본문 추출·물류 적용성/이용조건 검수와 정제본 인계.
+- 실제 MySQL 이관·트랜잭션/동시성 검증, 공공 정제본 적재.
+- 분석 JSONL 변환·인덱스/모델 버전 합의 후 BM25·Chroma 연동.
+- 프론트 연결, TBM 입력 저장·생성·PPTX는 별도 작업. 이번 변경으로 TBM 전체 기능을 완료했다고 표시하지 않는다.
+- main 병합·배포·권한 확대·외부 LLM 전송 없음.

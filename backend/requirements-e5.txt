@@ -1,0 +1,10 @@
+# Optional E5 environment. Pinned versions; actual Windows CPU inference and full UI workflow verified.
+-r requirements.txt
+rank-bm25==0.2.2
+# Install torch from the official CPU index separately; see docs/ISSUE3_E5_HANDOFF.md.
+torch==2.15.0
+sentence-transformers==6.2.0
+transformers==5.22.2
+numpy==2.5.4
+scipy==1.18.1
+scikit-learn==1.9.1

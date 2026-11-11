@@ -1,28 +1,19 @@
-# Backend
+# Backend — MySQL + analysis search integration
 
-AI 기반 위험성평가 작성 지원 서비스의 백엔드 개발을 위한 디렉터리입니다.
+위험성평가 작성 지원 백엔드. MySQL 전환은 사용자 승인에 따른 변경입니다.
 
-## 주요 작업 (예정)
+- [Issue #3 최신 E5 연결·검증·실행 병목](docs/ISSUE3_E5_HANDOFF.md)
+- [실행·이관 안내](README.txt)
+- [분석 이슈 #3 연동 안내](docs/ANALYSIS_HANDOFF.txt)
+- [API 계약](docs/API_CONTRACT.txt)
+- [검증 범위](docs/VERIFICATION.txt)
+- [남은 승인·연결 조건](docs/APPROVALS_PENDING.txt)
+- [최신 화면/API 연결 안내](docs/FRONTEND_API_HANDOFF.txt)
+- [AI 초안 선택·검토·저장 연결](docs/ASSESSMENT_PREVIEW_HANDOFF.txt)
+- [최신 백엔드 v0.8 실행·API·검증 안내](docs/BACKEND_INTEGRATION_V08.txt)
+- [11/11 현장 수정·서버 CSV 출력 연결](docs/FRONTEND_CONNECTION_20261111.txt)
+- [실제 MySQL·로컬 LLM 실행 환경](docs/LOCAL_ENVIRONMENT_20261111.txt)
 
-- 사용자 작업정보 입력 및 결과 반환 API 개발
-- AI 검색 모듈 및 RAG 파이프라인 연동
-- LLM 기반 위험성평가표 초안 생성 기능 구현
-- 데이터베이스 설계 및 작성 결과 저장
-- 프론트엔드와 API 연동
-- 서비스 실행 환경 구성 및 배포
-
-## 기술 스택 (잠정)
-
-- Python
-- FastAPI
-- Ollama 또는 외부 LLM API
-- ChromaDB
-- SQLite 또는 PostgreSQL
-
-기술 스택은 백엔드 담당자의 검토와 팀 협의를 통해 확정할 예정입니다.
-
-## 안내
-
-프로젝트 초기 공통 디렉터리 구성을 위해 작성한 README입니다.
-
-현재 디렉터리 구조 및 기술 스택은 확정된 사항이 아니며, 담당자가 개발을 진행하면서 필요에 따라 수정하거나 세분화할 수 있습니다.
+백엔드 코드만 포함합니다. 원본 XLSX, 검색 JSONL, 실제 DB, 환경 비밀키는 포함하지 않습니다.
+분석 모듈은 별도 체크아웃 또는 팀 병합 후 읽기 전용으로 사용하며, src/ 코드를 변경하지 않습니다.
+실제 MySQL 서버·모델·프론트 통합 검증과 로컬 기능 검증은 구분합니다.

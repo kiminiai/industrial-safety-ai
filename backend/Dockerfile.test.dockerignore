@@ -1,0 +1,24 @@
+# Allowlist only source, tests, prompts and dependencies; never the local data.
+**
+!app/
+!app/**
+!tests/
+!tests/**
+!scripts/
+!scripts/**
+!prompts/
+!prompts/**
+!requirements.txt
+!requirements-dev.txt
+!pytest.ini
+**/__pycache__
+**/*.pyc
+**/.env*
+**/*.db*
+**/*.sqlite*
+**/*.xlsx
+**/*.csv
+**/*.jsonl
+**/*.parquet
+**/*.npy
+**/*.npz
