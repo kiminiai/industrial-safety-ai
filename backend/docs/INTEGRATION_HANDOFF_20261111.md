@@ -1,4 +1,4 @@
-# SafeMate 개발 인계서 · 2026-11-11
+# SafeMate 개발 인계서 · 2026-11-12 갱신
 
 위험성평가와 TBM 준비 화면은 로그인 없이 열립니다. E5가 작업조건에 맞는 참고자료를 찾고, 작성자가 선택한 근거를 로컬 Qwen으로 전달합니다. 작성자가 현재 조치와 위험성 수준을 검토하고 저장하면 같은 저장 버전에서 평가표와 TBM 자료를 출력할 수 있습니다.
 
@@ -7,7 +7,7 @@
 | 역할 | 인수 기준 |
 |---|---|
 | 백엔드 | 이 문서를 포함한 `integration/safemate-handoff-1111` · 출발 커밋 `30033ca` |
-| 프론트엔드 | [integration/safemate-ui-1111 · 9791ec2](https://github.com/kiminiai/industrail-safety-ai/commit/9791ec2c88013ce0561925413817b1e88a172366) · 출발 커밋 `503ee82` |
+| 프론트엔드 | [integration/safemate-ui-1111 · 0247161](https://github.com/kiminiai/industrail-safety-ai/commit/02471619f07a77fdb60b74a1ee716a121a882b5d) · 출발 커밋 `503ee82` |
 | 분석 | [E5 Dense-B 인계 명세 · ce3a14b](https://github.com/kiminiai/industrail-safety-ai/blob/ce3a14b99a5c6aa85190bb3fb8f16226e20ed4e2/reports/experiments/E5_BACKEND_HANDOFF.md) |
 
 기존 작업 폴더의 백엔드 기준은 `4e0b693`, 프론트 기준은 `bba7e72`였습니다. 원격의 후속 커밋에 E5 후보 API, 출처 분리, 저장본 XLSX·CSV 출력과 실제 통합 검증이 이미 반영되어 있었습니다. 이번 두 브랜치는 해당 후속 커밋 위에 작업했습니다. 검색 모델 선정은 [이슈 #6](https://github.com/kiminiai/industrail-safety-ai/issues/6), 연동 결과는 [이슈 #3](https://github.com/kiminiai/industrail-safety-ai/issues/3)에 기록돼 있습니다.
@@ -57,6 +57,14 @@ python backend/scripts/start_local_stack.py --runtime-dir "<설정 파일이 있
 | 출력 | 저장본 XLSX·CSV의 평가표 제목을 대조하고, TBM PPTX 내부 장표의 작업 문구와 두 오피스 파일의 ZIP 무결성을 확인 |
 
 실행한 프론트 시험은 `tests/e5-candidates-ui.cjs`, `tests/assessment-editor-ui.cjs`, `tests/live-integration.cjs`입니다. 실제 모델 통합 시험은 별도 MySQL DB의 **합성 자료**와 Ollama에서 실행한 Qwen2.5-1.5B를 사용했습니다. 백엔드에 동봉된 CPU 모델 서버의 TBM 요청·응답 형식은 단위 시험으로 확인했습니다. 이번 기록의 범위는 로컬 기능 검증입니다.
+
+## 11월 12일 반영한 평가표 수정 이력
+
+평가표를 두 번 이상 저장하면 **평가표 목록 → 버전·이력**에서 이전 버전과 이후 버전을 골라 비교할 수 있습니다. 같은 작업과 위험요인은 서버가 부여한 ID로 연결합니다. 이름이 같은 위험요인도 각각 추적하며, 현재 조치·개선대책·위험성 수준·담당자·기한의 변경값과 추가·제외된 항목을 보여 줍니다. 저장본이 하나인 경우 첫 버전 안내가 표시됩니다.
+
+기존 `GET /api/v1/assessments/{id}/revisions`와 `GET /api/v1/assessments/{id}/revisions/{version}`에서 저장 당시의 값을 읽습니다. 이력 화면은 읽기 전용입니다. 주소를 새로 열거나 새로고침하면 같은 평가표의 저장본을 다시 조회합니다.
+
+이번 검증에서 합성 사례로 E5 검색, 실제 Qwen 초안, MySQL 저장·수정, XLSX·CSV·TBM PPTX 출력을 실행했습니다. Chrome에서 두 저장 버전의 현재 안전조치가 각각 원래 입력값과 수정값으로 표시되는지 새로고침 전후에 확인했습니다. 별도로 중복 이름, 항목 추가·제외, 순서 변경, 중간 버전을 건너뛴 비교를 포함한 비교 테스트 4개와 프론트 빌드가 통과했습니다. 재현 명령은 프론트의 `node --test tests/assessment-history.test.mjs`와 `node tests/live-integration.cjs`입니다.
 
 ## 다음 담당자 작업
 
