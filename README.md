@@ -1,4 +1,10 @@
-# SafeFlow 프론트엔드 개발 환경 및 구조
+# SafeMate 프론트엔드
+
+## 매장에서 이어서 개발하기
+
+매장 PC의 브라우저에서 로그인 없이 작업조건 입력, E5 검색, AI 초안 검토, 평가표 저장, Excel·CSV·교육용 PPTX 출력을 진행합니다. 두 브랜치와 DB·모델을 새 PC에 준비하거나 기존 설치를 시작하는 절차는 [매장 실행 안내](https://github.com/kiminiai/industrail-safety-ai/blob/integration/safemate-handoff-1111/backend/docs/STORE_QUICKSTART.md)에 있습니다. API 주소와 프로젝트 키는 프론트 서버 프로세스가 관리합니다.
+
+설치 전에 실제 화면과 출력물을 확인하려면 [합성 시연 자료](https://github.com/kiminiai/industrail-safety-ai/blob/integration/safemate-handoff-1111/backend/docs/safemate-store-demo.zip)를 내려받고 압축을 풀어 `index.html`을 엽니다.
 
 **2026-11-11 통합본 실행**
 
