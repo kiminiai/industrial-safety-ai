@@ -1,0 +1,13 @@
+.field-review {max-width: 760px; margin: 0 auto; line-height: 1.55; overflow-wrap: anywhere;}
+.field-review h2, .field-review h3 {color: var(--navy); margin: 1rem 0 .5rem;}
+.field-review h4 {margin: .5rem 0;}
+.field-review p,.field-review dd,.field-review summary {font-size: .9rem;}
+.field-review details, .field-review .study-method {margin: .6rem 0; background: white; border: 1px solid var(--blue-border); border-radius: .7rem; padding: .7rem;}
+.field-review summary {cursor: pointer; font-weight: 600;}
+.field-review dl {margin: .3rem 0;}
+.field-review dt {font-size: .8rem; color: #52627a;}
+.field-review dd,.field-review dd ol {margin: 0 0 .5rem;}
+.field-review .study-method {min-width: 0; display: grid; gap: .5rem;}
+.field-review .study-method legend {font-weight: 700; color: var(--navy);}
+.study-source {border-left: 3px solid var(--blue-border); padding-left: .7rem; margin: .8rem 0;}
+.study-original {white-space: pre-wrap;}

@@ -30,6 +30,8 @@ function Comparison({id, before, after}) {
   if (error) return <div role="alert">{error} <button onClick={() => {setError(''); setAttempt(n=>n+1);}}>다시 조회</button></div>;
   if (!result) return <p role="status">두 저장본을 불러오는 중…</p>;
   return <section aria-label="비교 결과"><h3>{result.title} · 버전 {before} → {after}</h3>
+    <div className="api-actions"><Link to={'/assessments/'+encodeURIComponent(id)+'/reviews/'+before}>버전 {before} 현장 검토</Link>
+      <Link to={'/assessments/'+encodeURIComponent(id)+'/reviews/'+after}>버전 {after} 현장 검토</Link></div>
     {!result.changes.length && <p>두 버전의 작성 내용이 같습니다.</p>}
     {result.changes.map((group,index) => <article key={index} className="revision-group">
       <h4><span>{group.kind}</span> {group.title}</h4>

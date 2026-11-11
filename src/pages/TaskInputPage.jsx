@@ -3,6 +3,7 @@ import {useNavigate} from 'react-router-dom';
 import {getApi,errorMessage,capabilities} from '../api/connection';
 import {newRequestKey} from '../api/risk-api.mjs';
 import SiteEditor from '../components/SiteEditor';
+import WorkConditionQuestion from '../components/WorkConditionQuestion';
 import '../styles/pages.css';
 export default function TaskInputPage(){
  const navigate=useNavigate(),generation=useRef(null);
@@ -40,6 +41,8 @@ export default function TaskInputPage(){
  <label>작성자 이름<input value={author} maxLength={100} disabled={busy} onChange={e=>setAuthor(e.target.value)}/></label>
  <label>작업 내용<textarea aria-label="작업 내용" value={work} required maxLength={8000} disabled={busy} onChange={e=>{setWork(e.target.value);invalidate();}}/></label>
  <label>확인한 작업조건<textarea aria-label="확인한 작업조건" value={conditions} maxLength={1000} disabled={busy} onChange={e=>{setConditions(e.target.value);invalidate();}}/></label>
+ {capabilities()?.clarification?.available && <WorkConditionQuestion title={title} conditions={conditions} disabled={busy}
+   onApply={value=>{setConditions(value);invalidate();}}/>}
  <div className="api-actions"><button disabled={busy||!site}>{busy?'처리 중…':'위험요인 검색'}</button>
  <button type="button" disabled={busy||!site||!title.trim()} onClick={startManualDraft}>위험요인 직접 작성</button></div></form>
  {error&&<p className="api-notice api-error" role="alert">{error}</p>}

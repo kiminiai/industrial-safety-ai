@@ -1,10 +1,12 @@
 import { NavLink } from "react-router-dom";
 import { useState } from "react";
+import {capabilities} from '../../api/connection';
 import {
   Home,
   ClipboardPenLine,
   FolderOpen,
   ShieldCheck,
+  Timer,
   Menu,
     Presentation
 } from "lucide-react";
@@ -37,7 +39,7 @@ function Sidebar() {
       </div>
 
       <nav className="sidebar-nav">
-        {menuItems.map((item) => {
+        {(capabilities()?.field_observations?.enabled ? [...menuItems,{name:'작업 관찰 시작',path:'/observations/new',icon:Timer}] : menuItems).map((item) => {
           const Icon = item.icon;
 
           return (

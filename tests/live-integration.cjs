@@ -1,4 +1,5 @@
 const {chromium,expect}=require('@playwright/test');
+const {createHash}=require('node:crypto');
 const fs=require('node:fs/promises');const path=require('node:path');
 (async()=>{
  const root=path.resolve(__dirname,'../..'),out=path.join(root,'output',process.env.SAFEMATE_TEST_OUTPUT||'screen-integration-1111');await fs.mkdir(out,{recursive:true});
@@ -26,6 +27,29 @@ const fs=require('node:fs/promises');const path=require('node:path');
   await page.getByRole('button',{name:'위험요인 검색',exact:true}).click();
   if(groupedResponse){const response=await groupedResponse;expect(response.status()).toBe(200);const body=await response.json();expect(body.search_identity.engine).toBe('e5');expect(body.counts.raw_pool_k).toBe(20);expect(body.items.length).toBeGreaterThan(0);expect(body.items.length).toBeLessThanOrEqual(5);report.candidate_counts=body.counts;report.first_candidate={document_id:body.items[0].document_id,citation_chunk_id:body.items[0].citation_chunk_id};await fs.writeFile(path.join(out,'search-response.json'),JSON.stringify(body,null,2));}
   await expect(page.getByRole('heading',{name:'참고자료 선택'})).toBeVisible();
+  if(caps.clarification?.available && expectedEngine==='e5' && report.source==='synthetic'){
+    const firstPick=page.locator('.hazard-card input[type=checkbox]').first();
+    await firstPick.check();
+    await page.getByRole('button',{name:'작업조건 확인 질문'}).click();
+    await page.getByLabel('확인한 답변').fill('건너뛸 답변');
+    await page.getByRole('button',{name:'건너뛰기'}).click();
+    await expect(firstPick).toBeChecked();
+    await expect(page.getByLabel('확인한 작업조건')).not.toHaveValue(/건너뛸 답변/);
+    await page.getByRole('button',{name:'작업조건 확인 질문'}).click();
+    await page.getByLabel('확인한 답변').fill('시험용 수동 대차');
+    await page.getByRole('button',{name:'확인한 답변을 작업조건에 반영'}).click();
+    await expect(page.getByRole('heading',{name:'참고자료 선택'})).toHaveCount(0);
+    const next=page.waitForResponse(r=>r.url().endsWith('/api/v1/search/risk-candidates')&&r.request().method()==='POST');
+    await page.getByRole('button',{name:'위험요인 검색',exact:true}).click();
+    const response=await next;
+    expect(response.request().postDataJSON().query).toContain('사용 장비 또는 운반 방법 · 시험용 수동 대차');
+    const result=await response.json();expect(result.search_identity.engine).toBe('e5');
+    report.first_candidate={document_id:result.items[0].document_id,citation_chunk_id:result.items[0].citation_chunk_id};
+    report.candidate_counts=result.counts;
+    await fs.writeFile(path.join(out,'search-response.json'),JSON.stringify(result,null,2));
+    await expect(firstPick).not.toBeChecked();
+    report.work_condition_refinement=true;
+  }
   await page.locator('.hazard-card input[type=checkbox]').first().check();await page.screenshot({path:path.join(out,'01-search.png'),fullPage:true});
   await page.getByRole('button',{name:'선택한 근거로 AI 초안 생성',exact:true}).click();
   await Promise.race([page.getByRole('heading',{name:'초안에서 사용할 위험요인 선택'}).waitFor({timeout:200000}),page.getByRole('alert').waitFor({timeout:200000}).then(async()=>{throw new Error(await page.getByRole('alert').innerText());})]);
@@ -60,6 +84,57 @@ const fs=require('node:fs/promises');const path=require('node:path');
   await expect(comparison.getByText('수정 후 현재 조치',{exact:true})).toBeVisible();
   await page.screenshot({path:path.join(out,'05-revision-history.png'),fullPage:true});
   report.revision_comparison=true;
+  await page.getByRole('link',{name:/평가표 목록/}).last().click();
+  const finalRow=page.getByRole('row').filter({has:page.getByRole('button',{name:title,exact:true})});
+  for(const type of ['Excel','CSV']){
+   const waiting=page.waitForEvent('download');await finalRow.getByRole('button',{name:type+' 다운로드',exact:true}).click();
+   const d=await waiting;expect(d.suggestedFilename()).toContain('v2');await d.saveAs(path.join(out,d.suggestedFilename()));
+  }
+  await page.getByRole('link',{name:title+' 저장본 현장 검토',exact:true}).click();
+  await page.getByText('초안 1의 전체 제안과 인용 원문 보기',{exact:true}).click();
+  const citation=page.locator('.study-source details summary').first();
+  await expect(citation).toBeVisible();
+  await citation.click();
+  await expect(page.locator('.study-original').first()).not.toBeEmpty();
+  if(report.work_condition_refinement){
+    await expect(page.getByText(/사용 장비 또는 운반 방법 · 시험용 수동 대차/).filter({visible:true}).first()).toBeVisible();
+  }
+  await page.locator('.study-original').first().scrollIntoViewIfNeeded();
+  await page.screenshot({path:path.join(out,'06-original-citation.png')});
+  report.reviewed_revision_path=new URL(page.url()).pathname;
+  report.persisted_draft_sources=true;
+  if (caps.field_observations?.enabled && process.env.SAFEMATE_TEST_DATA_KIND==='synthetic') {
+    const protocol='SYN-'+Date.now();
+    await page.getByLabel('검증 계획 코드').fill(protocol);
+    await page.getByLabel('참여자 코드').fill('SYN-P01');
+    await page.getByLabel('작업 시나리오',{exact:true}).selectOption('handcart');
+    await page.getByLabel('공통 작업조건').fill('합성 시험 · 같은 대차 작업 조건');
+    await page.getByLabel('기존 방식 결과물 이름·번호').fill('SYN-BASELINE');
+    await page.getByLabel('검토자 코드').fill('SYN-REVIEWER');
+    for (const [label,seconds,missing] of [['기존 방식','120','1'],['SafeMate','100','0']]) {
+      await page.getByLabel(label+' 작성 결과',{exact:true}).selectOption('completed');
+      await page.getByLabel(label+' 작성 시간(초)',{exact:true}).fill(seconds);
+      await page.getByLabel(label+' 중요 위험 누락(건)',{exact:true}).fill(missing);
+    }
+    await page.getByRole('button',{name:'관찰 기록 저장',exact:true}).click();
+    const result=page.getByRole('region',{name:'저장한 관찰 결과'});
+    await expect(result.getByText('-20',{exact:true})).toBeVisible();
+    await expect(result.getByText('미집계',{exact:true})).toHaveCount(2);
+    await result.scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join(out,'07-observation.png')});
+    const csvDownload=page.waitForEvent('download');
+    await page.getByRole('button',{name:'같은 계획·시나리오의 관찰 CSV'}).click();
+    const csvFile=await csvDownload;
+    const csvPath=path.join(out,'synthetic-observations.csv');
+    await csvFile.saveAs(csvPath);
+    expect(await fs.readFile(csvPath,'utf8')).toContain(protocol);
+    await page.reload();
+    await page.getByText('이 버전에 저장한 관찰 기록',{exact:true}).click();
+    await page.getByRole('button',{name:new RegExp(protocol)}).click();
+    await expect(page.getByLabel('SafeMate 중요 위험 누락(건)',{exact:true})).toHaveValue('0');
+    await expect(page.getByLabel('SafeMate 부적절한 대책(건)',{exact:true})).toHaveValue('');
+    report.paired_observation_saved=true;
+  }
   await page.locator('a[href="/tbm"]').click();await page.getByLabel('현장',{exact:true}).selectOption({label:siteName});
   await page.getByLabel('자료 제목').fill('통합검증 TBM');await page.getByLabel('당일 작업 내용').fill('대차 운반 전 작업조건 확인 · 시험 입력');
   if(caps.tbm_preparation.conversational_input){
@@ -74,7 +149,16 @@ const fs=require('node:fs/promises');const path=require('node:path');
   await page.getByLabel('참고할 저장 평가표').selectOption({label:title+' · 버전 2'});
   await page.getByRole('button',{name:'TBM 준비 정보 저장',exact:true}).click();await page.getByRole('button',{name:'교육자료 템플릿 구성',exact:true}).click();
   await expect(page.getByRole('button',{name:'PPTX 다운로드'})).toBeEnabled();const pWait=page.waitForEvent('download');await page.getByRole('button',{name:'PPTX 다운로드'}).click();const ppt=await pWait;await ppt.saveAs(path.join(out,ppt.suggestedFilename()));await page.screenshot({path:path.join(out,'04-tbm.png'),fullPage:true});
-  report.tbm_pptx=true;report.tbm_mode='extractive_template';expect(errors).toEqual([]);report.status='passed';
+  report.tbm_pptx=true;report.tbm_file=ppt.suggestedFilename();report.tbm_mode='extractive_template';expect(errors).toEqual([]);report.status='passed';
+  if (report.paired_observation_saved) {
+    const files=['01-search.png','02-review.png','04-tbm.png','05-revision-history.png',
+      '06-original-citation.png','07-observation.png','synthetic-observations.csv',report.tbm_file,
+      'risk-assessment-v'+report.server_version+'.xlsx','risk-assessment-v'+report.server_version+'.csv'];
+    report.demo_file_sha256={};
+    for (const name of files) {
+      report.demo_file_sha256[name]=createHash('sha256').update(await fs.readFile(path.join(out,name))).digest('hex');
+    }
+  }
   await fs.writeFile(path.join(out,'report.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));
  }catch(e){await page.screenshot({path:path.join(out,'failure.png'),fullPage:true});console.error(e.message);process.exitCode=1;}finally{await browser.close();}
 })();
