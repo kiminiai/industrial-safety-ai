@@ -2,19 +2,22 @@ const {chromium,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');const path=require('node:path');
 (async()=>{
  const root=path.resolve(__dirname,'../..'),out=path.join(root,'output',process.env.SAFEMATE_TEST_OUTPUT||'screen-integration-1111');await fs.mkdir(out,{recursive:true});
- if(!process.env.SAFEMATE_RUNTIME_DIR)throw new Error('Set SAFEMATE_RUNTIME_DIR to the private local runtime folder.');
- const cfg=JSON.parse(await fs.readFile(path.join(process.env.SAFEMATE_RUNTIME_DIR,'private-config.json'),'utf8'));
+ const uiUrl=process.env.SAFEMATE_UI_URL||'http://127.0.0.1:5173';
  const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true});
  page.setDefaultTimeout(20000);page.on('response',r=>{if(r.url().includes('/api/v1/'))console.log(r.status(),new URL(r.url()).pathname);});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const expectedEngine=process.env.SAFEMATE_EXPECT_SEARCH||'bm25';
- const report={actual_frontend:true,actual_mysql:true,actual_bm25:false,actual_e5:false,actual_local_llm:true,source:'user-provided deidentified reconstructed dataset',expert_safety_validated:false};
- async function login(){await page.goto('http://127.0.0.1:5173/');await page.getByLabel('작성자 이름').fill('통합 검증');await page.getByLabel('프로젝트 접근키').fill(cfg.api_key);await page.getByRole('button',{name:'서버 연결',exact:true}).click();await expect(page.getByRole('button',{name:'작성 시작'})).toBeVisible();}
+ const report={actual_frontend:true,actual_mysql:true,actual_bm25:false,actual_e5:false,actual_local_llm:true,source:process.env.SAFEMATE_TEST_DATA_KIND||'operator-selected',expert_safety_validated:false};
+ async function openHome(){await page.goto(uiUrl);await expect(page.getByRole('button',{name:'작성 시작'})).toBeVisible();}
  try{
-  const capsResponse=await page.request.get('http://127.0.0.1:8000/api/v1/capabilities',{headers:{'X-Project-Key':cfg.api_key}});
+  const capsResponse=await page.request.get(uiUrl+'/api/v1/capabilities');
   expect(capsResponse.status()).toBe(200);const caps=await capsResponse.json();expect(caps.storage).toBe('mysql');expect(caps.search.engine).toBe(expectedEngine);
   report.actual_bm25=expectedEngine==='bm25';report.actual_e5=expectedEngine==='e5';report.search_identity=caps.search;
-  await login();await page.getByRole('button',{name:'작성 시작'}).click();
-  const siteName='통합 검증 현장 '+Date.now();await page.getByLabel('새 현장명',{exact:true}).fill(siteName);await page.getByRole('button',{name:'현장 등록',exact:true}).click();
+  await openHome();await page.getByRole('button',{name:'작성 시작'}).click();await page.getByLabel('작성자 이름').fill('통합 검증');
+  const siteName='통합 검증 현장 '+Date.now();await page.getByLabel('새 현장명',{exact:true}).fill(siteName+' 임시');await page.getByRole('button',{name:'현장 등록',exact:true}).click();
+  await expect(page.getByLabel('현장',{exact:true}).locator('option:checked')).toHaveText(siteName+' 임시');
+  await page.getByRole('button',{name:'선택한 현장 수정'}).click();await page.getByLabel('현장명 수정').fill(siteName);
+  await page.getByRole('button',{name:'현장 변경 저장'}).click();
+  await expect(page.getByLabel('현장',{exact:true}).locator('option:checked')).toHaveText(siteName);
   const title='통합검증 대차 운반 '+Date.now();
   await page.getByLabel('작업명',{exact:true}).fill(title);
   await page.getByLabel('작업 내용',{exact:true}).fill('물류 창고에서 수동 운반 대차로 물품을 운반합니다. 운반 중 작업자와 충돌하거나 물품이 낙하할 위험을 확인합니다.');
@@ -45,10 +48,19 @@ const fs=require('node:fs/promises');const path=require('node:path');
   await page.getByLabel('현재 안전보건조치',{exact:true}).fill('수정 후 현재 조치');await page.getByRole('button',{name:'최종 검토',exact:true}).click();await page.getByRole('button',{name:'입력 누락 확인',exact:true}).click();await page.getByLabel('확인사항을 검토했습니다.').check();await page.getByRole('button',{name:'서버에 저장',exact:true}).click();await expect(page.getByText('서버에 저장했습니다. 버전 2')).toBeVisible();
   await page.screenshot({path:path.join(out,'03-server-list.png'),fullPage:true});
   const stored=await page.evaluate(()=>({assessments:localStorage.getItem('assessments'),notifications:localStorage.getItem('notifications')}));expect(stored).toEqual({assessments:null,notifications:null});
-  await login();await page.getByRole('button',{name:'목록 조회',exact:true}).click();await page.getByLabel('검색어').fill(title);await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();
+  await openHome();await page.getByRole('button',{name:'목록 조회',exact:true}).click();await page.getByLabel('검색어').fill(title);await expect(page.getByRole('button',{name:title,exact:true})).toBeVisible();
   report.saved_title=title;report.reload_persistence=true;report.server_version=2;report.downloads=['xlsx','csv'];
   await page.locator('a[href="/tbm"]').click();await page.getByLabel('현장',{exact:true}).selectOption({label:siteName});
-  await page.getByLabel('자료 제목').fill('통합검증 TBM');await page.getByLabel('당일 작업 내용').fill('대차 운반 전 작업조건 확인 · 시험 입력');await page.getByLabel('확인한 날씨').fill('사용자 입력 시험 날씨');
+  await page.getByLabel('자료 제목').fill('통합검증 TBM');await page.getByLabel('당일 작업 내용').fill('대차 운반 전 작업조건 확인 · 시험 입력');
+  if(caps.tbm_preparation.conversational_input){
+   await page.getByLabel('작업조건 메시지').fill('오늘 날씨는 비입니다.');
+   await page.getByRole('button',{name:'입력 항목 제안받기'}).click();
+   const proposal=page.getByRole('button',{name:/날씨에 반영/});
+   await proposal.waitFor({timeout:180000});
+   await expect(page.getByLabel('확인한 날씨')).toHaveValue('');
+   await proposal.click();await expect(page.getByLabel('확인한 날씨')).toHaveValue(/비/);
+   report.tbm_conversational_input=true;
+  }else{await page.getByLabel('확인한 날씨').fill('사용자 입력 시험 날씨');}
   await page.getByLabel('참고할 저장 평가표').selectOption({label:title+' · 버전 2'});
   await page.getByRole('button',{name:'TBM 준비 정보 저장',exact:true}).click();await page.getByRole('button',{name:'교육자료 템플릿 구성',exact:true}).click();
   await expect(page.getByRole('button',{name:'PPTX 다운로드'})).toBeEnabled();const pWait=page.waitForEvent('download');await page.getByRole('button',{name:'PPTX 다운로드'}).click();const ppt=await pWait;await ppt.saveAs(path.join(out,ppt.suggestedFilename()));await page.screenshot({path:path.join(out,'04-tbm.png'),fullPage:true});

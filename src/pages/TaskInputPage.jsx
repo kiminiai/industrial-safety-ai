@@ -2,11 +2,13 @@ import {useEffect,useRef,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {getApi,errorMessage,capabilities} from '../api/connection';
 import {newRequestKey} from '../api/risk-api.mjs';
+import SiteEditor from '../components/SiteEditor';
 import '../styles/pages.css';
 export default function TaskInputPage(){
  const navigate=useNavigate(),generation=useRef(null);
  const [sites,setSites]=useState([]),[site,setSite]=useState(''),[siteName,setSiteName]=useState('');
  const [title,setTitle]=useState(''),[work,setWork]=useState(''),[conditions,setConditions]=useState('');
+ const [author,setAuthor]=useState('');
  const [results,setResults]=useState(null),[selected,setSelected]=useState([]),[draft,setDraft]=useState(null),[picks,setPicks]=useState([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{let live=true;getApi().listSites({limit:100}).then(r=>{if(live){setSites(r.items);setSite(r.items[0]?.site_id||'');}}).catch(e=>live&&setError(errorMessage(e)));return()=>{live=false;};},[]);
@@ -19,17 +21,27 @@ export default function TaskInputPage(){
  const d=await getApi().draftFromSelection(input,refs,generation.current.key);setDraft(d);setPicks([]);
  }catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
  async function edit(){setBusy(true);setError('');try{
- const preview=await getApi().previewAssessment(draft.run_id,{site_id:site,title:title.trim(),task_name:title.trim(),conditions,author_name:sessionStorage.getItem('userId')||null,selected_candidate_indexes:picks});
+ const preview=await getApi().previewAssessment(draft.run_id,{site_id:site,title:title.trim(),task_name:title.trim(),conditions,author_name:author.trim()||null,selected_candidate_indexes:picks});
  navigate('/assessment/draft',{state:{payload:preview.payload,review:preview.review}});
  }catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
  const toggle=(list,set,id)=>set(list.includes(id)?list.filter(x=>x!==id):[...list,id]);
+ function startManualDraft() {
+   const payload = {site_id:site, title:title.trim(), author_name:author.trim() || null,
+     assessment_date:null, document_state:'draft',
+     tasks:[{name:title.trim(), description:work, conditions, risk_items:[{hazard:'', measures:[]}]}]};
+   navigate('/assessment/draft', {state:{payload}});
+ }
  return <div className="chat-page"><header className="chat-header"><h2>위험요인 탐색</h2></header>
  <form onSubmit={search} className="api-fields"><label>현장<select aria-label="현장" value={site} onChange={e=>setSite(e.target.value)} disabled={busy}><option value="">현장을 선택하세요</option>{sites.map(s=><option key={s.site_id} value={s.site_id}>{s.name}</option>)}</select></label>
  <label>새 현장명<input value={siteName} onChange={e=>setSiteName(e.target.value)} disabled={busy}/></label><button type="button" onClick={addSite} disabled={busy||!siteName.trim()}>현장 등록</button>
+ {sites.some(s=>s.site_id===site)&&<SiteEditor key={site} site={sites.find(s=>s.site_id===site)} disabled={busy}
+   onSaved={updated=>setSites(rows=>rows.map(s=>s.site_id===updated.site_id?updated:s))}/>}
  <label>작업명<input value={title} required maxLength={300} disabled={busy} onChange={e=>{setTitle(e.target.value);invalidate();}}/></label>
+ <label>작성자 이름<input value={author} maxLength={100} disabled={busy} onChange={e=>setAuthor(e.target.value)}/></label>
  <label>작업 내용<textarea aria-label="작업 내용" value={work} required maxLength={8000} disabled={busy} onChange={e=>{setWork(e.target.value);invalidate();}}/></label>
  <label>확인한 작업조건<textarea aria-label="확인한 작업조건" value={conditions} maxLength={1000} disabled={busy} onChange={e=>{setConditions(e.target.value);invalidate();}}/></label>
- <button disabled={busy||!site}>{busy?'처리 중…':'위험요인 검색'}</button></form>
+ <div className="api-actions"><button disabled={busy||!site}>{busy?'처리 중…':'위험요인 검색'}</button>
+ <button type="button" disabled={busy||!site||!title.trim()} onClick={startManualDraft}>위험요인 직접 작성</button></div></form>
  {error&&<p className="api-notice api-error" role="alert">{error}</p>}
  {results&&<section className="hazard-recommendations"><h3>참고자료 선택</h3><p className="api-notice">선택한 근거 {selected.length}/10개. 초안에는 직접 선택한 대표·보조 근거만 사용합니다.</p><p className="api-notice">{results.notice}</p>
  {!results.items.length&&<p>검색 결과가 없습니다. 작업명과 조건을 바꿔 다시 검색해 주세요.</p>}

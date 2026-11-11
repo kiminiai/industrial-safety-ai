@@ -25,10 +25,7 @@ const fs=require('node:fs/promises'),path=require('node:path');
  });
  await page.route('**/ready',r=>r.fulfill({status:200,json:{status:'ready'}}));
  try{
-  await page.goto('http://127.0.0.1:5173');
-  await page.getByLabel('작성자 이름').fill('합성 UI 시험');
-  await page.getByLabel('프로젝트 접근키').fill('synthetic-only-project-key-00000001');
-  await page.getByRole('button',{name:'서버 연결',exact:true}).click();
+  await page.goto(process.env.SAFEMATE_UI_URL || 'http://127.0.0.1:5173');
   await page.getByRole('button',{name:'작성 시작'}).click();
   await page.getByLabel('작업명',{exact:true}).fill('대차 운반');
   await page.getByLabel('작업 내용',{exact:true}).fill('합성 시험 입력');

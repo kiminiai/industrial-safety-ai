@@ -1,5 +1,11 @@
 # SafeFlow 프론트엔드 개발 환경 및 구조
 
+**2026-11-11 통합본 실행**
+
+이 브랜치는 첫 접속과 새로고침 때 API 준비 상태를 확인하고 홈 또는 요청한 화면을 엽니다. 백엔드의 로컬 실행 스크립트가 프론트 서버 프로세스에 `BACKEND_API_KEY`와 `BACKEND_URL`을 전달합니다. 독립 실행 시에도 같은 두 값을 서버 환경에 설정한 뒤 `npm ci`, `npm run dev`를 실행하세요. `npm run build` 후 `npm run preview`로도 사용할 수 있습니다. 서비스 1차 검색 모델은 E5 Dense-B입니다.
+
+아래는 초기 화면 기획 기록입니다. 최신 연결·검증·출력 절차는 [통합 인계서](https://github.com/kiminiai/industrail-safety-ai/blob/integration/safemate-handoff-1111/backend/docs/INTEGRATION_HANDOFF_20261111.md)를 따릅니다.
+
 ## 1. 프로젝트 개요
 
 ### 1-1. 프로젝트 목적

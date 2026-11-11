@@ -8,7 +8,7 @@ const {chromium,expect}=require('@playwright/test');const fs=require('node:fs/pr
  const api=createRiskApi({baseUrl:'http://127.0.0.1:8000',getProjectKey:()=>cfg.api_key});
  const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1280,height:900}});
  try{
-  await page.goto('http://127.0.0.1:5173/');await page.getByLabel('작성자 이름').fill('통합 검증');await page.getByLabel('프로젝트 접근키').fill(cfg.api_key);await page.getByRole('button',{name:'서버 연결',exact:true}).click();
+  await page.goto(process.env.SAFEMATE_UI_URL || 'http://127.0.0.1:5173/');
   await page.getByRole('button',{name:'목록 조회',exact:true}).click();await page.getByLabel('검색어').fill(report.saved_title);
   await expect(page.getByRole('button',{name:report.saved_title,exact:true})).toBeVisible();await page.screenshot({path:path.join(out,'05-list-layout.png'),fullPage:true});
   await page.getByRole('button',{name:report.saved_title,exact:true}).click();await page.getByLabel('현재 안전보건조치',{exact:true}).fill('충돌 시 보존할 사용자 입력');

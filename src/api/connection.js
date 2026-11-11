@@ -1,13 +1,17 @@
 import {createRiskApi, RiskApiError, assessmentUpdatePayload} from './risk-api.mjs';
-let connection=null;
-export async function connectBackend(baseUrl,key){
-  const secret={key};const api=createRiskApi({baseUrl,getProjectKey:()=>secret.key,timeoutMs:180000});
-  const capabilities=await api.capabilities();const ready=await api.ready();
-  if(ready.status!=='ready')throw new RiskApiError('서버 저장소 준비 상태를 확인해 주세요.');
-  disconnectBackend();connection={api,secret,capabilities};return capabilities;
+let connection = null;
+let connecting = null;
+export function connectBackend() {
+  if (connection) return Promise.resolve(connection.capabilities);
+  if (connecting) return connecting;
+  const api = createRiskApi({baseUrl: window.location.origin, sameOriginProxy: true, timeoutMs: 180000});
+  connecting = Promise.all([api.capabilities(), api.ready()]).then(([capabilities, ready]) => {
+    if (ready.status !== 'ready') throw new RiskApiError('저장 서버가 준비 중입니다.');
+    connection = {api, capabilities};
+    return capabilities;
+  }).finally(() => { connecting = null; });
+  return connecting;
 }
-export function disconnectBackend(){if(connection)connection.secret.key='';connection=null;}
-export function isConnected(){return connection!==null;}
 export function getApi(){if(!connection)throw new RiskApiError('서버에 먼저 접속해 주세요.');return connection.api;}
 export function capabilities(){return connection?.capabilities;}
 export function editableAssessment(detail){const {expected_version,...payload}=assessmentUpdatePayload(detail);return payload;}
