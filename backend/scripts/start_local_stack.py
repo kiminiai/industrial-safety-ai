@@ -46,7 +46,9 @@ def main():
     if not listening(5173):
         node=shutil.which('node')
         if not node:raise RuntimeError('Node must be installed before starting the UI.')
-        spawn([node,frontend/'node_modules/vite/bin/vite.js'],frontend,'frontend',os.environ)
+        frontend_env = {**os.environ, 'BACKEND_API_KEY': private['api_key'],
+                        'BACKEND_URL': 'http://127.0.0.1:8000'}
+        spawn([node,frontend/'node_modules/vite/bin/vite.js'],frontend,'frontend',frontend_env)
     print('UI: http://127.0.0.1:5173 / API: 8000 / model: 8001 / MySQL: 3307')
     print('Start requested; check /ready and model /health before generating drafts.')
 

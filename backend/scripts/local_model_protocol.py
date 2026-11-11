@@ -1,5 +1,32 @@
 """Strict JSON envelope normalization; never repair candidate text or citations."""
 from app.models import GeneratedDraft
+from app.tbm_assistant import Suggestions, LABELS
+
+
+def generation_context(context):
+    if not isinstance(context, dict):
+        raise ValueError('Expected structured input.')
+    if 'reference_passages' in context:
+        ids = {item['chunk_id'] for item in context['reference_passages']}
+        if not ids or not all(isinstance(cid, str) and cid for cid in ids):
+            raise ValueError('Missing selected evidence.')
+        return 'draft', ids
+    message = context.get('message')
+    if context.get('field_labels') == LABELS and isinstance(message, str) and 0 < len(message.strip()) <= 2000:
+        return 'tbm', message
+    raise ValueError('Unsupported model input.')
+
+
+def normalize_suggestions(content, message):
+    if not isinstance(content, str) or len(content) > 100000:
+        raise ValueError('Model output must be bounded text.')
+    text = content.strip()
+    if text.startswith('```json\n') and text.endswith('\n```'):
+        text = text[8:-4].strip()
+    result = Suggestions.model_validate_json(text)
+    if any(item.quote not in message for item in result.proposals):
+        raise ValueError('Suggestion must quote the message.')
+    return result.model_dump_json()
 
 def normalize_content(content, allowed_ids):
     if not isinstance(content,str) or len(content)>100000:

@@ -57,16 +57,17 @@ export function assessmentUpdatePayload(detail,changes={}) {
       risk_items:t.risk_items.map(r=>({...pick(r,risks),measures:r.measures.map(m=>({text:m.text}))}))})),...structuredClone(changes)};
 }
 /** baseUrl is a server root. Temporary team key is not production user authentication. */
-export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=globalThis.fetch}={}) {
+export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeoutMs=45000,fetchImpl=globalThis.fetch}={}) {
   const base=new URL(baseUrl),local=['localhost','127.0.0.1','[::1]'].includes(base.hostname);
   if (!['http:','https:'].includes(base.protocol)||(base.protocol==='http:'&&!local)||base.username||base.password||base.search||base.hash||base.pathname!=='/') throw new TypeError('Use HTTPS root or HTTP loopback; no credentials in URL.');
   integer(timeoutMs,1,300000);
-  if (typeof fetchImpl!=='function'||typeof getProjectKey!=='function') throw new TypeError('fetch and temporary key provider required.');
+  if (sameOriginProxy && base.origin !== globalThis.location?.origin) throw new TypeError('The proxy must be on this origin.');
+  if (typeof fetchImpl!=='function'||(!sameOriginProxy && typeof getProjectKey!=='function')) throw new TypeError('fetch and temporary key provider required.');
   async function request(method,path,{query,body,requestKey,signal,authenticated=true,binary=false}={}) {
     const url=new URL(path,base);
     for (const [k,v] of Object.entries(query??{})) if (v!==null&&v!==undefined) url.searchParams.set(k,String(v));
     const headers={Accept:binary?binary.mimeType:'application/json'};
-    if (authenticated) {
+    if (authenticated && !sameOriginProxy) {
       const token=await getProjectKey();
       if (typeof token!=='string'||token.length<32||! /^[\x21-\x7e]+$/.test(token)) throw new RiskApiError('개발용 접근 키를 확인하세요.',{code:'PROJECT_KEY_REQUIRED'});
       headers['X-Project-Key']=token;
@@ -137,6 +138,7 @@ export function createRiskApi({baseUrl,getProjectKey,timeoutMs=45000,fetchImpl=g
     downloadAssessmentCsv:(i,v,o={})=>request('GET',`${p}/assessments/${id(i)}/export.csv`,{...o,query:{expected_version:integer(v,1,2147483647)},binary:{mimeType:'text/csv',fileName:`risk-assessment-v${v}.csv`}}),
     revision:(i,v,o={})=>request('GET',`${p}/assessments/${id(i)}/revisions/${integer(v,1,Number.MAX_SAFE_INTEGER)}`,o),
     createTbmPreparation:(v,k,o={})=>request('POST',`${p}/tbm/preparations`,{...o,body:object(v),requestKey:key(k)}),
+    suggestTbmFields:(v,o={})=>request('POST',`${p}/tbm/assistant`,{...o,body:object(v)}),
     listTbmPreparations:(q={},o={})=>request('GET',`${p}/tbm/preparations`,{...o,query:{...page(q),offset:integer(q.offset??0,0,100000)}}),
     getTbmPreparation:(i,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}`,o),
     updateTbmPreparation:(i,v,k,o={})=>{object(v);integer(v.expected_version,1,2147483646);return request('PUT',`${p}/tbm/preparations/${id(i)}`,{...o,body:v,requestKey:key(k)});},

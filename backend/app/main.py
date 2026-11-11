@@ -25,6 +25,7 @@ from .candidate_api import install_candidate_routes, CONTRACT_VERSION as CANDIDA
 from .risk_candidate_api import install_risk_candidate_routes, CONTRACT_VERSION as RISK_CANDIDATE_CONTRACT
 from .e5_search import AnalysisE5Search
 from .tbm_api import install_tbm_routes
+from .tbm_assistant import install_assistant
 from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
                             RefinedSearchResponse, clarify, context_record)
@@ -150,6 +151,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
                                     'role_authorization':False,'production_ready':False},
                 'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
+                                   'conversational_input':tbm_enabled and callable(getattr(draft_provider,'json_chat',None)),
                                    'meeting_records':False,'generation':False,'pptx':pptx_enabled,
                                    'education_template':tbm_enabled,'education_edit':tbm_enabled,
                                    'education_mode':'extractive_template','llm_generation':False,
@@ -271,5 +273,6 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     install_public_routes(api, repo)
     app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
         idempotency_dependency=idempotency, pptx_enabled=pptx_enabled)
+    install_assistant(api, draft_provider, drafts.semaphore, enabled=tbm_enabled)
     app.include_router(api)
     return app

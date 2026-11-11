@@ -11,7 +11,7 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from scripts.local_model_protocol import normalize_content
+from scripts.local_model_protocol import generation_context, normalize_content, normalize_suggestions
 
 MODEL_PATH=Path(os.environ['LOCAL_MODEL_PATH']).resolve()
 torch.set_num_threads(8)
@@ -54,11 +54,13 @@ def chat(request:Chat):
         try:
             schema=json.loads(system.split('\nJSON Schema:\n',1)[1])
             context=json.loads(request.messages[1].content)
-            ids=[s['chunk_id'] for s in context['reference_passages']]
-            if not ids:raise ValueError()
+            task, source = generation_context(context)
         except (ValueError,KeyError,TypeError):raise HTTPException(422,'Invalid source context')
         messages=[m.model_dump() for m in request.messages]
-        messages[0]['content']+='\nFor this CPU development server, return compact JSON with at most one candidate. Use only the given citation IDs. Do not emit markdown. If evidence is insufficient, return {"candidates":[]}.'
+        if task == 'draft':
+            messages[0]['content']+='\nFor this CPU development server, return compact JSON with at most one candidate. Use only the given citation IDs. Do not emit markdown. If evidence is insufficient, return {"candidates":[]}.'
+        else:
+            messages[0]['content']+='\nReturn compact JSON with proposals only. Each quote must be copied exactly from the user message.'
         prompt=tokenizer.apply_chat_template(messages,tokenize=False,add_generation_prompt=True)
         inputs=tokenizer(prompt,return_tensors='pt')
         if inputs.input_ids.shape[1]>7000:raise HTTPException(413,'Model context too long')
@@ -69,7 +71,7 @@ def chat(request:Chat):
         content=tokenizer.decode(generated,skip_special_tokens=True)
         stopped=generated[-1].item()==tokenizer.eos_token_id
         if stopped:
-            try:content=normalize_content(content,set(ids))
+            try:content=normalize_content(content, source) if task=='draft' else normalize_suggestions(content, source)
             except ValueError:raise HTTPException(502,'Invalid model JSON or citation; no draft returned')
         return {'model':'qwen-local-dev','choices':[{'finish_reason':'stop' if stopped else 'length',
                   'message':{'role':'assistant','content':content}}],

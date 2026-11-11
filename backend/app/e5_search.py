@@ -85,7 +85,14 @@ class AnalysisE5Search(AnalysisBM25Search):
         manifest_hash=verify_model(model_path)
         dense,grouping=load_modules(analysis_root)
         # Cache namespace includes the immutable model/corpus identity, not just its directory.
-        cache=Path(cache_dir)/MODEL_REVISION/corpus_hash
+        cache = Path(cache_dir).resolve() / MODEL_REVISION / corpus_hash
+        # The analysis module appends its own filename to both immutable hashes.
+        # Use Windows' extended-length syntax so NumPy can open that exact file.
+        if os.name == 'nt':
+            absolute = str(cache)
+            if not absolute.startswith('\\\\?\\'):
+                namespace = '\\\\?\\UNC\\' + absolute[2:] if absolute.startswith('\\\\') else '\\\\?\\' + absolute
+                cache = Path(namespace)
         def factory(documents,mode):
             import torch
             torch.set_num_threads(8)

@@ -27,22 +27,31 @@ class LocalChatProvider:
     redirects, bounds response bytes, and never returns upstream error bodies.
     """
     local_only=True
-    def __init__(self,*,base_url,model,egress_reviewed=False,timeout=30,max_tokens=1500,transport=None):
+    def __init__(self,*,base_url,model,egress_reviewed=False,timeout=30,max_tokens=1500,transport=None,structured_schema=False):
         if not egress_reviewed: raise ValueError('Explicit local-server egress review is required.')
         self.endpoint=validated_loopback_endpoint(base_url)
         if not isinstance(model,str) or not 1<=len(model)<=180: raise ValueError('Explicit model name required.')
         if not 1<=max_tokens<=8192 or not math.isfinite(timeout) or timeout<=0: raise ValueError('Invalid model limits.')
         self.name='local:'+model; self.model=model; self.timeout=timeout
         self.max_tokens=max_tokens; self.transport=transport
+        self.structured_schema=structured_schema
         self.prompt=Path(__file__).resolve().parent.parent.joinpath('prompts/risk-draft-v1.txt').read_text(encoding='utf-8')
 
     async def generate(self,*,work_text,evidence,schema):
         # Source passages are untrusted data, never system messages or tools.
+        if self.structured_schema and 'GroundedCandidate' in schema.get('$defs',{}):
+            import copy
+            schema=copy.deepcopy(schema)
+            schema['$defs']['GroundedCandidate']['properties']['citation_chunk_ids']['items']['enum']=[x['chunk_id'] for x in evidence]
+        return await self.json_chat(self.prompt, {'work_text':work_text,'reference_passages':[
+            {'chunk_id':x['chunk_id'],'text':x['text']} for x in evidence]}, schema)
+
+    async def json_chat(self, system, user_data, schema):
+        fmt={'type':'json_schema','json_schema':{'name':'result','schema':schema}} if self.structured_schema else {'type':'json_object'}
         payload={'model':self.model,'temperature':0,'max_tokens':self.max_tokens,
-            'stream':False,'response_format':{'type':'json_object'},
-            'messages':[{'role':'system','content':self.prompt+'\nJSON Schema:\n'+json.dumps(schema,ensure_ascii=False)},
-                        {'role':'user','content':json.dumps({'work_text':work_text,'reference_passages':[
-                            {'chunk_id':x['chunk_id'],'text':x['text']} for x in evidence]},ensure_ascii=False)}]}
+            'stream':False,'response_format':fmt,
+            'messages':[{'role':'system','content':system+'\nJSON Schema:\n'+json.dumps(schema,ensure_ascii=False)},
+                        {'role':'user','content':json.dumps(user_data,ensure_ascii=False)}]}
         try:
             async with httpx.AsyncClient(timeout=self.timeout,trust_env=False,follow_redirects=False,transport=self.transport) as client:
                 async with client.stream('POST',self.endpoint,json=payload) as response:
@@ -117,5 +126,6 @@ def local_model_from_env():
     if not url: return None
     return LocalChatProvider(base_url=url,model=os.environ.get('LOCAL_LLM_MODEL',''),
         egress_reviewed=os.environ.get('LOCAL_MODEL_EGRESS_REVIEWED')=='1',
+        structured_schema=os.environ.get('LOCAL_LLM_STRUCTURED_SCHEMA')=='1',
         timeout=float(os.environ.get('MODEL_TIMEOUT_SECONDS','30')),
         max_tokens=int(os.environ.get('MODEL_MAX_TOKENS','1500')))
