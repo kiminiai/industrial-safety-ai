@@ -11,6 +11,7 @@
 - [AI 초안 선택·검토·저장 연결](docs/ASSESSMENT_PREVIEW_HANDOFF.txt)
 - [최신 백엔드 v0.8 실행·API·검증 안내](docs/BACKEND_INTEGRATION_V08.txt)
 - [11/11 현장 수정·서버 CSV 출력 연결](docs/FRONTEND_CONNECTION_20261111.txt)
+- [실제 MySQL·로컬 LLM 실행 환경](docs/LOCAL_ENVIRONMENT_20261111.txt)
 
 백엔드 코드만 포함합니다. 원본 XLSX, 검색 JSONL, 실제 DB, 환경 비밀키는 포함하지 않습니다.
 분석 모듈은 별도 체크아웃 또는 팀 병합 후 읽기 전용으로 사용하며, src/ 코드를 변경하지 않습니다.

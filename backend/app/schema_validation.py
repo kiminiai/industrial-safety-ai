@@ -34,6 +34,10 @@ def verify_table_shapes(connection, expected_tables, present, *, allow_partial=F
             got = actual[col.name]
             required_type = str(col.type.compile(dialect=connection.dialect)).upper()
             actual_type = str(got['type'].compile(dialect=connection.dialect)).upper()
+            # MySQL 8.4 reflects the inherited column collation in the type.
+            # Only the required binary collation is equivalent; reject others.
+            if connection.dialect.name == 'mysql' and ' COLLATE ' not in required_type:
+                actual_type = actual_type.removesuffix(' COLLATE UTF8MB4_0900_BIN')
             # MySQL reflection can add display width to integers; it is not storage width.
             import re
             actual_type = re.sub(r'\b(INTEGER|INT)\(\d+\)', 'INTEGER', actual_type)
