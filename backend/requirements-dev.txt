@@ -1,2 +1,5 @@
 -r requirements.txt
 pytest==9.0.2
+
+# Synthetic E5 cache boundary tests; no model download.
+numpy==2.5.4

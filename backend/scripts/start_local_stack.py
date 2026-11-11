@@ -21,13 +21,16 @@ def main():
         (runtime/(name+'.pid')).write_text(str(process.pid));print(name+' started')
     env={**os.environ,'PYTHONUTF8':'1','PYTHONPATH':'','MYSQL_HOST':'127.0.0.1','MYSQL_PORT':'3307',
          'MYSQL_DATABASE':'risk_dev','MYSQL_USER':'risk_backend','MYSQL_PASSWORD':private['mysql_password'],
-         'BACKEND_API_KEY':private['api_key'],'SEARCH_BACKEND':'bm25','BM25_MODE':'B',
+         'BACKEND_API_KEY':private['api_key'],'SEARCH_BACKEND':paths.get('search_backend','bm25'),'BM25_MODE':'B',
          'ANALYSIS_REPO_PATH':paths['analysis_path'],'BM25_DATA_PATH':paths['corpus_path'],
          'BM25_SOURCE_SHA256':paths['source_sha256'],'LOCAL_LLM_BASE_URL':'http://127.0.0.1:8001/v1',
          'LOCAL_LLM_MODEL':'qwen-local-dev','LOCAL_MODEL_EGRESS_REVIEWED':'1',
          'MODEL_TIMEOUT_SECONDS':'180','MODEL_MAX_TOKENS':'600','ASSESSMENT_EXCEL_EXPORT_ENABLED':'1',
          'ASSESSMENT_CSV_EXPORT_ENABLED':'1','TBM_PREPARATION_ENABLED':'1','TBM_PPTX_EXPORT_ENABLED':'1',
          'CORS_ORIGINS':'http://127.0.0.1:5173,http://localhost:5173'}
+    if env['SEARCH_BACKEND']=='e5':
+        env.update(E5_MODEL_PATH=paths['e5_model_path'],E5_CACHE_PATH=paths['e5_cache_path'],
+                   HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1')
     if not listening(3307):
         mysql=runtime/'mysql/mysql-8.4.13-winx64'
         if not (runtime/'mysql-data/mysql').exists():raise RuntimeError('Initialize the private development database first.')

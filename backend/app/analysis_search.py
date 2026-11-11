@@ -143,8 +143,11 @@ class AnalysisBM25Search:
 def search_from_env(repo):
     engine = os.environ.get('SEARCH_BACKEND','disabled')
     if engine == 'disabled': return DisabledSearch()
+    if engine == 'e5':
+        from .e5_search import e5_from_env
+        return e5_from_env(repo)
     if engine != 'bm25':
-        raise DomainError('SEARCH_CONFIG_INVALID','검색 설정은 disabled 또는 bm25입니다.',503)
+        raise DomainError('SEARCH_CONFIG_INVALID','검색 설정은 disabled, bm25 또는 e5입니다.',503)
     required = ['ANALYSIS_REPO_PATH','BM25_DATA_PATH','BM25_SOURCE_SHA256']
     if not all(os.environ.get(k) for k in required):
         raise DomainError('SEARCH_CONFIG_INVALID','분석 코드·자료·원본 해시 설정이 필요합니다.',503)

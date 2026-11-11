@@ -22,6 +22,8 @@ from .assessment_csv import build_assessment_csv, MIME_TYPE as CSV_MIME
 from .repository import Repository
 from .public_corpus import install_public_routes
 from .candidate_api import install_candidate_routes, CONTRACT_VERSION as CANDIDATE_CONTRACT
+from .risk_candidate_api import install_risk_candidate_routes, CONTRACT_VERSION as RISK_CANDIDATE_CONTRACT
+from .e5_search import AnalysisE5Search
 from .tbm_api import install_tbm_routes
 from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
@@ -141,7 +143,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'site_update':{'enabled':True,'conflict_check':'expected_name_and_location'},
                 'assessment_csv':{'enabled':csv_enabled,'formula_escape':True,'role_authorization':False},
                 'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
-                                    'result_stage':'document_retrieval','final_model_selected':False},
+                                    'result_stage':'document_retrieval','final_model_selected':isinstance(search,AnalysisE5Search)},
+                'risk_candidates':{'enabled':isinstance(search,AnalysisE5Search),'contract':RISK_CANDIDATE_CONTRACT,
+                                   'raw_pool_k':20,'candidate_top_k':5,'quality_validated':False},
                 'public_source_catalog':{'enabled':True,'purpose_filter':True,'relevance_search':False},
                 'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
                                     'role_authorization':False,'production_ready':False},
@@ -263,6 +267,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     @api.get('/assessments/{assessment_id}/revisions/{version}')
     def revision(assessment_id:str,version:int): return repo.revision(assessment_id,version)
     install_candidate_routes(api, lambda q, limit: retrieve_results(repo, search, q, limit))
+    install_risk_candidate_routes(api,repo,lambda:search)
     install_public_routes(api, repo)
     app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
         idempotency_dependency=idempotency, pptx_enabled=pptx_enabled)

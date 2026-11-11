@@ -84,6 +84,9 @@ def candidate_window(request: CandidateRequest, retrieve: Callable[[str, int], d
     try:
         search = result['search']
         identity = {key: search[key] for key in SEARCH_IDENTITY_FIELDS}
+        if search.get('engine')=='e5':
+            identity.update({key:search[key] for key in ('model_revision','model_manifest_sha256',
+                'embedding_sha256','postprocessing_blob')})
         if (any(not isinstance(x, str) or not x for x in identity.values())
                 or not SHA256.fullmatch(identity['corpus_sha256'])
                 or not SHA256.fullmatch(identity['source_sha256'])

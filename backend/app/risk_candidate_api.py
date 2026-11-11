@@ -1,0 +1,59 @@
+"""E5 hazard groups with separate representative/supporting provenance."""
+import copy
+from fastapi import Response
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from .candidate_api import digest
+from .e5_search import AnalysisE5Search
+from .errors import DomainError
+from .search_service import retrieve
+
+CONTRACT_VERSION='risk-candidates-v1'
+class RiskCandidateRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',allow_inf_nan=False)
+    query:str=Field(min_length=1,max_length=10000)
+    expected_search_fingerprint:str|None=Field(default=None,pattern=r'^[0-9a-f]{64}$')
+    @field_validator('query')
+    @classmethod
+    def query_text(cls,value):
+        if not value.strip() or '\x00' in value:raise ValueError('Nonblank work query required')
+        value.encode('utf-8');return value
+
+def risk_candidates(repo,search,request):
+    if not isinstance(search,AnalysisE5Search):
+        raise DomainError('E5_SEARCH_NOT_CONFIGURED','분석팀 E5 위험요인 후보 검색이 연결되지 않았습니다.',503)
+    identity=search.status();fingerprint=digest(identity)
+    if request.expected_search_fingerprint and request.expected_search_fingerprint!=fingerprint:
+        raise DomainError('SEARCH_VERSION_CONFLICT','검색 모델·자료 버전이 바뀌었습니다. 다시 검색하세요.',409)
+    raw=retrieve(repo,search,request.query,20)
+    # The approved analyst function controls whitespace-only grouping and order.
+    groups=search.aggregate(raw['items'],top_k=20)
+    by_id={d['document_id']:d for d in raw['items']}
+    items=[]
+    for group in groups[:5]:
+        representative=by_id[group['representative_document_id']]
+        docs=[copy.deepcopy(by_id[s['document_id']]) for s in group['supporting_documents']]
+        records={r['record_id']:r for doc in docs for r in doc['source_records']}
+        item=copy.deepcopy(representative)
+        item.update(rank=len(items)+1,first_rank=group['first_rank'],risk_factor=group['risk_factor'],
+            representative_document_id=representative['document_id'],
+            candidate_id=digest([fingerprint,group['representative_document_id'],group['risk_factor']]),
+            # Analyst supporting_documents includes the representative itself.
+            supporting_documents=docs,group_source_ids=copy.deepcopy(group['source_ids']),
+            group_source_records=list(records.values()),group_source_count=len(records),
+            current_measures_verified=False,relevance=None,condition_alignment='unreviewed')
+        items.append(item)
+    body={'contract_version':CONTRACT_VERSION,'result_stage':'risk_candidate_recommendation',
+          'query':request.query,'search_identity':identity,'search_fingerprint':fingerprint,
+          'items':items,'state':'results' if items else 'no_results',
+          'counts':{'raw_retrieved_documents':len(raw['items']),'unique_risks_in_pool':len(groups),
+                    'returned_candidates':len(items),'raw_pool_k':20,'candidate_top_k':5},
+          'quality_validated':False,'semantic_dedup_applied':False,'whitespace_dedup_applied':True,
+          'notice':'E5 검색 상위 20개 문서에서 공백 차이만 통합한 위험요인 후보 최대 5개입니다. 대표·보조 문서의 조치는 별도이며 검색 점수는 위험등급이나 안전성 판정이 아닙니다.'}
+    body['snapshot_id']=digest(body)
+    return body
+
+def install_risk_candidate_routes(api,repo,get_search):
+    @api.post('/search/risk-candidates')
+    def grouped_candidates(data:RiskCandidateRequest,response:Response):
+        response.headers['Cache-Control']='no-store'
+        return risk_candidates(repo,get_search(),data)
