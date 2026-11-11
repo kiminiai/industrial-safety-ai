@@ -1,0 +1,13 @@
+{
+  "data_mode": "synthetic",
+  "frontend_path": "../frontend",
+  "analysis_path": "../analysis",
+  "e5_model_path": "../models/e5",
+  "mysql_database": "safemate_demo",
+  "mysql_user": "risk_backend",
+  "mysql_port": 3306,
+  "ollama_model": "local-qwen2.5-1.5b",
+  "ollama_port": 11434,
+  "api_port": 8020,
+  "ui_port": 5196
+}

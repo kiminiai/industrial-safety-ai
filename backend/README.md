@@ -3,6 +3,7 @@
 위험성평가 작성 지원 백엔드. MySQL 전환은 사용자 승인에 따른 변경입니다.
 
 - [Issue #3 최신 E5 연결·검증·실행 병목](docs/ISSUE3_E5_HANDOFF.md)
+- [매장 PC 첫 실행·다른 PC 인수·팀 서버 제안](docs/STORE_QUICKSTART.md)
 - [실행·이관 안내](README.txt)
 - [분석 이슈 #3 연동 안내](docs/ANALYSIS_HANDOFF.txt)
 - [API 계약](docs/API_CONTRACT.txt)

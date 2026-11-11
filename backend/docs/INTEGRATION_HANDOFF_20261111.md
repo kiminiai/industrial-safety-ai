@@ -2,12 +2,14 @@
 
 위험성평가와 TBM 준비 화면은 로그인 없이 열립니다. E5가 작업조건에 맞는 참고자료를 찾고, 작성자가 선택한 근거를 로컬 Qwen으로 전달합니다. 작성자가 현재 조치와 위험성 수준을 검토하고 저장하면 같은 저장 버전에서 평가표와 TBM 자료를 출력할 수 있습니다.
 
+**매장에서 이어받기.** 11월 12일 사용자 확인 기준 팀 공용 서버는 아직 배정되지 않았습니다. 매장 PC 한 대에서 실행하는 방법, 새 PC의 Git·DB·모델 준비, 향후 엘리스 서버 제안을 [매장 실행 안내](STORE_QUICKSTART.md)에 정리했습니다. 설치 전에는 [합성 시연 자료](safemate-store-demo.zip)를 내려받아 화면과 출력물을 볼 수 있습니다.
+
 ## 인수할 코드
 
 | 역할 | 인수 기준 |
 |---|---|
 | 백엔드 | 이 문서를 포함한 `integration/safemate-handoff-1111` · 출발 커밋 `30033ca` |
-| 프론트엔드 | [integration/safemate-ui-1111 · b1327f3](https://github.com/kiminiai/industrail-safety-ai/commit/b1327f32006a8bd9b01a7a31030d04deb473ab5a) · 출발 커밋 `503ee82` |
+| 프론트엔드 | [integration/safemate-ui-1111 · 55c37f5](https://github.com/kiminiai/industrail-safety-ai/commit/55c37f519f9c7d0d02eeaa229485182641cf2230) · 출발 커밋 `503ee82` |
 | 분석 | [E5 Dense-B 인계 명세 · ce3a14b](https://github.com/kiminiai/industrail-safety-ai/blob/ce3a14b99a5c6aa85190bb3fb8f16226e20ed4e2/reports/experiments/E5_BACKEND_HANDOFF.md) |
 
 기존 작업 폴더의 백엔드 기준은 `4e0b693`, 프론트 기준은 `bba7e72`였습니다. 원격의 후속 커밋에 E5 후보 API, 출처 분리, 저장본 XLSX·CSV 출력과 실제 통합 검증이 이미 반영되어 있었습니다. 이번 두 브랜치는 해당 후속 커밋 위에 작업했습니다. 검색 모델 선정은 [이슈 #6](https://github.com/kiminiai/industrail-safety-ai/issues/6), 연동 결과는 [이슈 #3](https://github.com/kiminiai/industrail-safety-ai/issues/3)에 기록돼 있습니다.
@@ -111,6 +113,8 @@ python -m scripts.check_integration --base-url "<API 주소>" --team-ui "<프론
 | 모바일 크기의 Chrome | 평가표를 선택하기 전에 측정을 시작하고 이후 저장 버전을 연결해도 측정값이 유지됨. 중단된 작성은 비교값이 미집계로 남음 |
 | 연결 점검과 복원 | 실행 중인 로컬 서버에서 읽기 점검 14개 통과. 기존 시험용 MySQL DB의 트랜잭션에 복원한 뒤 모든 테이블의 해시 일치·재복원 시 동일 판정·0과 빈값 보존을 확인하고 시험 행을 롤백함 |
 
+매장 실행기를 추가한 뒤 전용 MySQL 시험 환경에서 백엔드 전체 **762개 통과, 2개 생략**을 확인했습니다. 생략 사유는 Windows 심볼릭 링크 권한이며 시험 라이브러리의 사용 중단 예정 경고가 1개 있었습니다. 매장 프로필로 새로 띄운 API·화면의 Chrome 시험과 시연 ZIP의 오프라인 열람도 별도로 확인했습니다.
+
 ### 합성 사례 시연 자료 재생성
 
 위 두 브랜치와 관찰 기능을 켠 **합성 시험 전용** 환경에서 실행합니다. 브라우저 시험은 새 현장·평가표·관찰·교육자료를 저장합니다. 프론트 저장소에서 아래 명령을 실행하면 프론트 폴더의 상위 경로에 있는 `output/field-e5-browser/`에 저장됩니다. Chrome과 프로젝트의 Node 의존성이 필요합니다.
@@ -132,5 +136,5 @@ python -m scripts.package_demo --run-dir "<브라우저 시험 결과 폴더>" -
 
 ## 다음 담당자 작업
 
-1. 팀 서버의 API·프론트 주소와 팀이 사용하는 데이터 버전을 확인하고 두 인수 브랜치를 함께 배치합니다. 해당 환경에서 연결 점검을 한 뒤 합성 시험 공간에서 실제 검색·생성·저장·출력을 재현합니다. 이번 검증은 로컬에서 진행했습니다.
+1. 매장에서는 `scripts.store` 실행기를 사용합니다. 합성 DB를 반복 준비하고 새 API·프론트를 시작해 E5 검색, Qwen 초안, 저장, 다운로드, 모바일 크기의 관찰 화면과 실행기 종료를 확인했습니다. 팀 서버가 배정되면 같은 검증을 그 서버에서 재현합니다.
 2. 현장 참여자와 안전 담당자가 검증 계획을 합의하고 위 절차로 기존 방식과 SafeMate를 비교합니다. 시간 단축, 위험 누락, 대책 적합성은 실측과 검토가 끝난 후 보고합니다.

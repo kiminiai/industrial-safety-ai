@@ -12,6 +12,7 @@ __pycache__/
 # 환경 변수 및 비밀정보
 .env
 .env.*
+private-config.json
 
 # 운영체제
 .DS_Store
