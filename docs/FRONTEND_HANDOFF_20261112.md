@@ -1,5 +1,11 @@
 # 프론트 작업 브랜치와 검색 진행 수정 — 2026-11-12
 
+## TBM 교육자료 변경과 브라우저 시험
+
+TBM 초안을 저장하고 교육자료를 구성하면 **교육자료 변경 요청**에서 원하는 구성을 입력할 수 있다. 서버가 지원하는 세 가지 형식은 위험요인·현재 조치 묶음, 작업 전 체크리스트, 작업자 확인 질문이다. 선택한 변경안의 순서와 내용을 미리 보고 저장하면 해당 버전을 PPTX로 내려받는다. 이 기능에는 같은 시점의 백엔드와 로컬 모델이 필요하다.
+
+Git에 포함된 `tests/live-integration.cjs`는 최신 제목 **위험요인 검색 결과**를 확인한다. 합성 시험 환경에서 `SAFEMATE_UI_URL`, `SAFEMATE_TEST_DATA_KIND=synthetic`, `SAFEMATE_EXPECT_SEARCH=e5`, `SAFEMATE_EXPECT_TBM_ADAPT=1`을 설정하고 `node tests/live-integration.cjs`를 실행한다. PPTX 본문 검사는 Python 3 표준 라이브러리를 사용한다. Python 실행 경로는 `SAFEMATE_TEST_PYTHON`으로 지정할 수 있다. 이전 템플릿·변경본의 파일, 장표 수, 판정 결과는 시험 출력 폴더의 `report.json`에 남는다.
+
 ## 다경님이 받을 브랜치
 
 현재 팀 테스트 화면의 기준은 integration/safemate-ui-1111이다.

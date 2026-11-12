@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {getApi, capabilities, errorMessage, downloadFile} from '../api/connection';
 import {newRequestKey} from '../api/risk-api.mjs';
 import TbmMessageInput from '../components/TbmMessageInput';
+import TbmFormatRequest from '../components/TbmFormatRequest';
 import '../styles/TBMPage.css';
 
 const fieldLabels = {
@@ -76,6 +77,10 @@ export default function TBMPage() {
     if ((formDirty || edits || (!doc && (form.title || form.work_text))) && !window.confirm('저장하지 않은 입력을 닫고 기존 자료를 열까요?')) return;
     show(await getApi().getTbmPreparation(id));
   });
+  const saveSections = (version, context, items) => operation(async () => {
+    const data = {expected_version:version, context_sha256:context, sections:items};
+    show(await getApi().editTbmEducation(doc.tbm_id, data, keyFor([doc.tbm_id,data])));
+  });
   if (!features?.enabled) return <p className="api-notice">TBM 자료 준비 기능이 비활성화되어 있습니다.</p>;
   return <div className="tbm-page"><h2>TBM 교육자료 준비</h2>
     {features.conversational_input && <TbmMessageInput key={doc?.tbm_id || 'new'} disabled={busy} values={Object.fromEntries(Object.keys(fieldLabels).map(k => [k,form[k]]))} onApply={field}/>}
@@ -99,9 +104,12 @@ export default function TBMPage() {
     <details><summary>기존 TBM 자료 열기</summary>{saved.map(d=><button key={d.tbm_id} disabled={busy} onClick={()=>open(d.tbm_id)}>{d.title} · {d.work_date}</button>)}</details>
     {doc && <section><h3>{doc.input.title} · 버전 {doc.version}</h3><p>{doc.notice}</p>{doc.warnings.map((w,i)=><p key={i}>{w}</p>)}
       <button disabled={busy || formDirty || !!doc.education} onClick={()=>operation(async()=>show(await getApi().generateTbmEducation(doc.tbm_id,doc.version,keyFor(['education',doc.tbm_id,doc.version]))))}>교육자료 템플릿 구성</button>
+      {features.request_adaptation && doc.education && !formDirty && !edits &&
+        <TbmFormatRequest key={doc.tbm_id+':'+doc.version} doc={doc} busy={busy} operation={operation}
+          onSave={p=>saveSections(p.expected_version,p.context_sha256,p.sections)}/>}
       {sections.map((s,i)=><label className="api-fields" key={i}>{s.title}<textarea aria-label={s.title} value={s.text} disabled={busy || formDirty} onChange={e=>setSections(prev=>prev.map((x,j)=>j===i?{...x,text:e.target.value}:x))}/></label>)}
       {doc.education && <div className="api-actions">
-        <button disabled={busy || formDirty || !edits} onClick={()=>operation(async()=>{const data={expected_version:doc.version,context_sha256:doc.education.context_sha256,sections};show(await getApi().editTbmEducation(doc.tbm_id,data,keyFor([doc.tbm_id,data])));})}>검토한 교육자료 저장</button>
+        <button disabled={busy || formDirty || !edits} onClick={()=>saveSections(doc.version,doc.education.context_sha256,sections)}>검토한 교육자료 저장</button>
         <button disabled={busy || formDirty || edits || !features.pptx} onClick={()=>operation(async()=>downloadFile(await getApi().downloadTbmEducation(doc.tbm_id,doc.version)))}>PPTX 다운로드</button>
       </div>}
       <button disabled={busy} onClick={()=>{if ((formDirty || edits) && !window.confirm('저장하지 않은 입력을 닫을까요?'))return; setDoc(null);setSections([]);setForm(emptyForm(form.site_id));setError('');pending.current=null;}}>새 자료 작성</button>

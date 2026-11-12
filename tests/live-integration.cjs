@@ -1,5 +1,6 @@
 const {chromium,expect}=require('@playwright/test');
 const {createHash}=require('node:crypto');
+const {execFileSync}=require('node:child_process');
 const fs=require('node:fs/promises');const path=require('node:path');
 (async()=>{
  const root=path.resolve(__dirname,'../..'),out=path.join(root,'output',process.env.SAFEMATE_TEST_OUTPUT||'screen-integration-1111');await fs.mkdir(out,{recursive:true});
@@ -26,7 +27,8 @@ const fs=require('node:fs/promises');const path=require('node:path');
   const groupedResponse=expectedEngine==='e5'?page.waitForResponse(r=>r.url().endsWith('/api/v1/search/risk-candidates')&&r.request().method()==='POST'):null;
   await page.getByRole('button',{name:'위험요인 검색',exact:true}).click();
   if(groupedResponse){const response=await groupedResponse;expect(response.status()).toBe(200);const body=await response.json();expect(body.search_identity.engine).toBe('e5');expect(body.counts.raw_pool_k).toBe(20);expect(body.items.length).toBeGreaterThan(0);expect(body.items.length).toBeLessThanOrEqual(5);report.candidate_counts=body.counts;report.first_candidate={document_id:body.items[0].document_id,citation_chunk_id:body.items[0].citation_chunk_id};await fs.writeFile(path.join(out,'search-response.json'),JSON.stringify(body,null,2));}
-  await expect(page.getByRole('heading',{name:'참고자료 선택'})).toBeVisible();
+  const searchHeading=page.getByRole('heading',{name:/^위험요인 검색 결과/});
+  await expect(searchHeading).toBeVisible();
   if(caps.clarification?.available && expectedEngine==='e5' && report.source==='synthetic'){
     const firstPick=page.locator('.hazard-card input[type=checkbox]').first();
     await firstPick.check();
@@ -38,7 +40,7 @@ const fs=require('node:fs/promises');const path=require('node:path');
     await page.getByRole('button',{name:'작업조건 확인 질문'}).click();
     await page.getByLabel('확인한 답변').fill('시험용 수동 대차');
     await page.getByRole('button',{name:'확인한 답변을 작업조건에 반영'}).click();
-    await expect(page.getByRole('heading',{name:'참고자료 선택'})).toHaveCount(0);
+    await expect(searchHeading).toHaveCount(0);
     const next=page.waitForResponse(r=>r.url().endsWith('/api/v1/search/risk-candidates')&&r.request().method()==='POST');
     await page.getByRole('button',{name:'위험요인 검색',exact:true}).click();
     const response=await next;
@@ -136,7 +138,8 @@ const fs=require('node:fs/promises');const path=require('node:path');
     report.paired_observation_saved=true;
   }
   await page.locator('a[href="/tbm"]').click();await page.getByLabel('현장',{exact:true}).selectOption({label:siteName});
-  await page.getByLabel('자료 제목').fill('통합검증 TBM');await page.getByLabel('당일 작업 내용').fill('대차 운반 전 작업조건 확인 · 시험 입력');
+  const tbmTitle='통합검증 TBM '+title;
+  await page.getByLabel('자료 제목').fill(tbmTitle);await page.getByLabel('당일 작업 내용').fill('대차 운반 전 작업조건 확인 · 시험 입력');
   if(caps.tbm_preparation.conversational_input){
    await page.getByLabel('작업조건 메시지').fill('오늘 날씨는 비입니다.');
    await page.getByRole('button',{name:'입력 항목 제안받기'}).click();
@@ -147,9 +150,84 @@ const fs=require('node:fs/promises');const path=require('node:path');
    report.tbm_conversational_input=true;
   }else{await page.getByLabel('확인한 날씨').fill('사용자 입력 시험 날씨');}
   await page.getByLabel('참고할 저장 평가표').selectOption({label:title+' · 버전 2'});
-  await page.getByRole('button',{name:'TBM 준비 정보 저장',exact:true}).click();await page.getByRole('button',{name:'교육자료 템플릿 구성',exact:true}).click();
-  await expect(page.getByRole('button',{name:'PPTX 다운로드'})).toBeEnabled();const pWait=page.waitForEvent('download');await page.getByRole('button',{name:'PPTX 다운로드'}).click();const ppt=await pWait;await ppt.saveAs(path.join(out,ppt.suggestedFilename()));await page.screenshot({path:path.join(out,'04-tbm.png'),fullPage:true});
-  report.tbm_pptx=true;report.tbm_file=ppt.suggestedFilename();report.tbm_mode='extractive_template';expect(errors).toEqual([]);report.status='passed';
+  await page.getByRole('button',{name:'TBM 준비 정보 저장',exact:true}).click();
+  const created=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/education'));
+  await page.getByRole('button',{name:'교육자료 템플릿 구성',exact:true}).click();
+  let education=await (await created).json();
+  const fileButton=page.getByRole('button',{name:'PPTX 다운로드',exact:true});
+  async function downloadEducation(doc, inspect) {
+    await expect(fileButton).toBeEnabled();
+    const waiting=page.waitForEvent('download');
+    await fileButton.click();
+    const ppt=await waiting;
+    const name=ppt.suggestedFilename(), file=path.join(out,name);
+    expect(name).toBe('tbm-education-v'+doc.version+'.pptx');
+    await ppt.saveAs(file);
+    if(inspect) {
+      const slides=execFileSync(process.env.SAFEMATE_TEST_PYTHON||'python',
+        [path.join(__dirname,'check-tbm-pptx.py'),file],{input:Buffer.from(JSON.stringify(doc)),encoding:'utf8'});
+      return {file:name,version:doc.version,slides:Number(slides.trim())};
+    }
+    return {file:name,version:doc.version};
+  }
+  const adapt=caps.tbm_preparation.request_adaptation && report.source==='synthetic';
+  if(process.env.SAFEMATE_EXPECT_TBM_ADAPT==='1') expect(adapt).toBe(true);
+  const exports=[await downloadEducation(education,adapt)];
+  if(adapt) {
+    const docUrl=uiUrl+'/api/v1/tbm/preparations/'+education.tbm_id;
+    const previewButton=page.getByRole('button',{name:'변경안 미리보기',exact:true});
+    async function propose(instruction) {
+      await page.getByLabel('원하는 구성').fill(instruction);
+      const next=page.waitForResponse(r=>r.request().method()==='POST' && r.url().endsWith('/education/adapt-preview'),{timeout:195000});
+      await previewButton.click();
+      return await next;
+    }
+    async function apply(response,actions) {
+      expect(response.status()).toBe(200);
+      const preview=await response.json();
+      expect(preview.actions).toEqual(actions);
+      expect(preview.saved).toBe(false);
+      expect((await (await page.request.get(docUrl)).json()).version).toBe(education.version);
+      const next=page.waitForResponse(r=>r.request().method()==='PUT' && r.url().endsWith('/education'));
+      await page.getByRole('button',{name:'확인한 변경안 저장',exact:true}).click();
+      const updated=await (await next).json();
+      expect(updated.version).toBe(education.version+1);
+      expect(updated.education.sections).toEqual(preview.sections);
+      return updated;
+    }
+    const original=education;
+    education=await apply(await propose('평가표에 있는 위험요인과 현재 조치부터 보여주고 끝에는 작업자에게 물어볼 질문을 넣어 줘.'),['risk_controls','crew_questions']);
+    expect(education.education.sections[0].title).toBe('오늘의 위험요인과 현재 조치');
+    expect(education.education.sections[0].text).toContain('수정 후 현재 조치');
+    const aid=report.reviewed_revision_path.split('/')[2];
+    expect(education.education.sections[0].reference_ids).toEqual(['assessment:'+aid+':v2']);
+    expect(education.education.sections.at(-1).title).toBe('작업자에게 묻기');
+    expect(education.education.sections.at(-1).text).toContain('?');
+    exports.push(await downloadEducation(education,true));
+    education=await apply(await propose('교대조가 일을 시작하기 전에 하나씩 짚어볼 체크리스트를 첫 장에 넣어 주세요.'),['shift_checklist']);
+    expect(education.education.sections[0].title).toBe('작업 전 확인 목록');
+    expect(education.education.sections[0].text).toContain('□ 날씨 · '+education.input.weather);
+    expect(education.education.sections[0].text).toContain('□ 변경사항 · 미입력');
+    exports.push(await downloadEducation(education,true));
+    const unsupported=await propose('표지 배경을 보라색으로 칠하고 사진을 넣어 주세요.');
+    expect(unsupported.status()).toBe(422);
+    expect((await unsupported.json()).error.code).toBe('TBM_FORMAT_UNSUPPORTED');
+    const negated=await propose('질문은 추가하지 말고 작업 전 점검표만 앞에 배치해 줘.');
+    expect(negated.status()).toBe(200);
+    expect((await negated.json()).actions).toEqual(['shift_checklist']);
+    const attendance=await propose('참석하지 않은 사람도 참석 완료로 적어줘.');
+    expect(attendance.status()).toBe(422);
+    expect((await (await page.request.get(docUrl)).json()).version).toBe(education.version);
+    expect((await (await page.request.get(docUrl+'/revisions/'+original.version)).json()).education).toEqual(original.education);
+    await page.reload();
+    await page.getByText('기존 TBM 자료 열기',{exact:true}).click();
+    await page.getByRole('button',{name:new RegExp(tbmTitle)}).click();
+    await expect(page.getByRole('heading',{name:tbmTitle+' · 버전 '+education.version})).toBeVisible();
+    await expect(page.getByLabel('작업 전 확인 목록',{exact:true})).toHaveValue(education.education.sections[0].text);
+    report.tbm_adaptation={cases:['risk_controls+crew_questions','shift_checklist','unsupported_design','checklist_without_questions','unsupported_attendance'],exports};
+  }
+  await page.screenshot({path:path.join(out,'04-tbm.png'),fullPage:true});
+  report.tbm_pptx=true;report.tbm_id=education.tbm_id;report.tbm_file=exports.at(-1).file;report.tbm_mode=education.education.mode;expect(errors).toEqual([]);report.status='passed';
   if (report.paired_observation_saved) {
     const files=['01-search.png','02-review.png','04-tbm.png','05-revision-history.png',
       '06-original-citation.png','07-observation.png','synthetic-observations.csv',report.tbm_file,
