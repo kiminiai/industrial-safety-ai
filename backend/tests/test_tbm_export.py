@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.main import create_app
 from app.tbm_export import build_tbm_pptx, wrapped_lines
 from app.errors import DomainError
+from scripts.check_tbm_download import checked_pages
 from test_tbm_preparations import env, post, KEY
 from test_tbm_education import generate
 
@@ -47,6 +48,27 @@ def test_long_input_paginated_without_loss(env):
 def test_invalid_xml_rejected(text):
     with pytest.raises(DomainError) as exc: wrapped_lines(text)
     assert exc.value.code=='PPTX_TEXT_INVALID'
+
+
+def test_verify_download_checks_continuation_text_and_each_pages_revision(env, tmp_path):
+    doc = saved(env)
+    doc['education']['sections'][0]['text'] = ('시험 입력 줄\n' * 32).rstrip()
+    file = tmp_path / 'review.pptx'
+    file.write_bytes(build_tbm_pptx(doc))
+    assert checked_pages(file, doc) > len(doc['education']['sections'])
+    deck = Presentation(file)
+    second = deck.slides[1]
+    body = second.shapes[2].text
+    second.shapes[2].text = '다른 시험 문구'
+    deck.save(file)
+    with pytest.raises(ValueError, match='Visible text'):
+        checked_pages(file, doc)
+    second.shapes[2].text = body
+    notes = second.notes_slide.notes_text_frame
+    notes.text = notes.text.replace('문서: ', '이전 문서: ')
+    deck.save(file)
+    with pytest.raises(ValueError, match='revision or references'):
+        checked_pages(file, doc)
 
 def test_missing_education_and_page_limit(env):
     d=saved(env)

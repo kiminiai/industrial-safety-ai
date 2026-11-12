@@ -94,12 +94,18 @@ $runtimeDir = '<서버 PC의 기존 비공개 runtime 폴더>'
 
 실행기는 이 PC의 실제 Tailscale 이름과 기존 443 전달 대상, 브랜치·작업 폴더 상태, 각 수신 프로세스와 기존 실행기의 PID를 확인한다. 프론트는 지정 브랜치만 fast-forward하고 임시 위치에서 먼저 빌드한다. 기존 게이트웨이·API·Python 모델 수신 프로세스를 식별한 뒤 재시작하며 MySQL, 계정 허용 목록과 Tailscale 설정은 유지한다. PID가 누락되거나 다르면 해당 프로세스의 소유권을 서버에서 확인하고 기존 실행 방식으로 정상 종료한 뒤 다시 실행한다.
 
-배포 후 백엔드는 시작 시 확인한 Git 커밋을 팀 계정용 capabilities 응답에 제공한다. 동작 중인 프로세스는 후속 Git pull만으로 새 커밋을 보고하지 않는다. 검사기는 깨끗한 프론트 체크아웃으로 별도 빌드한 HTML·JS·CSS·기타 정적 파일을 HTTPS에서 받은 실제 바이트와 대조한다. 이어서 Chrome에서 새 시험 현장·평가표를 만들고 위험·현재 조치를 저장한 후 그 버전을 TBM에 연결한다. 변경 전과 변경 후 PPTX를 각각 내려받아 모든 장의 제목·본문·인용과 발표자 노트를 저장 버전과 비교한다. 시험은 생성한 자료만 수정하며 각 실행의 결과를 `deploy-verifications` 안의 별도 폴더에 기록한다.
+배포 후 검사기는 실행 중인 API 커밋과 승인된 백엔드 커밋을 대조하고, HTTPS로 받은 프론트 파일을 별도 빌드와 비교한다. Chrome에서는 다음 순서로 새 시험 기록을 만든다.
+
+1. 대차 운반 작업을 검색해 E5 대표 근거 한 건을 고르고, 로컬 Qwen으로 초안을 만든다. 고른 근거의 인용 ID가 초안과 검토 화면 응답에 그대로 있는지 대조한다.
+2. 작성자가 직접 현재 조치를 입력해 평가표를 저장한다. 저장한 버전을 다시 읽어 위험 문구와 초안 실행 ID를 대조하고 저장된 초안의 인용을 확인한다.
+3. 그 버전을 TBM에 연결하고 기본 PPTX를 내려받는다. 위험·현재 조치를 앞으로, 작업자 질문을 끝으로 보내는 요청을 미리 본 뒤 저장한다. 원본 버전이 보존됐는지 확인하고 변경본도 내려받는다.
+4. PPTX의 항목 순서, 표시 본문, 각 장의 발표자 노트에 있는 버전과 인용 ID를 저장본과 대조한다. 긴 항목은 이어지는 장의 본문까지 합쳐 확인한다. 실행 결과와 두 파일은 비공개 `deploy-verifications` 아래에 둔다.
 
 이미 배포했을 때 다른 팀원 PC에서 별도로 검사하려면 백엔드 `backend/`에서 다음을 실행한다. `$frontendDir`는 원격 프론트 브랜치를 받은 소스 폴더, `$teamUrl`은 Discord로 공유한 사설 HTTPS 루트다. Python 3, Node.js, Chrome 및 프론트의 `npm ci` 의존성을 사용한다. API 키는 입력하지 않는다.
 
 ```powershell
 python -m scripts.check_team_release --url $teamUrl --frontend $frontendDir
+$env:SAFEMATE_TEST_PYTHON = (Get-Command python).Source  # 백엔드 의존성이 설치된 환경
 node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ```
 

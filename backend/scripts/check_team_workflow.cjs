@@ -16,12 +16,14 @@ async function main() {
   const front = path.resolve(frontendDir);
   const {chromium, expect} = createRequire(path.join(front,'package.json'))('@playwright/test');
   const id = randomUUID().slice(0,12);
-  const title = '배포시험 '+id;
+  const title = '배포시험 대차 운반 '+id;
   const report = {scope: team ? 'team_https' : 'local_rehearsal', test_title:title, completed:false};
   await fs.mkdir(outputDir,{recursive:true});
   const output = await fs.mkdtemp(path.join(path.resolve(outputDir),'verification-'));
-  const browser = await chromium.launch({channel:'chrome',headless:true});
+  let browser;
   try {
+    report.stage='browser_start';
+    browser = await chromium.launch({channel:'chrome',headless:true});
     const page = await browser.newPage({acceptDownloads:true});
     page.setDefaultTimeout(20000);
     const get = async route => {
@@ -49,7 +51,8 @@ async function main() {
       const saved = path.join(output,name);
       await file.saveAs(saved);
       const count = execFileSync(process.env.SAFEMATE_TEST_PYTHON || 'python',
-        [path.join(front,'tests/check-tbm-pptx.py'),saved],{input:Buffer.from(JSON.stringify(doc)),encoding:'utf8'});
+        ['-m','scripts.check_tbm_download',saved],{cwd:path.resolve(__dirname,'..'),
+          input:Buffer.from(JSON.stringify(doc)),encoding:'utf8'});
       return {version:doc.version, slides:Number(count.trim()), file:name,
               sha256:createHash('sha256').update(await fs.readFile(saved)).digest('hex')};
     }
@@ -70,10 +73,27 @@ async function main() {
     const site = await submit('현장 등록','POST','/api/v1/sites',201);
     await expect(label('현장')).toHaveValue(site.site_id);
     await label('작업명').fill(title);
-    await label('작업 내용').fill('서버 배포 검증용 대차 운반 사례');
-    await button('위험요인 직접 작성').click();
-    await label('위험요인').fill('배포시험용 대차 충돌');
+    await label('작업 내용').fill('물류 창고에서 수동 운반 대차로 물품을 운반합니다. 작업자 충돌과 물품 낙하를 확인하는 시험입니다.');
+    report.stage='search';
+    const results = await submit('위험요인 검색','POST','/api/v1/search/risk-candidates',200);
+    expect(results.search_identity.engine).toBe('e5');
+    await expect(page.getByRole('heading',{name:/^위험요인 검색 결과/})).toBeVisible();
+    const source = results.items[0];
+    expect(source?.citation_chunk_id).toEqual(expect.any(String));
+    expect(source.citation_chunk_id).toBeTruthy();
+    expect(source.evidence.chunk_id).toBe(source.citation_chunk_id);
+    await label('후보 1 대표 근거 선택').check();
+    report.stage='draft';
+    const draft = await submit('선택한 근거로 AI 초안 생성','POST','/api/v1/drafts',200);
+    const candidate = draft.data.candidates[0];
+    expect(candidate?.citation_chunk_ids).toEqual([source.citation_chunk_id]);
+    const draftSection = page.getByRole('heading',{name:'초안에서 사용할 위험요인 선택'}).locator('..');
+    await draftSection.getByRole('checkbox').first().check();
+    const review = await submit('선택한 초안 검토·작성','POST','/api/v1/drafts/'+draft.run_id+'/assessment-preview',200);
+    expect(review.review.items[0].citation_chunk_ids).toEqual([source.citation_chunk_id]);
+    await expect(label('현재 안전보건조치')).toHaveValue('');
     await label('현재 안전보건조치').fill('시험 입력 · 통행로 구분');
+    report.stage='save_assessment';
     await button('최종 검토').click();
     await label('저장 상태').selectOption('saved');
     await button('입력 누락 확인').click();
@@ -83,7 +103,16 @@ async function main() {
     report.assessment_id=assessment.assessment_id;
     const stored = await get('/api/v1/assessments/'+assessment.assessment_id+'/revisions/'+assessment.version);
     expect(stored.document_state).toBe('saved');
-    expect(stored.tasks[0].risk_items[0].current_measures).toBe('시험 입력 · 통행로 구분');
+    const risk = stored.tasks[0].risk_items[0];
+    expect(risk.current_measures).toBe('시험 입력 · 통행로 구분');
+    expect(risk.hazard).toBe(candidate.hazard);
+    expect(risk.origin_run_id).toBe(draft.run_id);
+    const savedDraft = await get('/api/v1/drafts/'+risk.origin_run_id);
+    expect(savedDraft.status).toBe('succeeded');
+    expect(savedDraft.evidence.map(e=>e.chunk_id)).toEqual([source.citation_chunk_id]);
+    report.search_engine='e5';
+    report.saved_draft_id=draft.run_id;
+    report.selected_citation_verified=true;
     report.stage='tbm';
     await page.goto(url.origin+'/tbm');
     await label('현장').selectOption(site.site_id);
@@ -103,6 +132,7 @@ async function main() {
     const changed = await submit('확인한 변경안 저장','PUT',route+'/education',200);
     expect(changed.version).toBe(initial.version+1);
     expect(changed.education.sections).toEqual(preview.sections);
+    expect(changed.education.sections[0].text).toContain(risk.hazard);
     expect(changed.education.sections[0].text).toContain('시험 입력 · 통행로 구분');
     expect(changed.education.sections[0].reference_ids).toEqual(['assessment:'+assessment.assessment_id+':v'+assessment.version]);
     expect(changed.education.sections.at(-1).title).toBe('작업자에게 묻기');
@@ -112,9 +142,9 @@ async function main() {
     report.stage='complete';
     report.completed=true;
   } finally {
-    await browser.close();
     await fs.writeFile(path.join(output,'verification.json'),JSON.stringify(report,null,2));
     console.log(JSON.stringify({output, ...report}));
+    if (browser) await browser.close();
   }
 }
 main().catch(err=>{console.error(err.message);process.exitCode=1;});
