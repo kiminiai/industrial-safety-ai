@@ -1,6 +1,7 @@
 """Strict JSON envelope normalization; never repair candidate text or citations."""
 from app.models import GeneratedDraft
 from app.tbm_assistant import Suggestions, LABELS
+from app.tbm_adaptation import FormatPlan
 
 
 def generation_context(context):
@@ -12,6 +13,9 @@ def generation_context(context):
             raise ValueError('Missing selected evidence.')
         return 'draft', ids
     message = context.get('message')
+    instruction = context.get('format_request')
+    if set(context) == {'format_request'} and isinstance(instruction, str) and 0 < len(instruction.strip()) <= 1000:
+        return 'tbm_format', instruction
     if context.get('field_labels') == LABELS and isinstance(message, str) and 0 < len(message.strip()) <= 2000:
         return 'tbm', message
     raise ValueError('Unsupported model input.')
@@ -27,6 +31,13 @@ def normalize_suggestions(content, message):
     if any(item.quote not in message for item in result.proposals):
         raise ValueError('Suggestion must quote the message.')
     return result.model_dump_json()
+
+
+def normalize_format(content):
+    text = content.strip()
+    if text.startswith('```json\n') and text.endswith('\n```'):
+        text = text[8:-4].strip()
+    return FormatPlan.model_validate_json(text).model_dump_json()
 
 def normalize_content(content, allowed_ids):
     if not isinstance(content,str) or len(content)>100000:

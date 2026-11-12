@@ -11,7 +11,7 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from scripts.local_model_protocol import generation_context, normalize_content, normalize_suggestions
+from scripts.local_model_protocol import generation_context, normalize_content, normalize_suggestions, normalize_format
 
 MODEL_PATH=Path(os.environ['LOCAL_MODEL_PATH']).resolve()
 torch.set_num_threads(8)
@@ -64,6 +64,8 @@ def chat(request:Chat):
         messages=[m.model_dump() for m in request.messages]
         if task == 'draft':
             messages[0]['content']+='\nFor this CPU development server, return compact JSON with at most one candidate. Use only the given citation IDs. Do not emit markdown. If evidence is insufficient, return {"candidates":[]}.'
+        elif task == 'tbm_format':
+            messages[0]['content']+='\nReturn only a JSON object with the requested actions. No markdown.'
         else:
             messages[0]['content']+='\nReturn compact JSON with proposals only. Each quote must be copied exactly from the user message.'
         prompt=tokenizer.apply_chat_template(messages,tokenize=False,add_generation_prompt=True)
@@ -76,7 +78,13 @@ def chat(request:Chat):
         content=tokenizer.decode(generated,skip_special_tokens=True)
         stopped=generated[-1].item()==tokenizer.eos_token_id
         if stopped:
-            try:content=normalize_content(content, source) if task=='draft' else normalize_suggestions(content, source)
+            try:
+                if task == 'tbm_format':
+                    content = normalize_format(content)
+                elif task == 'draft':
+                    content = normalize_content(content, source)
+                else:
+                    content = normalize_suggestions(content, source)
             except ValueError:raise HTTPException(502,'Invalid model JSON or citation; no draft returned')
         return {'model':'qwen-local-dev','choices':[{'finish_reason':'stop' if stopped else 'length',
                   'message':{'role':'assistant','content':content}}],

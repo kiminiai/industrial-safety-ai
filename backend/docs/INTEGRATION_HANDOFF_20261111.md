@@ -9,12 +9,29 @@
 | 역할 | 인수 기준 |
 |---|---|
 | 백엔드 | 이 문서를 포함한 `integration/safemate-handoff-1111` · 출발 커밋 `30033ca` |
-| 프론트엔드 | [integration/safemate-ui-1111 · 55c37f5](https://github.com/kiminiai/industrail-safety-ai/commit/55c37f519f9c7d0d02eeaa229485182641cf2230) · 출발 커밋 `503ee82` |
+| 프론트엔드 | [integration/safemate-ui-1111 · 0d211c3](https://github.com/kiminiai/industrail-safety-ai/commit/0d211c3b93a5a76d5231bd50fbe36382a5f0ba5d) · 출발 커밋 `503ee82` |
 | 분석 | [E5 Dense-B 인계 명세 · ce3a14b](https://github.com/kiminiai/industrail-safety-ai/blob/ce3a14b99a5c6aa85190bb3fb8f16226e20ed4e2/reports/experiments/E5_BACKEND_HANDOFF.md) |
 
 기존 작업 폴더의 백엔드 기준은 `4e0b693`, 프론트 기준은 `bba7e72`였습니다. 원격의 후속 커밋에 E5 후보 API, 출처 분리, 저장본 XLSX·CSV 출력과 실제 통합 검증이 이미 반영되어 있었습니다. 이번 두 브랜치는 해당 후속 커밋 위에 작업했습니다. 검색 모델 선정은 [이슈 #6](https://github.com/kiminiai/industrail-safety-ai/issues/6), 연동 결과는 [이슈 #3](https://github.com/kiminiai/industrail-safety-ai/issues/3)에 기록돼 있습니다.
 
 ## 이번 변경
+
+### 11월 12일 기업 TBM 자료 조사와 요청별 출력 검증
+
+기업이 발행한 TBM 교안·양식·현장 사례에서 위험·현재 조치 묶음, 교대 체크리스트, 작업자 이해 확인 질문을 추출했다. 자료별 확인 위치, 예시를 모델에 제공한 방법, 지원·미지원 요청의 실제 결과는 [시장조사 및 검증 기록](TBM_FIELD_MATERIALS_20261112.md)에 있다. 로컬 Qwen은 요청의 형식을 해석하며 장표의 현장 정보는 저장된 입력과 평가표 버전에서 가져온다.
+
+프론트 저장소에서 시험 파일 자체를 **위험요인 검색 결과** 제목에 맞췄다. 아래 환경에서 `node tests/live-integration.cjs`를 직접 실행해 E5 검색, Qwen 초안, MySQL 평가표 저장·수정·재조회, TBM 미리보기와 변경안 저장, PPTX 다운로드를 확인했다. 기본 8장 → 위험·조치와 질문 10장 → 체크리스트를 포함한 11장의 순서·문구·출처를 Office 파일 안에서 비교했다. 세 파일은 같은 평가표 버전 2를 참조하며 각 TBM 버전은 2·3·4이다.
+
+```powershell
+$env:SAFEMATE_UI_URL = '<현재 합성 시험 화면 주소>'
+$env:SAFEMATE_EXPECT_SEARCH = 'e5'
+$env:SAFEMATE_TEST_DATA_KIND = 'synthetic'
+$env:SAFEMATE_EXPECT_TBM_ADAPT = '1'
+$env:SAFEMATE_TEST_OUTPUT = 'tbm-format-release'
+node tests/live-integration.cjs
+```
+
+이번 실행은 Windows Chrome, MySQL 8.4.13, Ollama의 로컬 Qwen2.5-1.5B에서 진행했다. 전체 백엔드 시험은 875개 통과, Windows 심볼릭 링크 권한 관련 2개 생략이다. API 클라이언트 82개와 프론트의 비교·후보 제외 관련 시험 12개도 통과했다. Python 모델 서버의 요청 규격은 회귀 시험으로 확인했다. 팀 HTTPS 서버에 배포할 때는 새 프론트를 빌드하고 API를 재시작한다. Python 생성 서버를 쓰는 호스트에서는 새 `local_model_protocol.py`가 반영되도록 모델 서버도 재시작한다.
 
 - 첫 접속과 새로고침 때 화면이 서버 준비 상태를 확인합니다. 로컬 프론트 서버가 프로젝트 키를 백엔드에 전달하며 작성자 이름은 문서에서 선택 입력합니다.
 - 사용자는 현장명·위치를 수정하고 위험요인을 직접 작성할 수 있습니다. E5 초안에서 위험요인 하나를 제외한 뒤에도 남은 항목에 해당하는 제안과 출처가 표시됩니다.
