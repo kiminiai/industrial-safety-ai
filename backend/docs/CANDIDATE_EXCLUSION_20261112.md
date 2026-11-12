@@ -23,3 +23,13 @@ POST /api/v1/search/risk-candidates의 기존 query에 선택 필드 excluded_ca
 
 실제 사설 HTTPS E5 검증: 대차 시나리오 4개 후보 중 2개 제외 시 2개만 반환, 전체 제외 시 0개 반환. 검색 버전 동일·DB 쓰기 없음 확인.
 최종 회귀 시험: 848개 통과, 2개 건너뜀. 서버 연결 점검 16개 통과.
+
+## 프론트 인계용 호출 모듈 추가
+
+backend/clients/risk-api.mjs의 excludeRiskCandidates(snapshot, rejectedIds)를 사용한다.
+riskCandidateExclusionRequest는 직전 query·search_fingerprint와 누적 제외 ID를 유지하고 현재 응답에 없는 선택을 거부한다. 원본 응답은 수정하지 않는다.
+기존 searchRiskCandidates 직접 호출도 유지한다. 빈 결과가 오면 새 후보를 만들거나 자동 반복하지 않는다.
+capabilities.risk_candidates.human_exclusion과 exclusion_requires_search_fingerprint, review_flags로 기능 지원을 확인할 수 있다.
+게이트웨이 오류에 백엔드 X-Request-ID가 없으면 X-Team-Request-ID를 오류 추적 번호로 사용한다.
+이번 단계는 백엔드 소유 호출 모듈 인계이며 프론트의 버튼·경고 표시 적용은 별도다.
+검증: 호출 모듈 82개 통과, E5·실제 HTTP 경계 시험 27개 통과·1개 건너뜀. 실제 E5 API를 호출 모듈로 재조회해 제외·검색 버전 보존을 확인했다. DB 쓰기는 하지 않았다.

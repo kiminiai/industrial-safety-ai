@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {riskCandidateExclusionRequest,createRiskApi} from '../../clients/risk-api.mjs';
+const a='a'.repeat(64),b='b'.repeat(64),f='f'.repeat(64);
+function snapshot(){return {contract_version:'risk-candidates-v1',query:'대차 경사면',search_fingerprint:f,items:[{candidate_id:b}],selection:{excluded_candidate_ids:[a]}};}
+test('accumulate exclusions without mutating snapshot or changing query',()=>{const s=snapshot(),old=structuredClone(s);assert.deepEqual(riskCandidateExclusionRequest(s,[b,b]),{query:s.query,expected_search_fingerprint:f,excluded_candidate_ids:[a,b]});assert.deepEqual(s,old);});
+for(const change of [s=>s.search_fingerprint='old',s=>s.contract_version='other',s=>s.items=null,s=>s.query='']) test('incomplete snapshot blocked '+String(change),()=>{const s=snapshot();change(s);assert.throws(()=>riskCandidateExclusionRequest(s,[b]));});
+test('foreign or empty selection rejected',()=>{assert.throws(()=>riskCandidateExclusionRequest(snapshot(),[a]));assert.throws(()=>riskCandidateExclusionRequest(snapshot(),[]));});
+test('helper sends one POST without automatic writes or retry',async()=>{const calls=[];const api=createRiskApi({baseUrl:'http://127.0.0.1:8000',getProjectKey:()=> 'synthetic-key-at-least-32-characters',fetchImpl:async(u,o)=>{calls.push([u,o]);return new Response('{}',{headers:{'Content-Type':'application/json'}});}});await api.excludeRiskCandidates(snapshot(),[b]);assert.equal(calls.length,1);assert.equal(calls[0][1].method,'POST');assert.equal(new URL(calls[0][0]).pathname,'/api/v1/search/risk-candidates');assert.deepEqual(JSON.parse(calls[0][1].body).excluded_candidate_ids,[a,b]);});
+test('gateway access error keeps team request trace',async()=>{const api=createRiskApi({baseUrl:'http://127.0.0.1:8000',getProjectKey:()=> 'synthetic-key-at-least-32-characters',fetchImpl:async()=>new Response(JSON.stringify({error:{code:'TEAM_ACCESS_DENIED',message:'denied'}}),{status:403,headers:{'Content-Type':'application/json','X-Team-Request-ID':'team-trace'}})});await assert.rejects(api.capabilities(),e=>e.requestId==='team-trace'&&e.status===403);});
