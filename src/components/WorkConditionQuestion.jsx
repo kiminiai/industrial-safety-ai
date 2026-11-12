@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useId, useRef, useState} from 'react';
 import {getApi, errorMessage} from '../api/connection';
 
 const fields = {
@@ -16,11 +16,14 @@ export default function WorkConditionQuestion({title, conditions, disabled, onAp
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const taskName = title.trim();
+  const panelId=useId(), panel=useRef(null);
+  useEffect(()=>{if(open&&panel.current){panel.current.focus({preventScroll:true});panel.current.scrollIntoView({block:'start'});}},[open]);
 
   useEffect(() => {
     if (!open || !taskName) return;
     const request = new AbortController();
     setQuestion('');
+    setAnswer('');
     setError('');
     getApi().clarify({work_text: taskName, requested_fields: [field]}, {signal: request.signal})
       .then(result => {
@@ -45,10 +48,11 @@ export default function WorkConditionQuestion({title, conditions, disabled, onAp
   }
 
   return <div>
-    <button type="button" disabled={disabled || !taskName} aria-expanded={open}
-      onClick={() => setOpen(value => !value)}>작업조건 확인 질문</button>
-    {open && taskName && <fieldset disabled={disabled} className="api-fields">
+    <button type="button" disabled={disabled || !taskName} aria-expanded={open} aria-controls={panelId}
+      onClick={() => setOpen(value => !value)}>{open?'작업조건 확인 질문 닫기':'작업조건 확인 질문'}</button>
+    {open && taskName && <fieldset id={panelId} ref={panel} tabIndex={-1} disabled={disabled} className="api-fields">
       <legend>확인하려는 작업조건</legend>
+      <p className="api-notice">선택 사항입니다. 아래 질문에 답변해 작업조건에 반영하거나 건너뛴 뒤, ‘위험요인 검색’ 버튼을 눌러 주세요. 이 질문만 열어서는 검색이 시작되지 않습니다.</p>
       <label>질문 항목<select value={field} onChange={event => {
         setField(event.target.value); setAnswer(''); setQuestion('');
       }}>
