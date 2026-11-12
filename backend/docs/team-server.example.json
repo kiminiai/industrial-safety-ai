@@ -1,0 +1,7 @@
+{
+  "public_origin": "https://device.example-tailnet.ts.net",
+  "api_origin": "http://127.0.0.1:8000",
+  "gateway_port": 8040,
+  "allowed_logins": ["owner@example.org"],
+  "frontend_dist": "C:/workspace/frontend/dist"
+}

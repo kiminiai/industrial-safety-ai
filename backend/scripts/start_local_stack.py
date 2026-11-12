@@ -49,6 +49,19 @@ def main():
         frontend_env = {**os.environ, 'BACKEND_API_KEY': private['api_key'],
                         'BACKEND_URL': 'http://127.0.0.1:8000'}
         spawn([node,frontend/'node_modules/vite/bin/vite.js'],frontend,'frontend',frontend_env)
+    team_config = runtime/'team-server.json'
+    if team_config.is_file():
+        team = json.loads(team_config.read_text(encoding='utf-8'))
+        port = team.get('gateway_port',8040)
+        if type(port) is not int or not 1024 <= port <= 65535 or port in (3307,8000,8001,5173):
+            raise ValueError('Use a separate unprivileged gateway port.')
+        node = shutil.which('node')
+        if not node:raise RuntimeError('Node must be installed before building the team UI.')
+        subprocess.run([node,str(frontend/'node_modules/vite/bin/vite.js'),'build'],cwd=frontend,check=True)
+        if not listening(port):
+            spawn([paths['backend_python'],'-m','scripts.team_gateway','--config',team_config],
+                  backend,'team-gateway',{**os.environ,'PYTHONPATH':'','PYTHONUTF8':'1'})
+        print('Private team UI: '+team['public_origin'])
     print('UI: http://127.0.0.1:5173 / API: 8000 / model: 8001 / MySQL: 3307')
     print('Start requested; check /ready and model /health before generating drafts.')
 

@@ -1,0 +1,139 @@
+"""Tailnet-only production UI and API gateway. Bind exclusively to loopback behind Serve."""
+from contextlib import asynccontextmanager
+from dataclasses import dataclass
+import ipaddress
+import json
+import os
+from pathlib import Path
+from urllib.parse import urlsplit
+
+import httpx
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+MAX_REQUEST = 1024 * 1024
+MAX_RESPONSE = 32 * 1024 * 1024
+RESPONSE_HEADERS = {'content-type','content-disposition','x-request-id','retry-after',
+                    'x-assessment-warning-count','x-assessment-review-url'}
+
+
+@dataclass
+class GatewaySettings:
+    public_origin: str
+    api_origin: str
+    project_key: str
+    allowed_logins: list[str]
+    dist: Path
+
+    def __post_init__(self):
+        public, api = urlsplit(self.public_origin), urlsplit(self.api_origin)
+        if (public.scheme != 'https' or not (public.hostname or '').endswith('.ts.net')
+                or public.port not in (None, 443) or public.username or public.password
+                or public.path or public.query or public.fragment):
+            raise ValueError('Use the exact HTTPS Tailscale origin, without a path.')
+        if (api.scheme != 'http' or api.hostname != '127.0.0.1' or not api.port
+                or api.username or api.password or api.path or api.query or api.fragment):
+            raise ValueError('The upstream API must be an explicit loopback HTTP origin.')
+        if (not isinstance(self.project_key, str) or len(self.project_key) < 32
+                or any(not 33 <= ord(c) <= 126 for c in self.project_key)):
+            raise ValueError('A private project key is required.')
+        if (not isinstance(self.allowed_logins, list) or not self.allowed_logins
+                or any(not isinstance(v, str) or not v.strip() or any(c in v for c in '\r\n') for v in self.allowed_logins)):
+            raise ValueError('Explicit Tailscale user logins are required.')
+        self.allowed_logins = {v.casefold() for v in self.allowed_logins}
+        self.dist = Path(self.dist).resolve()
+        if not (self.dist / 'index.html').is_file():
+            raise ValueError('Build the production frontend first.')
+
+
+def make_gateway(cfg: GatewaySettings, *, transport=None):
+    @asynccontextmanager
+    async def lifespan(app):
+        async with httpx.AsyncClient(base_url=cfg.api_origin, trust_env=False, follow_redirects=False,
+                                     timeout=190, transport=transport) as client:
+            app.state.upstream = client
+            yield
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.middleware('http')
+    async def protect(request: Request, call_next):
+        def denied(code=403):
+            return JSONResponse({'error': {'code':'TEAM_ACCESS_DENIED','message':'허용된 팀 기기에서 접속하세요.'}},
+                                status_code=code,headers={'Cache-Control':'no-store'})
+        try:
+            local = ipaddress.ip_address(request.client.host).is_loopback
+        except (AttributeError, ValueError):
+            local = False
+        if not local:
+            return denied()
+        if request.headers.get('host','').casefold() != urlsplit(cfg.public_origin).netloc.casefold():
+            return denied()
+        login = request.headers.get('tailscale-user-login','').casefold()
+        if login not in cfg.allowed_logins:
+            return denied()
+        origin = request.headers.get('origin')
+        mutation = request.method not in ('GET','HEAD','OPTIONS')
+        if (origin is not None and origin != cfg.public_origin) or (mutation and origin != cfg.public_origin):
+            return denied()
+        if request.url.path.startswith('/api/') and request.headers.get('sec-fetch-site') == 'cross-site':
+            return denied()
+        response = await call_next(request)
+        response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+            'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
+            'Strict-Transport-Security':'max-age=3600',
+            'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"})
+        return response
+
+    @app.api_route('/api/v1/{path:path}', methods=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'])
+    @app.api_route('/ready', methods=['GET','HEAD'])
+    @app.api_route('/health', methods=['GET','HEAD'])
+    async def proxy(request: Request, path: str = ''):
+        chunks, size = [], 0
+        async for chunk in request.stream():
+            size += len(chunk)
+            if size > MAX_REQUEST:
+                return JSONResponse({'error':{'code':'REQUEST_TOO_LARGE'}},status_code=413)
+            chunks.append(chunk)
+        headers = {'X-Project-Key':cfg.project_key}
+        for name in ('content-type','idempotency-key'):
+            if name in request.headers: headers[name] = request.headers[name]
+        target = request.url.path
+        if request.url.query: target += '?' + request.url.query
+        try:
+            # A full URL prevents a //path request from changing the upstream host.
+            async with app.state.upstream.stream(request.method, cfg.api_origin + target,
+                    headers=headers, content=b''.join(chunks)) as upstream:
+                parts, total = [], 0
+                async for part in upstream.aiter_bytes():
+                    total += len(part)
+                    if total > MAX_RESPONSE:
+                        return JSONResponse({'error':{'code':'UPSTREAM_RESPONSE_TOO_LARGE'}},status_code=502)
+                    parts.append(part)
+                return Response(b''.join(parts),status_code=upstream.status_code,
+                    headers={k:v for k,v in upstream.headers.items() if k.lower() in RESPONSE_HEADERS})
+        except httpx.HTTPError:
+            return JSONResponse({'error':{'code':'UPSTREAM_UNAVAILABLE','message':'개발 서버 준비 상태를 확인하세요.'}},status_code=502)
+
+    @app.api_route('/{asset:path}', methods=['GET','HEAD'])
+    async def frontend(asset: str):
+        if asset.startswith('api/') or any(v.startswith('.') for v in asset.split('/') if v):
+            return Response(status_code=404)
+        candidate = (cfg.dist / asset).resolve()
+        if not candidate.is_relative_to(cfg.dist):
+            return Response(status_code=404)
+        if candidate.is_file():
+            return FileResponse(candidate)
+        if asset.startswith('assets/'):
+            return Response(status_code=404)
+        return FileResponse(cfg.dist / 'index.html')
+
+    return app
+
+
+def create_app():
+    path = Path(os.environ['TEAM_SERVER_CONFIG']).resolve()
+    config = json.loads(path.read_text(encoding='utf-8'))
+    private = json.loads((path.parent/'private-config.json').read_text(encoding='utf-8'))
+    return make_gateway(GatewaySettings(public_origin=config['public_origin'], api_origin=config['api_origin'],
+        project_key=private['api_key'], allowed_logins=config['allowed_logins'], dist=Path(config['frontend_dist'])))
