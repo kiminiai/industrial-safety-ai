@@ -152,3 +152,58 @@ def test_actual_pinned_analyst_grouping_parity(bundle,monkeypatch):
     for actual,group in zip(result['items'],expected):
         assert actual['group_source_ids']==group['source_ids']
         assert [x['document_id'] for x in actual['supporting_documents']]==[x['document_id'] for x in group['supporting_documents']]
+
+
+def test_human_exclusion_refills_in_original_order_and_keeps_all_provenance(bundle):
+    repo,_,_=bundle;p=provider(bundle)
+    original=risk_candidates(repo,p,RiskCandidateRequest(query='가상'))
+    excluded=original['items'][0]['candidate_id']
+    changed=risk_candidates(repo,p,RiskCandidateRequest(query='가상',expected_search_fingerprint=original['search_fingerprint'],excluded_candidate_ids=[excluded]))
+    assert len(changed['items'])==5 and excluded not in {i['candidate_id'] for i in changed['items']}
+    assert [i['first_rank'] for i in changed['items']]==[4,5,6,7,8]
+    assert changed['items'][0]['source_ids']==original['items'][1]['source_ids']
+    assert changed['selection']['automatic_relevance_filter_applied'] is False
+    assert changed['snapshot_id']!=original['snapshot_id']
+
+
+def test_exclusions_need_matching_identity_and_current_pool(bundle):
+    repo,_,_=bundle;p=provider(bundle)
+    with pytest.raises(DomainError) as exc:
+        risk_candidates(repo,p,RiskCandidateRequest(query='x',excluded_candidate_ids=['f'*64]))
+    assert exc.value.code=='SEARCH_FINGERPRINT_REQUIRED'
+    original=risk_candidates(repo,p,RiskCandidateRequest(query='x'))
+    with pytest.raises(DomainError) as exc:
+        risk_candidates(repo,p,RiskCandidateRequest(query='x',expected_search_fingerprint=original['search_fingerprint'],excluded_candidate_ids=['f'*64]))
+    assert exc.value.code=='INVALID_CANDIDATE_EXCLUSION'
+
+
+def test_excluding_entire_pool_never_invents_replacements(bundle):
+    repo,_,_=bundle;p=provider(bundle)
+    first=risk_candidates(repo,p,RiskCandidateRequest(query='x'))
+    second=risk_candidates(repo,p,RiskCandidateRequest(query='x',expected_search_fingerprint=first['search_fingerprint'],excluded_candidate_ids=[i['candidate_id'] for i in first['items']]))
+    ids=[i['candidate_id'] for i in first['items']+second['items']]
+    final=risk_candidates(repo,p,RiskCandidateRequest(query='x',expected_search_fingerprint=first['search_fingerprint'],excluded_candidate_ids=ids))
+    assert final['items']==[] and final['state']=='no_results'
+    assert final['selection']['remaining_unique_risks_in_pool']==0
+    assert 'FEWER_THAN_FIVE_CANDIDATES' in final['review_flags']
+
+
+def test_missing_measures_remain_empty_and_are_flagged(bundle,monkeypatch):
+    repo,_,_=bundle;p=provider(bundle)
+    from app.risk_candidate_api import retrieve as real_retrieve
+    import app.risk_candidate_api as module
+    def missing(*args,**kw):
+        result=real_retrieve(*args,**kw)
+        result['items'][0]['metadata']['current_measure']=None
+        return result
+    monkeypatch.setattr(module,'retrieve',missing)
+    result=risk_candidates(repo,p,RiskCandidateRequest(query='x'))
+    assert result['items'][0]['metadata']['current_measure'] is None
+    assert 'REPRESENTATIVE_CURRENT_MEASURE_MISSING' in result['items'][0]['review_flags']
+    assert result['items'][0]['supporting_documents'][1]['metadata']['current_measure']=='문서 1 현재조치'
+
+
+@pytest.mark.parametrize('ids',[['not-an-id'],['a'*64,'a'*64],['a'*64]*21])
+def test_malformed_exclusions_are_rejected_before_search(ids):
+    from pydantic import ValidationError
+    with pytest.raises(ValidationError):RiskCandidateRequest(query='x',excluded_candidate_ids=ids)
