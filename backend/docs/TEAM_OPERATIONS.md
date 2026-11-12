@@ -65,3 +65,16 @@ JSON과 manifest는 한 쌍으로 보관한다. 파일이 없거나 손상·불�
 
 2026-11-12 요청 추적 추가 검증: 게이트웨이 21개, 전체 회귀 812개 통과·2개 건너뜀.
 실제 사설 HTTPS 응답의 요청 번호와 서버 로그 일치, 연결 점검 16개 통과를 확인했다.
+
+## 팀원 PC의 접속 실패 진단
+
+Python이 설치된 팀원 PC에서는 추가 패키지·프로젝트 키 없이 아래 명령을 실행한다. URL은 운영자가 전달한 실제 팀 서버 주소로 바꾼다.
+
+```powershell
+python backend/scripts/check_team_access.py --url https://<기기명>.<tailnet>.ts.net
+```
+
+DNS_LOOKUP_FAILED는 해당 PC의 Use Tailscale DNS 설정을 우선 확인한다. CONNECTION_FAILED는 초대받은 네트워크 연결·서버 접근을 확인한다. TLS_VERIFICATION_FAILED는 인증서 검증을 우회하지 않고 시각·인증서 상태를 확인한다. TEAM_ACCESS_DENIED/AUTH_REQUIRED는 운영자가 가입 승인과 실제 로그인 이메일 허용 여부를 확인한다. API_UNAVAILABLE/SERVER_NOT_READY는 운영 서버 상태를 확인한다.
+CONNECTED는 실행한 PC에서 DNS와 사설 HTTPS /ready 응답이 정상이라는 뜻이며 실제 화면·모델 생성·저장·출력 성공을 뜻하지 않는다. 서버 PC에서 성공해도 팀원 PC의 DNS 문제 해결을 증명하지 않는다.
+진단 결과에는 입력 URL·이메일·키·내부 예외 내용을 출력하지 않는다. 명령은 조회만 하며 DNS 설정·방화벽·권한을 바꾸지 않는다.
+신규 진단 시험 19개 통과. 기존 앱 코드를 변경하지 않는 독립 진단 도구로 추가했다.
