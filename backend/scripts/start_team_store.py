@@ -1,0 +1,114 @@
+"""Start the private team gateway on a host with an existing store MySQL and local model."""
+import argparse
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import traceback
+
+
+def start(runtime, *, rebuild=False):
+    import httpx
+    from app.team_gateway import GatewaySettings
+    from scripts.start_local_stack import listening, ready_status, wait_for_service
+    from scripts.store import Settings
+
+    runtime = runtime.resolve(strict=True)
+    paths = json.loads((runtime/'runtime-paths.json').read_text(encoding='utf-8-sig'))
+    team_path = runtime/'team-server.json'
+    team = json.loads(team_path.read_text(encoding='utf-8-sig'))
+    cfg = Settings(runtime/'store.json')
+    backend = Path(__file__).resolve().parents[1]
+    gateway_port = team.get('gateway_port', 8040)
+    if cfg.frontend != Path(paths['frontend_path']).resolve() or backend != Path(paths['backend_path']).resolve():
+        raise ValueError('The configured backend or frontend does not match this installation.')
+    if type(gateway_port) is not int or gateway_port in cfg.ports.values() or not 1024 <= gateway_port <= 65535:
+        raise ValueError('A separate gateway port is required.')
+    if team['api_origin'] != cfg.url('api') or Path(team['frontend_dist']).resolve() != cfg.frontend/'dist':
+        raise ValueError('The gateway does not point at this installation.')
+    env = {**os.environ, **cfg.api_env}
+    search = paths['search_backend']
+    if search == 'disabled':
+        env['SEARCH_BACKEND'] = 'disabled'
+    elif search != 'e5' or not cfg.corpus.is_file():
+        raise ValueError('The E5 deployment needs its matching indexed source file.')
+
+    def launch(name, command, directory, environment):
+        with (runtime/(name+'.log')).open('ab') as log:
+            process = subprocess.Popen(command, cwd=directory, env=environment, stdin=subprocess.DEVNULL,
+                                       stdout=log, stderr=log, creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        (runtime/(name+'.pid')).write_text(str(process.pid), encoding='ascii')
+        return process
+
+    if not listening(cfg.ports['mysql']) and paths.get('mysql_defaults_file'):
+        db = launch('mysql', [paths['mysql_executable'], '--defaults-file='+paths['mysql_defaults_file'],
+                              '--bind-address=127.0.0.1', '--mysqlx=0', '--console'], runtime, os.environ)
+        wait_for_service('MySQL', lambda: listening(cfg.ports['mysql']), db)
+    if not listening(cfg.ports['llm']) and cfg.llm_backend == 'ollama' and paths.get('ollama_executable'):
+        model_env = {**os.environ, 'OLLAMA_HOST':cfg.url('llm'), 'OLLAMA_MODELS':paths['ollama_models']}
+        model = launch('ollama', [paths['ollama_executable'],'serve'], runtime, model_env)
+        wait_for_service('Ollama', lambda: listening(cfg.ports['llm']), model)
+    wait_for_service('Store DB and model', lambda: dependencies_ready(cfg))
+
+    if rebuild or not (cfg.frontend/'dist/index.html').is_file():
+        if listening(gateway_port):
+            raise RuntimeError('Stop the managed team gateway before rebuilding its assets.')
+        subprocess.run([shutil.which('node') or 'node', str(cfg.frontend/'node_modules/vite/bin/vite.js'), 'build'],
+                       cwd=cfg.frontend, check=True, timeout=180)
+    GatewaySettings(team['public_origin'], team['api_origin'], cfg.key, team['allowed_logins'], Path(team['frontend_dist']))
+    api = None
+    if not listening(cfg.ports['api']):
+        api = launch('api', [paths['backend_python'], '-m','uvicorn','app.main:create_app','--factory',
+                            '--host','127.0.0.1','--port',str(cfg.ports['api']),'--no-access-log'], backend, env)
+    wait_for_service('API', lambda: ready_status(cfg.ports['api'],'/ready','ready'), api)
+    with httpx.Client(trust_env=False, timeout=10) as client:
+        result = client.get(cfg.url('api')+'/api/v1/capabilities', headers={'X-Project-Key':cfg.key})
+        result.raise_for_status()
+        caps = result.json()
+        reported = (caps.get('search') or {}).get('engine') if caps.get('search_connected') else 'disabled'
+        if caps.get('storage') != 'mysql' or reported != search:
+            raise RuntimeError('The API on this port does not match the configured storage/search mode.')
+    if not listening(gateway_port):
+        gateway = launch('team-gateway', [paths['backend_python'],'-m','scripts.team_gateway','--config',str(team_path)],
+                         backend, {**os.environ,'PYTHONPATH':'','PYTHONUTF8':'1'})
+        wait_for_service('team gateway', lambda: listening(gateway_port), gateway, timeout=30)
+    # Serve supplies the verified identity. A direct unauthenticated local
+    # request must reach this gateway and receive its normal access denial.
+    with httpx.Client(trust_env=False, timeout=8) as client:
+        response = client.get(f'http://127.0.0.1:{gateway_port}/ready')
+        if (response.status_code != 403 or not response.headers.get('X-Team-Request-ID')
+                or response.json().get('error', {}).get('code') != 'TEAM_ACCESS_DENIED'):
+            raise RuntimeError('The configured gateway port did not return the expected private gateway response.')
+    print('Team gateway ready on loopback. Verify the actual team HTTPS origin.')
+
+
+def dependencies_ready(cfg):
+    import httpx
+    from scripts.store import check_dependencies
+    from sqlalchemy.exc import OperationalError
+    try:
+        check_dependencies(cfg)
+    except (httpx.TransportError, OperationalError):
+        return False
+    return True
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runtime-dir', required=True, type=Path)
+    parser.add_argument('--rebuild', action='store_true', help='Build the approved UI before a deployment.')
+    parser.add_argument('--log', action='store_true', help='Write unattended startup results to the private runtime folder.')
+    args = parser.parse_args()
+    if args.log:
+        with (args.runtime_dir/'startup.log').open('a', encoding='utf-8') as log, redirect_stdout(log), redirect_stderr(log):
+            print(datetime.now().astimezone().isoformat(), 'SafeMate startup', flush=True)
+            try:
+                start(args.runtime_dir, rebuild=args.rebuild)
+            except Exception:
+                traceback.print_exc(file=log)
+                raise SystemExit(1)
+    else:
+        start(args.runtime_dir, rebuild=args.rebuild)

@@ -69,13 +69,14 @@ if (!$web -or !$web.Value.Handlers.'/'.Proxy -or $web.Value.Handlers.'/'.Proxy.T
 }
 $backBranch = 'integration/safemate-handoff-1111'
 $frontBranch = 'integration/safemate-ui-1111'
+$storeHost = $paths.runtime_profile -eq 'store'
 Confirm-Checkout $backend $backBranch
 Confirm-Checkout $frontend $frontBranch
 $services = @(
     @{Name='team-gateway'; Port=$port; Pattern='-m\s+scripts\.team_gateway\s+--config'},
-    @{Name='api'; Port=8000; Pattern='-m\s+uvicorn\s+app\.main:create_app\s+--factory'},
-    @{Name='model-python'; Port=8001; Pattern='[\\/]scripts[\\/]local_model_server\.py'}
+    @{Name='api'; Port=8000; Pattern='-m\s+uvicorn\s+app\.main:create_app\s+--factory'}
 )
+if (!$storeHost) { $services += @{Name='model-python'; Port=8001; Pattern='[\\/]scripts[\\/]local_model_server\.py'} }
 foreach ($s in $services) {
     $p = Find-ManagedListener $s.Name $s.Port $s.Pattern
     Write-Host "$($s.Name) port $($s.Port) $(if ($p) {'managed'} else {'not listening'})"
@@ -118,12 +119,15 @@ try {
             if (!$p.WaitForExit(15000)) { throw "Timed out stopping $($s.Name)" }
         }
     }
-    & $paths.backend_python scripts/start_local_stack.py --runtime-dir $RuntimeDir
+    if ($storeHost) { & $paths.backend_python -m scripts.start_team_store --runtime-dir $RuntimeDir --rebuild }
+    else { & $paths.backend_python scripts/start_local_stack.py --runtime-dir $RuntimeDir }
     if ($LASTEXITCODE -ne 0) { throw 'Startup failed. Consult the existing private runtime logs.' }
     & $paths.backend_python -m scripts.check_team_release --url $origin --frontend $frontend
     if ($LASTEXITCODE -ne 0) { throw 'HTTPS release verification failed.' }
     $env:SAFEMATE_TEST_PYTHON = $paths.backend_python
-    & node scripts/check_team_workflow.cjs $origin $frontend (Join-Path $RuntimeDir 'deploy-verifications')
+    $workflowOptions = @()
+    if ($storeHost -and $paths.search_backend -eq 'disabled') { $workflowOptions += '--awaiting-corpus' }
+    & node scripts/check_team_workflow.cjs $origin $frontend (Join-Path $RuntimeDir 'deploy-verifications') @workflowOptions
     if ($LASTEXITCODE -ne 0) { throw 'Browser acceptance failed. See verification.json for the last reached stage.' }
     Write-Host "Team verification passed: $origin"
 } finally { Pop-Location }

@@ -1,4 +1,23 @@
-# 현재 PC를 팀 개발 서버로 사용하기 — 2026-11-12
+# 팀 개발 서버 운영
+
+## 매장 PC · 2026-11-13
+
+매장 서버에서 사용하는 주소는 `$env:USERPROFILE\SafeMate\TeamServer\team-server.json`의 `public_origin`이다. 이전 서버 주소를 즐겨찾기에 저장한 팀원에게는 새 주소를 안내한다. 허용 계정은 같은 파일의 `allowed_logins`에서 확인한다.
+
+MySQL과 Ollama는 루프백에서 실행하고, 팀에는 Tailscale Serve로 게이트웨이만 연결한다. 원래 서버에서 가져올 자료는 백업·검색 원본과 일치 여부를 확인한 뒤 이관한다. 매장 서버의 새 평가표가 생겼으므로 이전 DB 복원은 별도의 빈 DB에서 검증한다.
+
+Windows 로그인 작업 `SafeMate Team Server`는 현재 사용자 일반 권한으로 서버를 확인하거나 시작한다. PC가 꺼지거나 절전 상태에 들어가면 접속이 끊긴다. 운영 시간에는 PC의 전원과 네트워크 연결을 유지한다. 로그인 시작 로그는 비공개 실행 폴더의 `startup.log`에서 확인한다. 수동 실행도 가능하다.
+
+```powershell
+$runtimeDir = Join-Path $env:USERPROFILE 'SafeMate\TeamServer'
+$paths = Get-Content -Raw -Encoding utf8 (Join-Path $runtimeDir 'runtime-paths.json') | ConvertFrom-Json
+Set-Location -LiteralPath $paths.backend_path
+& $paths.backend_python -m scripts.start_team_store --runtime-dir $runtimeDir --log
+```
+
+새 브랜치 버전은 [팀 운영 절차](TEAM_OPERATIONS.md)에 따라 배포한다.
+
+## 이전 서버 설치 기록 · 2026-11-12
 
 GitHub 최신 브랜치·이슈·PR을 확인했으나 공용 서버 주소나 원격 배포 완료 기록은 찾지 못했다.
 분석 담당자가 엘리스 GPU 환경에서 BGE-M3 실험을 수행한 이력이 있다. 팀당 인스턴스 1개 제한을 고려해

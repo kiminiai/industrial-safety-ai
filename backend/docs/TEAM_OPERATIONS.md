@@ -110,3 +110,9 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ```
 
 검증기는 `team_https`와 `local_rehearsal`을 구분한다. `stage=connection`으로 종료하면 평가표 저장 및 출력 시험까지 도달하지 않은 것이다.
+
+### 매장 호스트에서 배포할 때
+
+매장에서는 `$runtimeDir = Join-Path $env:USERPROFILE 'SafeMate\TeamServer'`를 사용한다. `runtime-paths.json`의 `runtime_profile`이 `store`이면 기존 MySQL과 Ollama를 사용하는 매장 실행기를 선택한다. 배포 시 API와 팀 게이트웨이만 재시작한다. 일반 로그인 시에는 이미 배포한 정적 파일을 사용한다.
+
+검색 원본 이전 전 `search_backend=disabled`인 설치에서는 검증 결과에 `assessment_entry=manual_awaiting_corpus`를 기록한다. 직접 작성, MySQL 저장, 실제 모델을 사용한 TBM 변경, PPTX 대조까지 검사한다. E5 연결 후에는 기본 검사인 `e5_draft`가 선택한 근거와 초안 실행 기록까지 대조한다. 수동 점검 명령에 `--awaiting-corpus`를 지정한 경우에도 서버가 실제 검색 비활성 상태인지 검사한다.

@@ -6,7 +6,9 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 async function main() {
-  const [address, frontendDir, outputDir] = process.argv.slice(2);
+  const [address, frontendDir, outputDir, mode] = process.argv.slice(2);
+  if (mode && mode !== '--awaiting-corpus') throw Error('Unknown assessment verification mode.');
+  const awaitingCorpus = mode === '--awaiting-corpus';
   if (!address || !frontendDir || !outputDir) throw Error('Usage: node check_team_workflow.cjs URL FRONTEND_DIR OUTPUT_DIR');
   const url = new URL(address);
   const team = url.protocol === 'https:' && url.hostname.endsWith('.ts.net') && !url.port;
@@ -63,7 +65,9 @@ async function main() {
     if (team) expect(await response.headerValue('x-team-request-id')).toBeTruthy();
     const caps = await get('/api/v1/capabilities');
     expect(caps.storage).toBe('mysql');
-    expect(caps.search.engine).toBe('e5');
+    expect(caps.search_connected).toBe(!awaitingCorpus);
+    if (!awaitingCorpus) expect(caps.search.engine).toBe('e5');
+    report.assessment_entry = awaitingCorpus ? 'manual_awaiting_corpus' : 'e5_draft';
     expect(caps.tbm_preparation.request_adaptation).toBe(true);
     expect(caps.tbm_preparation.pptx).toBe(true);
     report.backend_commit=caps.backend_commit || null;
@@ -74,23 +78,34 @@ async function main() {
     await expect(label('현장')).toHaveValue(site.site_id);
     await label('작업명').fill(title);
     await label('작업 내용').fill('물류 창고에서 수동 운반 대차로 물품을 운반합니다. 작업자 충돌과 물품 낙하를 확인하는 시험입니다.');
-    report.stage='search';
-    const results = await submit('위험요인 검색','POST','/api/v1/search/risk-candidates',200);
-    expect(results.search_identity.engine).toBe('e5');
-    await expect(page.getByRole('heading',{name:/^위험요인 검색 결과/})).toBeVisible();
-    const source = results.items[0];
-    expect(source?.citation_chunk_id).toEqual(expect.any(String));
-    expect(source.citation_chunk_id).toBeTruthy();
-    expect(source.evidence.chunk_id).toBe(source.citation_chunk_id);
-    await label('후보 1 대표 근거 선택').check();
-    report.stage='draft';
-    const draft = await submit('선택한 근거로 AI 초안 생성','POST','/api/v1/drafts',200);
-    const candidate = draft.data.candidates[0];
-    expect(candidate?.citation_chunk_ids).toEqual([source.citation_chunk_id]);
-    const draftSection = page.getByRole('heading',{name:'초안에서 사용할 위험요인 선택'}).locator('..');
-    await draftSection.getByRole('checkbox').first().check();
-    const review = await submit('선택한 초안 검토·작성','POST','/api/v1/drafts/'+draft.run_id+'/assessment-preview',200);
-    expect(review.review.items[0].citation_chunk_ids).toEqual([source.citation_chunk_id]);
+    async function selectDraft() {
+      report.stage='search';
+      const results = await submit('위험요인 검색','POST','/api/v1/search/risk-candidates',200);
+      expect(results.search_identity.engine).toBe('e5');
+      await expect(page.getByRole('heading',{name:/^위험요인 검색 결과/})).toBeVisible();
+      const source = results.items[0];
+      expect(source?.citation_chunk_id).toEqual(expect.any(String));
+      expect(source.citation_chunk_id).toBeTruthy();
+      expect(source.evidence.chunk_id).toBe(source.citation_chunk_id);
+      await label('후보 1 대표 근거 선택').check();
+      report.stage='draft';
+      const draft = await submit('선택한 근거로 AI 초안 생성','POST','/api/v1/drafts',200);
+      const candidate = draft.data.candidates[0];
+      expect(candidate?.citation_chunk_ids).toEqual([source.citation_chunk_id]);
+      const draftSection = page.getByRole('heading',{name:'초안에서 사용할 위험요인 선택'}).locator('..');
+      await draftSection.getByRole('checkbox').first().check();
+      const review = await submit('선택한 초안 검토·작성','POST','/api/v1/drafts/'+draft.run_id+'/assessment-preview',200);
+      expect(review.review.items[0].citation_chunk_ids).toEqual([source.citation_chunk_id]);
+      return {hazard:candidate.hazard, runId:draft.run_id, citationId:source.citation_chunk_id};
+    }
+    let selection;
+    if (awaitingCorpus) {
+      await button('위험요인 직접 작성').click();
+      selection = {hazard:'배포시험용 대차 충돌',runId:null};
+      await label('위험요인').fill(selection.hazard);
+    } else {
+      selection = await selectDraft();
+    }
     await expect(label('현재 안전보건조치')).toHaveValue('');
     await label('현재 안전보건조치').fill('시험 입력 · 통행로 구분');
     report.stage='save_assessment';
@@ -105,14 +120,16 @@ async function main() {
     expect(stored.document_state).toBe('saved');
     const risk = stored.tasks[0].risk_items[0];
     expect(risk.current_measures).toBe('시험 입력 · 통행로 구분');
-    expect(risk.hazard).toBe(candidate.hazard);
-    expect(risk.origin_run_id).toBe(draft.run_id);
-    const savedDraft = await get('/api/v1/drafts/'+risk.origin_run_id);
-    expect(savedDraft.status).toBe('succeeded');
-    expect(savedDraft.evidence.map(e=>e.chunk_id)).toEqual([source.citation_chunk_id]);
-    report.search_engine='e5';
-    report.saved_draft_id=draft.run_id;
-    report.selected_citation_verified=true;
+    expect(risk.hazard).toBe(selection.hazard);
+    expect(risk.origin_run_id).toBe(selection.runId);
+    if (selection.runId) {
+      const savedDraft = await get('/api/v1/drafts/'+selection.runId);
+      expect(savedDraft.status).toBe('succeeded');
+      expect(savedDraft.evidence.map(e=>e.chunk_id)).toEqual([selection.citationId]);
+      report.search_engine='e5';
+      report.saved_draft_id=selection.runId;
+      report.selected_citation_verified=true;
+    }
     report.stage='tbm';
     await page.goto(url.origin+'/tbm');
     await label('현장').selectOption(site.site_id);
