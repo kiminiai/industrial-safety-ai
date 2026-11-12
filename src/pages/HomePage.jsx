@@ -54,27 +54,6 @@ function HomePage() {
         </div>
       </div>
 
-      <div className="content-card home-test">
-        <h3>공통 컴포넌트 테스트</h3>
-
-        <Input
-          label="검색 테스트"
-          value={search}
-          onChange={setSearch}
-          placeholder="검색어를 입력하세요."
-        />
-
-        <Button onClick={() => setIsModalOpen(true)}>
-          모달 열기
-        </Button>
-
-        <Button
-          variant="outline"
-          onClick={() => setToast("테스트 알림입니다.")}
-        >
-          알림 확인
-        </Button>
-      </div>
 
       <Modal
         isOpen={isModalOpen}
