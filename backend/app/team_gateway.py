@@ -3,6 +3,9 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import ipaddress
 import json
+import logging
+from time import perf_counter
+from uuid import uuid4
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -10,6 +13,8 @@ from urllib.parse import urlsplit
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
+
+logger = logging.getLogger("safemate.team_gateway")
 
 MAX_REQUEST = 1024 * 1024
 MAX_RESPONSE = 32 * 1024 * 1024
@@ -83,6 +88,21 @@ def make_gateway(cfg: GatewaySettings, *, transport=None):
             'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
             'Strict-Transport-Security':'max-age=3600',
             'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"})
+        return response
+
+    @app.middleware('http')
+    async def trace(request: Request, call_next):
+        # Server-generated identity: never log user-provided IDs, URLs or payloads.
+        request.state.team_request_id = uuid4().hex
+        started = perf_counter()
+        response = await call_next(request)
+        response.headers['X-Team-Request-ID'] = request.state.team_request_id
+        route = request.scope.get('route')
+        route_name = getattr(route, 'name', 'access_denied')
+        record = {'event':'team_request','request_id':request.state.team_request_id,
+                  'method':request.method,'route':route_name,'status':response.status_code,
+                  'duration_ms':round((perf_counter()-started)*1000)}
+        logger.info(json.dumps(record,separators=(',',':')))
         return response
 
     @app.api_route('/api/v1/{path:path}', methods=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'])

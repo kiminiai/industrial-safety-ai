@@ -99,3 +99,40 @@ def test_bounded_upload_and_upstream_failure_do_not_leak_internal_errors(tmp_pat
         assert client.post('/api/v1/drafts',headers=headers(Origin=PUBLIC),content=b'x'*9).status_code==413
         response=client.get('/ready',headers=headers())
         assert response.status_code==502 and 'private internal error' not in response.text
+
+
+@pytest.mark.parametrize('kind',['ok','denied','upstream_failure'])
+def test_team_trace_correlates_failures_without_logging_private_content(tmp_path,caplog,kind):
+    import logging
+    import re
+    def upstream(request):
+        if kind=='upstream_failure':
+            raise httpx.ConnectError('private-exception-content',request=request)
+        return httpx.Response(200,json={'private':'private-response-content'},headers={'X-Request-ID':'backend-id'})
+    app=gateway.make_gateway(settings(tmp_path),transport=httpx.MockTransport(upstream))
+    request_headers=headers(Origin=PUBLIC,**{'X-Team-Request-ID':'forged-id',
+        'X-Request-ID':'private-client-id','Authorization':'private-token'})
+    if kind=='denied':request_headers['Tailscale-User-Login']='private-user@example.test'
+    with caplog.at_level(logging.INFO,logger='safemate.team_gateway'):
+        with TestClient(app,client=('127.0.0.1',1234)) as client:
+            response=client.post('/api/v1/drafts?secret=private-query',headers=request_headers,
+                json={'text':'private-work-conditions'})
+    assert response.status_code=={'ok':200,'denied':403,'upstream_failure':502}[kind]
+    trace_id=response.headers['x-team-request-id']
+    assert re.fullmatch('[a-f0-9]{32}',trace_id)
+    records=[json.loads(r.message) for r in caplog.records if r.name=='safemate.team_gateway']
+    assert len(records)==1
+    assert records[0]['request_id']==trace_id and records[0]['status']==response.status_code
+    assert records[0]['duration_ms']>=0
+    log=json.dumps(records)
+    for secret in ('private-','member@example.test',KEY,'drafts?','forged-id'):
+        assert secret not in log
+    if kind=='ok':assert response.headers['x-request-id']=='backend-id'
+
+
+def test_team_trace_ids_are_unique_even_for_same_browser_request(tmp_path):
+    app=gateway.make_gateway(settings(tmp_path))
+    with TestClient(app,client=('127.0.0.1',1234)) as client:
+        one=client.get('/',headers=headers())
+        two=client.get('/',headers=headers())
+    assert one.headers['x-team-request-id']!=two.headers['x-team-request-id']
