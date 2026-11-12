@@ -56,6 +56,20 @@ export function assessmentUpdatePayload(detail,changes={}) {
     tasks:detail.tasks.map(t=>({...pick(t,['task_id','name','description','conditions']),
       risk_items:t.risk_items.map(r=>({...pick(r,risks),measures:r.measures.map(m=>({text:m.text}))}))})),...structuredClone(changes)};
 }
+/** Use the exact previous query/version and accumulate only human-rejected candidates. */
+export function riskCandidateExclusionRequest(snapshot,rejectedIds) {
+  object(snapshot);text(snapshot.query);
+  if(snapshot.contract_version!=='risk-candidates-v1'||!Array.isArray(snapshot.items)||
+     !/^[0-9a-f]{64}$/.test(snapshot.search_fingerprint)) throw new TypeError('Complete candidate snapshot required.');
+  if(!Array.isArray(rejectedIds)||!rejectedIds.length) throw new TypeError('Choose candidates to exclude.');
+  const previous=snapshot.selection?.excluded_candidate_ids??[];
+  if(!Array.isArray(previous)) throw new TypeError('Invalid previous exclusions.');
+  const visible=new Set(snapshot.items.map(item=>item.candidate_id));
+  if(rejectedIds.some(value=>!visible.has(value))) throw new TypeError('Reject only candidates in the current response.');
+  const excluded=[...new Set([...previous,...rejectedIds])];
+  if(excluded.length>20||excluded.some(value=>typeof value!=='string'||!/^[0-9a-f]{64}$/.test(value))) throw new TypeError('Invalid candidate exclusions.');
+  return {query:snapshot.query,expected_search_fingerprint:snapshot.search_fingerprint,excluded_candidate_ids:excluded};
+}
 /** baseUrl is a server root. Temporary team key is not production user authentication. */
 export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeoutMs=45000,fetchImpl=globalThis.fetch}={}) {
   const base=new URL(baseUrl),local=['localhost','127.0.0.1','[::1]'].includes(base.hostname);
@@ -84,7 +98,7 @@ export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeo
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},timeoutMs);
     try {
       const response=await fetchImpl(url.toString(),{method,headers,...(encoded===undefined?{}:{body:encoded}),signal:controller.signal,credentials:'omit',cache:'no-store',redirect:'error'});
-      const requestId=response.headers.get('X-Request-ID');let data;
+      const requestId=response.headers.get('X-Request-ID')||response.headers.get('X-Team-Request-ID');let data;
       if (response.ok && binary) {
         if (response.headers.get('Content-Type')?.split(';')[0] !== binary.mimeType) {
           throw new RiskApiError('파일 응답 형식을 확인하세요.',{code:'INVALID_RESPONSE',status:response.status,requestId});
@@ -121,6 +135,7 @@ export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeo
     search:(q,k=5,o={})=>request('GET',`${p}/search`,{...o,query:{q:text(q),limit:integer(k,1,20)}}),
     searchCandidates:(v,o={})=>request('POST',`${p}/search/candidates`,{...o,body:object(v)}),
     searchRiskCandidates:(v,o={})=>request('POST',`${p}/search/risk-candidates`,{...o,body:object(v)}),
+    excludeRiskCandidates:(snapshot,rejected,o={})=>request('POST',`${p}/search/risk-candidates`,{...o,body:riskCandidateExclusionRequest(snapshot,rejected)}),
     clarify:(v,o={})=>request('POST',`${p}/search/clarify`,{...o,body:object(v)}),
     refine:(v,o={})=>request('POST',`${p}/search/refine`,{...o,body:object(v)}),
     createDraft:(v,k,o={})=>request('POST',`${p}/drafts`,{...o,body:object(v),requestKey:key(k)}),
