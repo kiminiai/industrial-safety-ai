@@ -6,16 +6,29 @@ import SiteEditor from '../components/SiteEditor';
 import WorkConditionQuestion from '../components/WorkConditionQuestion';
 import '../styles/pages.css';
 export default function TaskInputPage(){
- const navigate=useNavigate(),generation=useRef(null);
+ const navigate=useNavigate(),generation=useRef(null),resultHeading=useRef(null),titleInput=useRef(null),workInput=useRef(null);
  const [sites,setSites]=useState([]),[site,setSite]=useState(''),[siteName,setSiteName]=useState('');
  const [title,setTitle]=useState(''),[work,setWork]=useState(''),[conditions,setConditions]=useState('');
  const [author,setAuthor]=useState('');
  const [results,setResults]=useState(null),[selected,setSelected]=useState([]),[draft,setDraft]=useState(null),[picks,setPicks]=useState([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{let live=true;getApi().listSites({limit:100}).then(r=>{if(live){setSites(r.items);setSite(r.items[0]?.site_id||'');}}).catch(e=>live&&setError(errorMessage(e)));return()=>{live=false;};},[]);
+ useEffect(()=>{if(results&&resultHeading.current){resultHeading.current.focus({preventScroll:true});resultHeading.current.scrollIntoView({block:'start'});}},[results]);
  function invalidate(){setResults(null);setSelected([]);setDraft(null);setPicks([]);generation.current=null;}
  async function addSite(){if(!siteName.trim())return;setBusy(true);setError('');try{const s=await getApi().createSite({name:siteName});setSites(v=>[s,...v]);setSite(s.site_id);setSiteName('');}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
- async function search(e){e.preventDefault();invalidate();setBusy(true);setError('');try{const query=[title,work,conditions].filter(Boolean).join('\n');setResults(capabilities()?.risk_candidates?.enabled?await getApi().searchRiskCandidates({query}):await getApi().search(query,5));}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
+ async function search(e){
+   e.preventDefault();if(busy)return;
+   if(!site){setError('현장을 선택한 뒤 검색해 주세요.');return;}
+   if(!title.trim()){setError('작업명을 입력해 주세요.');titleInput.current?.focus();return;}
+   if(!work.trim()){setError('작업 내용을 입력해 주세요. 예: 수동 대차로 물품을 옮기며 경사면을 통과합니다.');workInput.current?.focus();return;}
+   setBusy(true);setError('');
+   try{
+     const query=[title.trim(),work.trim(),conditions.trim()].filter(Boolean).join('\n');
+     const next=capabilities()?.risk_candidates?.enabled?await getApi().searchRiskCandidates({query}):await getApi().search(query,5);
+     if(!Array.isArray(next?.items))throw new Error('검색 결과 형식을 확인할 수 없습니다. 다시 검색해 주세요.');
+     setResults(next);setSelected([]);setDraft(null);setPicks([]);generation.current=null;
+   }catch(e){setError(errorMessage(e));}finally{setBusy(false);}
+ }
  async function excludeCandidate(candidateId){
    if(!results||busy)return;
    setBusy(true);setError('');
@@ -43,20 +56,20 @@ export default function TaskInputPage(){
    navigate('/assessment/draft', {state:{payload}});
  }
  return <div className="chat-page"><header className="chat-header"><h2>위험요인 탐색</h2></header>
- <form onSubmit={search} className="api-fields"><label>현장<select aria-label="현장" value={site} onChange={e=>setSite(e.target.value)} disabled={busy}><option value="">현장을 선택하세요</option>{sites.map(s=><option key={s.site_id} value={s.site_id}>{s.name}</option>)}</select></label>
+ <form onSubmit={search} noValidate className="api-fields"><label>현장<select aria-label="현장" value={site} onChange={e=>setSite(e.target.value)} disabled={busy}><option value="">현장을 선택하세요</option>{sites.map(s=><option key={s.site_id} value={s.site_id}>{s.name}</option>)}</select></label>
  <label>새 현장명<input value={siteName} onChange={e=>setSiteName(e.target.value)} disabled={busy}/></label><button type="button" onClick={addSite} disabled={busy||!siteName.trim()}>현장 등록</button>
  {sites.some(s=>s.site_id===site)&&<SiteEditor key={site} site={sites.find(s=>s.site_id===site)} disabled={busy}
    onSaved={updated=>setSites(rows=>rows.map(s=>s.site_id===updated.site_id?updated:s))}/>}
- <label>작업명<input value={title} required maxLength={300} disabled={busy} onChange={e=>{setTitle(e.target.value);invalidate();}}/></label>
+ <label>작업명 (필수)<input aria-label="작업명" ref={titleInput} value={title} required maxLength={300} disabled={busy} onChange={e=>{setTitle(e.target.value);invalidate();}}/></label>
  <label>작성자 이름<input value={author} maxLength={100} disabled={busy} onChange={e=>setAuthor(e.target.value)}/></label>
- <label>작업 내용<textarea aria-label="작업 내용" value={work} required maxLength={8000} disabled={busy} onChange={e=>{setWork(e.target.value);invalidate();}}/></label>
+ <label>작업 내용 (필수)<textarea ref={workInput} aria-label="작업 내용" value={work} required maxLength={8000} disabled={busy} onChange={e=>{setWork(e.target.value);invalidate();}}/></label>
  <label>확인한 작업조건<textarea aria-label="확인한 작업조건" value={conditions} maxLength={1000} disabled={busy} onChange={e=>{setConditions(e.target.value);invalidate();}}/></label>
  {capabilities()?.clarification?.available && <WorkConditionQuestion title={title} conditions={conditions} disabled={busy}
    onApply={value=>{setConditions(value);invalidate();}}/>}
  <div className="api-actions"><button disabled={busy||!site}>{busy?'처리 중…':'위험요인 검색'}</button>
  <button type="button" disabled={busy||!site||!title.trim()} onClick={startManualDraft}>위험요인 직접 작성</button></div></form>
  {error&&<p className="api-notice api-error" role="alert">{error}</p>}
- {results&&<section className="hazard-recommendations"><h3>참고자료 선택</h3><p className="api-notice">선택한 근거 {selected.length}/10개. 초안에는 직접 선택한 대표·보조 근거만 사용합니다.</p><p className="api-notice">{results.notice}</p>
+ {results&&<section className="hazard-recommendations"><h3 ref={resultHeading} tabIndex={-1}>위험요인 검색 결과 · 후보 {results.items.length}개</h3><p>사용할 대표·보조 근거를 체크하면 아래 AI 초안 생성 버튼을 사용할 수 있습니다.</p><p className="api-notice">선택한 근거 {selected.length}/10개. 초안에는 직접 선택한 대표·보조 근거만 사용합니다.</p><p className="api-notice">{results.notice}</p>
  {results.review_status==='needs_human_review'&&<p className="api-notice">추천은 현장 적합성 검토 전입니다. 작업과 맞지 않는 후보는 제외하고, 필요한 위험요인이 빠졌는지도 확인하세요.</p>}
  {results.review_flags?.includes('RAW_POOL_DOMINATED_BY_DUPLICATE_RISKS')&&<p className="api-notice" role="status">비슷한 위험요인에 검색 문서가 집중돼 있습니다. 추천 개수가 현장의 모든 위험을 뜻하지 않습니다.</p>}
  {results.review_flags?.includes('FEWER_THAN_FIVE_CANDIDATES')&&results.items.length>0&&<p className="api-notice">현재 검색 범위에서 남은 후보는 {results.items.length}개입니다. 부족한 위험요인은 작업조건을 보완하거나 직접 작성해 주세요.</p>}
