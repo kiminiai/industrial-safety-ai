@@ -19,7 +19,7 @@ logger = logging.getLogger("safemate.team_gateway")
 MAX_REQUEST = 1024 * 1024
 MAX_RESPONSE = 32 * 1024 * 1024
 RESPONSE_HEADERS = {'content-type','content-disposition','x-request-id','retry-after',
-                    'x-assessment-warning-count','x-assessment-review-url'}
+                    'x-assessment-warning-count','x-assessment-review-url','x-tbm-template','x-tbm-version'}
 
 
 @dataclass

@@ -136,3 +136,18 @@ def test_team_trace_ids_are_unique_even_for_same_browser_request(tmp_path):
         one=client.get('/',headers=headers())
         two=client.get('/',headers=headers())
     assert one.headers['x-team-request-id']!=two.headers['x-team-request-id']
+
+
+def test_tbm_download_keeps_saved_version_and_template_through_team_gateway(tmp_path):
+    def api(request):
+        return httpx.Response(200,content=b'PK-synthetic-presentation',headers={
+            'Content-Type':'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+            'Content-Disposition':'attachment; filename="tbm.pptx"',
+            'X-TBM-Template':'tbm-test-v1','X-TBM-Version':'3','Set-Cookie':'must-not-leak'})
+    app=gateway.make_gateway(settings(tmp_path),transport=httpx.MockTransport(api))
+    with TestClient(app,client=('127.0.0.1',1234)) as client:
+        response=client.get('/api/v1/tbm/preparations/synthetic/education.pptx?version=3',headers=headers())
+    assert response.status_code==200 and response.content==b'PK-synthetic-presentation'
+    assert response.headers['x-tbm-template']=='tbm-test-v1'
+    assert response.headers['x-tbm-version']=='3'
+    assert 'set-cookie' not in response.headers
