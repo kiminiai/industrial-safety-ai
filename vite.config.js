@@ -33,7 +33,7 @@ export default defineConfig(({mode}) => {
     '^/ready$': upstream,
     '^/health$': upstream,
   };
-  const local = {host: '127.0.0.1', port: 5173, strictPort: true, cors: false, proxy};
+  const local = {host: '127.0.0.1', port: 8000, strictPort: true, cors: false, proxy};
   return {
     plugins: [react(), {name:'local-api', configureServer:protectLocalProxy, configurePreviewServer:protectLocalProxy}],
     server: local,

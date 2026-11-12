@@ -61,15 +61,21 @@
 }
 
 /*채팅페이지*/
-.chat-page{
+
+/* 위험요인 탐색 페이지 */
+.chat-page {
     display: flex;
     flex-direction: column;
+    flex: 1;
     height: 100%;
-  min-height: 600px;
-  background: white;
-  border-radius: 14px;
-  overflow: hidden;
+    min-height: 0;
+    background: white;
+    border-radius: 14px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scroll-behavior: smooth;
 }
+
 
 .chat-header {
   padding: 18px;
