@@ -1,6 +1,7 @@
 # Backend — MySQL + analysis search integration
 
 - [현재 PC의 사설 HTTPS 팀 개발 서버](docs/TEAM_SERVER.md)
+- [팀 서버 진단·비공개 백업·검증](docs/TEAM_OPERATIONS.md)
 
 위험성평가 작성 지원 백엔드. MySQL 전환은 사용자 승인에 따른 변경입니다.
 

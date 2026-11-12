@@ -1,8 +1,9 @@
 # 현재 PC를 팀 개발 서버로 사용하기 — 2026-11-12
 
 GitHub 최신 브랜치·이슈·PR을 확인했으나 공용 서버 주소나 원격 배포 완료 기록은 찾지 못했다.
-최신 인계서는 팀 서버 미배정으로 기록한다. 이는 클라우드 콘솔의 인스턴스 존재 여부를 직접 조회한 결과는 아니다.
-이번에는 이미 로그인된 이 PC의 Tailscale을 이용해 사설 HTTPS 개발 서버를 구성했다.
+분석 담당자가 엘리스 GPU 환경에서 BGE-M3 실험을 수행한 이력이 있다. 팀당 인스턴스 1개 제한을 고려해
+추가 인스턴스를 만들지 않으며, 서비스 테스트는 사용자가 선택한 이 PC의 Tailscale 사설 HTTPS 서버를 사용한다.
+학교 콘솔에서 현재 계정의 인스턴스 목록이 비어 있음을 확인했지만, 다른 생성자의 인스턴스 부재를 뜻하지 않는다.
 
 ## 접속 구조
 
@@ -107,3 +108,5 @@ PC 전기와 기존 인터넷은 사용한다. Tailscale 요금·무료 범위�
 
 공식 참고: [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve),
 [팀 개발 서버 공유](https://tailscale.com/docs/use-cases/application-testing/share-local-dev-server-with-team).
+
+서버 연결 진단과 비공개 DB 백업·검증은 [팀 서버 운영 도구](TEAM_OPERATIONS.md)를 따른다.

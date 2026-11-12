@@ -226,12 +226,17 @@ def backup_snapshot(db):
             'tables': tables, 'hashes': {k: digest(v) for k, v in tables.items()}}
 
 
-def restore_snapshot(db, backup):
+def validate_backup(backup):
+    """Check the backup envelope without connecting to or changing a database."""
+    if not isinstance(backup, dict):
+        raise ValueError('Expected a backup object.')
     supported = {'risk-backend-logical-v2', 'risk-backend-logical-v2-tbm-v1'}
     supported |= {name+'-observations-v1' for name in supported}
     if backup.get('format') not in supported or backup.get('schema_version') != t.SCHEMA_VERSION:
         raise ValueError('Unrecognized backup format.')
     tables = backup.get('tables', {})
+    if not isinstance(tables, dict) or not all(isinstance(rows,list) for rows in tables.values()):
+        raise ValueError('Backup tables must contain row lists.')
     has_tbm = '-tbm-v1' in backup['format']
     if backup['format'].endswith('-observations-v1') != ('field_observations' in tables):
         raise ValueError('Backup format and observation table set do not match.')
@@ -239,4 +244,9 @@ def restore_snapshot(db, backup):
         raise ValueError('Backup format and TBM table set do not match.')
     if backup.get('hashes') != {k: digest(v) for k, v in tables.items()}:
         raise ValueError('Backup hash validation failed.')
+    return tables
+
+
+def restore_snapshot(db, backup):
+    tables = validate_backup(backup)
     return apply_snapshot(db, tables)
