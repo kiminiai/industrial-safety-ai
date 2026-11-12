@@ -20,6 +20,7 @@ from .providers import local_model_from_env
 from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput, SiteUpdate
 from .assessment_csv import build_assessment_csv, MIME_TYPE as CSV_MIME
 from .repository import Repository
+from .release import running_commit
 from .public_corpus import install_public_routes
 from .candidate_api import install_candidate_routes, CONTRACT_VERSION as CANDIDATE_CONTRACT
 from .risk_candidate_api import install_risk_candidate_routes, CONTRACT_VERSION as RISK_CANDIDATE_CONTRACT
@@ -40,6 +41,7 @@ from .assessment_export import build_assessment_xlsx, MIME_TYPE as XLSX_MIME, TE
 
 def create_app(*, database=None, database_url=None, api_key=None, search_provider=None, draft_provider=None,
                model_timeout_seconds=None):
+    startup_commit = running_commit()
     if model_timeout_seconds is None:
         model_timeout_seconds=float(os.environ.get('MODEL_TIMEOUT_SECONDS','30'))
     excel_flag = os.environ.get('ASSESSMENT_EXCEL_EXPORT_ENABLED', '0')
@@ -138,7 +140,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     api=APIRouter(prefix='/api/v1',dependencies=[Depends(guard)])
     @api.get('/capabilities')
     def capabilities():
-        return {'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
+        return {'backend_commit':startup_commit,
+                'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
                 'search':search.status() if isinstance(search,AnalysisBM25Search) else None,
                 'model_connected':draft_provider is not None,'scope':'local_single_team',
                 'model_status':{'configured':draft_provider is not None,'reachability':'not_probed','quality_validated':False},

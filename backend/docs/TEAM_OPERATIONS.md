@@ -78,3 +78,29 @@ DNS_LOOKUP_FAILED는 해당 PC의 Use Tailscale DNS 설정을 우선 확인한�
 CONNECTED는 실행한 PC에서 DNS와 사설 HTTPS /ready 응답이 정상이라는 뜻이며 실제 화면·모델 생성·저장·출력 성공을 뜻하지 않는다. 서버 PC에서 성공해도 팀원 PC의 DNS 문제 해결을 증명하지 않는다.
 진단 결과에는 입력 URL·이메일·키·내부 예외 내용을 출력하지 않는다. 명령은 조회만 하며 DNS 설정·방화벽·권한을 바꾸지 않는다.
 신규 진단 시험 19개 통과. 기존 앱 코드를 변경하지 않는 독립 진단 도구로 추가했다.
+## 팀 호스트에 두 승인 브랜치 배포하기 · 2026-11-13
+
+팀에 공유한 Tailscale HTTPS 주소를 제공하는 Windows PC에서 실행한다. 사설 설정·접속 주소·로그인 계정은 Git 밖의 기존 runtime 폴더에 둔다. 배포는 백엔드 `integration/safemate-handoff-1111`와 프론트 `integration/safemate-ui-1111`를 사용한다. 분석 모듈은 인계된 E5 버전을 사용한다.
+
+백엔드 체크아웃에서 다음을 실행한다. `$runtimeDir`에는 서버에서 사용 중인 `team-server.json`과 `runtime-paths.json`이 있는 경로를 지정한다.
+
+```powershell
+git status --short --branch
+git pull --ff-only --no-tags origin integration/safemate-handoff-1111
+$runtimeDir = '<서버 PC의 기존 비공개 runtime 폴더>'
+.\backend\scripts\deploy_team.ps1 -RuntimeDir $runtimeDir -InspectOnly
+.\backend\scripts\deploy_team.ps1 -RuntimeDir $runtimeDir
+```
+
+실행기는 이 PC의 실제 Tailscale 이름과 기존 443 전달 대상, 브랜치·작업 폴더 상태, 각 수신 프로세스와 기존 실행기의 PID를 확인한다. 프론트는 지정 브랜치만 fast-forward하고 임시 위치에서 먼저 빌드한다. 기존 게이트웨이·API·Python 모델 수신 프로세스를 식별한 뒤 재시작하며 MySQL, 계정 허용 목록과 Tailscale 설정은 유지한다. PID가 누락되거나 다르면 해당 프로세스의 소유권을 서버에서 확인하고 기존 실행 방식으로 정상 종료한 뒤 다시 실행한다.
+
+배포 후 백엔드는 시작 시 확인한 Git 커밋을 팀 계정용 capabilities 응답에 제공한다. 동작 중인 프로세스는 후속 Git pull만으로 새 커밋을 보고하지 않는다. 검사기는 깨끗한 프론트 체크아웃으로 별도 빌드한 HTML·JS·CSS·기타 정적 파일을 HTTPS에서 받은 실제 바이트와 대조한다. 이어서 Chrome에서 새 시험 현장·평가표를 만들고 위험·현재 조치를 저장한 후 그 버전을 TBM에 연결한다. 변경 전과 변경 후 PPTX를 각각 내려받아 모든 장의 제목·본문·인용과 발표자 노트를 저장 버전과 비교한다. 시험은 생성한 자료만 수정하며 각 실행의 결과를 `deploy-verifications` 안의 별도 폴더에 기록한다.
+
+이미 배포했을 때 다른 팀원 PC에서 별도로 검사하려면 백엔드 `backend/`에서 다음을 실행한다. `$frontendDir`는 원격 프론트 브랜치를 받은 소스 폴더, `$teamUrl`은 Discord로 공유한 사설 HTTPS 루트다. Python 3, Node.js, Chrome 및 프론트의 `npm ci` 의존성을 사용한다. API 키는 입력하지 않는다.
+
+```powershell
+python -m scripts.check_team_release --url $teamUrl --frontend $frontendDir
+node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
+```
+
+검증기는 `team_https`와 `local_rehearsal`을 구분한다. `stage=connection`으로 종료하면 평가표 저장 및 출력 시험까지 도달하지 않은 것이다.
