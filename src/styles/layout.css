@@ -171,8 +171,9 @@
   min-width: 0;
   min-height: 0;
   padding: 18px 13px 30px;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .page-title {
