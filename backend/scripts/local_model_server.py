@@ -44,6 +44,11 @@ class Chat(BaseModel):
 @app.get('/health')
 def health():return {'status':'ok' if model is not None else 'loading','model':'Qwen2.5-1.5B-Instruct','device':'cpu','external_forwarding':False}
 
+@app.get('/v1/models')
+def models():
+    if model is None:raise HTTPException(503,'Model is loading')
+    return {'object':'list','data':[{'id':'qwen-local-dev','object':'model','owned_by':'local'}]}
+
 @app.post('/v1/chat/completions')
 def chat(request:Chat):
     if not lock.acquire(blocking=False):raise HTTPException(429,'Model busy')

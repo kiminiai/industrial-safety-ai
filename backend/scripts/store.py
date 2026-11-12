@@ -56,17 +56,25 @@ class Settings:
         self.key = secrets['api_key']
         if not re.fullmatch(r'[!-~]{32,}', self.key):
             raise ValueError('private-config.json의 API 키 형식을 확인하세요.')
+        self.llm_backend = config.get('llm_backend', 'ollama')
+        if self.llm_backend not in ('ollama', 'openai'):
+            raise ValueError('llm_backend에는 ollama 또는 openai를 지정하세요.')
         self.ports = {name: config.get(name + '_port', default) for name, default in
-                      [('mysql', 3306), ('ollama', 11434), ('api', 8020), ('ui', 5196)]}
+                      [('mysql', 3306), ('llm', config.get('ollama_port', 11434)), ('api', 8020), ('ui', 5196)]}
         if (any(type(p) is not int or not 1 <= p <= 65535 for p in self.ports.values())
                 or len(set(self.ports.values())) != len(self.ports)):
-            raise ValueError('MySQL·Ollama·API·화면에는 서로 다른 포트 번호가 필요합니다.')
+            raise ValueError('MySQL·모델·API·화면에는 서로 다른 포트 번호가 필요합니다.')
         self.db_name = config['mysql_database']
         self.db_url = URL.create('mysql+pymysql', username=config['mysql_user'],
                                  password=secrets['mysql_password'], host=LOOPBACK,
                                  port=self.ports['mysql'], database=self.db_name, query={'charset': 'utf8mb4'})
         self.frontend = (self.folder / config['frontend_path']).resolve()
-        self.model = config['ollama_model']
+        self.model = config.get('llm_model', config.get('ollama_model'))
+        if not isinstance(self.model, str) or not self.model.strip():
+            raise ValueError('실제 설치된 llm_model 또는 ollama_model 이름을 지정하세요.')
+        max_tokens = config.get('model_max_tokens', 1800 if self.llm_backend == 'ollama' else 600)
+        if type(max_tokens) is not int or not 1 <= max_tokens <= 4096:
+            raise ValueError('model_max_tokens는 1~4096 사이 정수여야 합니다.')
         self.mode = config['data_mode']
         if self.mode not in ('synthetic', 'prepared'):
             raise ValueError('data_mode에 synthetic 또는 prepared를 지정하세요.')
@@ -84,15 +92,17 @@ class Settings:
             'E5_MODEL_PATH': str((self.folder / config['e5_model_path']).resolve()),
             'E5_CACHE_PATH': str(self.folder / 'e5-cache'),
             'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1',
-            'LOCAL_LLM_BASE_URL': self.url('ollama') + '/v1', 'LOCAL_LLM_MODEL': self.model,
-            'LOCAL_MODEL_EGRESS_REVIEWED': '1', 'LOCAL_LLM_STRUCTURED_SCHEMA': '1',
-            'MODEL_TIMEOUT_SECONDS': '180', 'MODEL_MAX_TOKENS': '1800',
+            'LOCAL_LLM_BASE_URL': self.url('llm') + '/v1', 'LOCAL_LLM_MODEL': self.model,
+            'LOCAL_MODEL_EGRESS_REVIEWED': '1',
+            'LOCAL_LLM_STRUCTURED_SCHEMA': '1' if self.llm_backend == 'ollama' else '0',
+            'MODEL_TIMEOUT_SECONDS': '180', 'MODEL_MAX_TOKENS': str(max_tokens),
             'ASSESSMENT_EXCEL_EXPORT_ENABLED': '1', 'ASSESSMENT_CSV_EXPORT_ENABLED': '1',
             'TBM_PREPARATION_ENABLED': '1', 'TBM_PPTX_EXPORT_ENABLED': '1',
             'CORS_ORIGINS': self.url('ui'), 'PYTHONUTF8': '1', 'PYTHONPATH': '',
         }
 
     def url(self, component):
+        if component == 'ollama': component = 'llm'  # Existing private configurations remain valid.
         return f'http://{LOOPBACK}:{self.ports[component]}'
 
 
@@ -103,11 +113,17 @@ def check_dependencies(cfg):
     finally:
         db.close()
     with httpx.Client(trust_env=False, timeout=5) as client:
-        response = client.get(cfg.url('ollama') + '/api/tags')
+        path = '/api/tags' if cfg.llm_backend == 'ollama' else '/v1/models'
+        response = client.get(cfg.url('llm') + path)
         response.raise_for_status()
-        models = {item['name'] for item in response.json()['models']}
-    if cfg.model not in models and cfg.model + ':latest' not in models:
-        raise ValueError('설정한 모델이 로컬 Ollama 목록에 없습니다. ollama list로 이름을 확인하세요.')
+        data = response.json()
+        field, key = ('models', 'name') if cfg.llm_backend == 'ollama' else ('data', 'id')
+        if not isinstance(data, dict) or not isinstance(data.get(field), list):
+            raise ValueError('로컬 모델 목록 응답 형식을 확인하세요.')
+        models = {item[key] for item in data[field] if isinstance(item, dict) and isinstance(item.get(key), str)}
+    accepted = {cfg.model, cfg.model + ':latest'} if cfg.llm_backend == 'ollama' else {cfg.model}
+    if not accepted.intersection(models):
+        raise ValueError('설정한 모델이 로컬 모델 서버 목록에 없습니다. 모델 이름과 서버를 확인하세요.')
 
 
 def check_running(cfg):
@@ -128,7 +144,7 @@ def check_running(cfg):
         home = ui.get('/')
         if home.status_code != 200 or 'id="root"' not in home.text:
             raise ValueError('매장 화면의 첫 페이지를 확인할 수 없습니다.')
-    print('MySQL, 로컬 Ollama 모델, E5 검색 원본, 웹 화면과 API 연결 확인 완료.', flush=True)
+    print('MySQL, 로컬 모델, E5 검색 원본, 웹 화면과 API 연결 확인 완료.', flush=True)
 
 
 def wait_ready(client, url, process, name, seconds):
@@ -174,7 +190,8 @@ def running_stack(cfg):
         def start(name, args, folder, env):
             log = stack.enter_context((cfg.folder / (name + '.log')).open('ab'))
             child = subprocess.Popen(args, cwd=folder, env={**os.environ, **env},
-                                     stdout=log, stderr=log)
+                                     stdout=log, stderr=log,
+                                     creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
             stack.callback(stop_child, child)
             return child
 

@@ -1,0 +1,15 @@
+{
+  "data_mode": "synthetic",
+  "frontend_path": "../frontend",
+  "analysis_path": "../analysis",
+  "e5_model_path": "../models/e5",
+  "mysql_database": "safemate_demo",
+  "mysql_user": "risk_backend",
+  "mysql_port": 3306,
+  "llm_backend": "openai",
+  "llm_port": 8001,
+  "llm_model": "qwen-local-dev",
+  "model_max_tokens": 600,
+  "api_port": 8020,
+  "ui_port": 5196
+}

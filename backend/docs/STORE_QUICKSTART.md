@@ -6,10 +6,10 @@
 
 | 사용 상황 | 제안 | 확인할 점 |
 |---|---|---|
-| 지금 매장 PC 한 대에서 개발 또는 시연 | 매장 PC에 MySQL 8.4, E5, Ollama와 화면을 함께 실행합니다. 앱 로그인 없이 해당 PC의 브라우저에서 접속합니다. | 새 장비 구입·클라우드 임대 없이 해당 PC에서 한 건을 직접 생성해 응답시간을 확인합니다. |
-| 여러 장소에서 동일한 DB로 팀 시험 | 엘리스클라우드 런박스 M-4(4 vCore, RAM 16 GiB), SSH-Only를 첫 시험 후보로 제안합니다. DB와 모델은 한 서버에 두고 팀원별 SSH 포트 전달로 화면에 접속합니다. | 팀 서버 미배정. CPU 구성에서 한 명의 초안 생성부터 재현한 뒤 동시 요청 대기시간을 측정해 증설을 결정합니다. 기관별 선택 가능 유형과 요금은 배정 시 확인합니다. |
+| 지금 매장 PC 한 대에서 개발 또는 시연 | 매장 PC에 MySQL 8.4, E5, 로컬 Qwen과 화면을 함께 실행합니다. 생성 모델 서버는 Ollama 또는 기존 Python 서버를 선택합니다. 앱 로그인 없이 해당 PC의 브라우저에서 접속합니다. | 새 장비 구입·클라우드 임대 없이 해당 PC에서 한 건을 직접 생성해 응답시간을 확인합니다. |
+| 여러 장소에서 동일한 DB로 팀 시험 | 프로젝트 운영 공지의 허용 사양인 G-NAHPM-10(A100 MIG 1g-10GB), CPU 2 vCore, RAM 24 GiB, 저장소 512 GiB를 기준으로 합니다. 팀당 인스턴스 1개 제한을 지킵니다. | 인계 기록상 공용 서버 미배정이며 이번 PC에서 접속 정보는 확인되지 않았습니다. 기존 팀 인스턴스와 연결 정보를 먼저 확인하고 임의의 다른 유형·추가 인스턴스를 생성하지 않습니다. 실제 서버 성능·배포는 아직 미검증입니다. |
 
-M-4는 공식 목록에 있는 규격입니다. 위 사양은 이 서비스용 제안이고 서버에서 측정한 결과는 아직 없습니다. [엘리스 런박스 사양과 접속 방식](https://help.elice.io/help/docs/elicecloud/ondemand/create-instances) · [엘리스 런박스 운영·과금 안내](https://help.elice.io/help/docs/elicecloud/ondemand/)
+기존 M-4 제안은 프로젝트 운영 공지의 생성 제한과 달라 위 허용 사양으로 정정했습니다. 일반 서비스 목록이 프로젝트의 생성 권한을 대신하지 않습니다. [엘리스 런박스 사양과 접속 방식](https://help.elice.io/help/docs/elicecloud/ondemand/create-instances) · [엘리스 런박스 운영·과금 안내](https://help.elice.io/help/docs/elicecloud/ondemand/)
 
 ## 매장 Windows PC 최초 준비
 
@@ -102,3 +102,22 @@ Ollama가 켜져 있어야 모델을 등록할 수 있습니다. 생성 모델�
 기존 자료를 사용하려면 `store.json`에서 `data_mode`를 `prepared`로 정하고 대상 DB 이름, `corpus_path`(검증된 JSONL), `source_sha256`(그 DB에 적재된 원본 해시)을 지정합니다. 현재 조치, 평가표, 관찰 기록까지 다른 PC로 옮길 때는 [인계서의 DB 백업·복원 절차](INTEGRATION_HANDOFF_20261111.md#팀-설치와-복원)를 따릅니다. Git으로 이동하는 범위는 코드·문서·합성 시연 자료입니다.
 
 팀 공용 서버를 배정받으면 같은 구성을 그 서버에서 실행합니다. 개발팀의 첫 접속은 제공받은 SSH 연결 명령에 `-L 127.0.0.1:5196:127.0.0.1:5196`을 추가하고 각자의 브라우저에서 로컬 화면 주소를 여는 방식입니다. 매장 직원 여러 명이 상시 접속할 서비스는 별도 운영 배포가 필요합니다. 이번 검증 범위는 단일 PC 개발·시연입니다.
+
+## 기존 Python Qwen 서버를 사용하는 PC — 11월 12일 추가
+
+이 PC에 이미 검증된 Python Qwen 서버가 있으면 Ollama를 새로 설치할 필요 없이 실행기를 사용할 수 있습니다.
+[Python 서버 설정 예시](store.python.example.json)의 경로와 DB 포트를 이 PC에 맞추고, 비공개 설정의 다음 항목을 사용합니다.
+
+- llm_backend: openai
+- llm_port: 8001
+- llm_model: qwen-local-dev
+- model_max_tokens: 600
+
+모델 서버는 별도 프로세스로 먼저 실행돼 있어야 합니다. 기존 [CPU 모델 실행 환경](LOCAL_ENVIRONMENT_20261111.txt)을 사용하거나
+별도 모델 환경에서 scripts/local_model_server.py를 실행합니다. /health가 ok이며 /v1/models에 qwen-local-dev가 있어야 합니다.
+store 실행기는 모델·DB를 새로 설치하거나 종료하지 않으며 자신이 시작한 API·화면만 종료합니다.
+기존 ollama_model/ollama_port 설정은 계속 지원합니다. 두 서버 사이에 자동 대체는 없습니다.
+
+이후 prepare-demo/start/check 명령은 위와 같습니다. 기존 자료 모드에서는 prepare-demo를 실행하지 않습니다.
+Python 모델은 JSON object 응답 모드와 기본 600토큰, Ollama는 기존 JSON schema 모드와 기본 1800토큰을 사용합니다.
+토큰 한도는 실제 모델 서버에 맞춰 model_max_tokens로 설정할 수 있습니다.

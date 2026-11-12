@@ -42,7 +42,12 @@ def install_assistant(api, provider, semaphore, *, enabled):
             raise DomainError('MODEL_BUSY', '다른 생성 요청이 처리 중입니다.', 429)
 
         prompt = ('사용자가 직접 말한 사실을 TBM 입력 칸에 분류하세요. quote는 사용자 message의 정확한 부분 문자열이어야 합니다. '
-                  '추론하거나 조언을 추가하지 마세요. 알 수 없으면 빈 목록을 반환하세요. 필드별 제안은 한 개입니다.')
+                  '추론하거나 조언을 추가하지 마세요. 알 수 없으면 빈 목록을 반환하세요. 필드별 제안은 한 개입니다. '
+                  'Classify the Korean user message into TBM fields. Never translate or rewrite the quote. '
+                  'For a message containing one weather fact, copy the full original message exactly as quote. '
+                  'Example input message: 날씨는 맑습니다. Example output: '
+                  '{"proposals":[{"field":"weather","quote":"날씨는 맑습니다."}]}. '
+                  'Use only field identifiers from field_labels. If unsure return {"proposals":[]}.')
         async with semaphore:
             raw = await provider.json_chat(prompt, {'message': data.message, 'field_labels': LABELS},
                                            Suggestions.model_json_schema())
