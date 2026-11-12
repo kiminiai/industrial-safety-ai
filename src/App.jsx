@@ -9,12 +9,14 @@ import AssessmentDraftPage from "./pages/AssessmentDraftPage";
 import AssessmentListPage from "./pages/AssessmentListPage";
 import TBMPage from "./pages/TBMPage";
 import AssessmentConfirmPage from "./pages/AssessmentConfirmPage";
+import {isConnected} from './api/connection';
+import './styles/api-integration.css';
 
 // 로그인 여부 확인
 function RequireAuth() {
     const userRole = sessionStorage.getItem("userRole");
 
-    if (!userRole) {
+    if (!userRole || !isConnected()) {
         return <Navigate to="/" replace/>;
     }
 
