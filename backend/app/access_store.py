@@ -7,7 +7,7 @@ import secrets
 import re
 import time
 from sqlalchemy import (MetaData,Table,Column,String,Integer,Text,ForeignKey,CheckConstraint,
-                        UniqueConstraint,create_engine,select,insert,update,inspect)
+                        UniqueConstraint,Index,create_engine,select,insert,update,inspect)
 from sqlalchemy.engine import make_url
 from .errors import DomainError
 
@@ -30,6 +30,14 @@ notifications=Table('service_notifications',metadata,Column('sequence',Integer,p
 requests=Table('service_notification_requests',metadata,Column('sender_id',String(64),ForeignKey(users.c.user_id),primary_key=True),
     Column('request_key',String(100),primary_key=True),Column('request_hash',String(64),nullable=False),
     Column('response_json',Text,nullable=False))
+visits=Table('service_page_visits',metadata,
+    Column('user_id',String(64),ForeignKey(users.c.user_id),primary_key=True),
+    Column('visit_id',String(64),primary_key=True),Column('page_id',String(80),nullable=False),
+    Column('step_id',String(80),nullable=False),Column('revision',Integer,nullable=False),
+    Column('elapsed_ms',Integer,nullable=False),Column('active_ms',Integer,nullable=False),
+    Column('outcome',String(20),nullable=False),Column('received_at',Integer,nullable=False),
+    Column('updated_at',Integer,nullable=False),Column('payload_hash',String(64),nullable=False))
+Index('ix_service_page_visits_received',visits.c.received_at)
 
 
 def password_hash(password):

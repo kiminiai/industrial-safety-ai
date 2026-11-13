@@ -57,6 +57,8 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
         return user
 
     def private(response):response.headers['Cache-Control']='no-store'
+    from .visit_api import install_visit_routes
+    install_visit_routes(api,available,actor,admin)
 
     @api.post('/auth/login')
     def login(data:Login,response:Response):
