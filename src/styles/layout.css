@@ -166,16 +166,24 @@
   background: var(--blue-light);
 }
 
+
 .main-content {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   padding: 18px 13px 30px;
   overflow-y: auto;
   overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
 }
+
+/* 채팅 페이지에서는 가운데 대화 영역만 스크롤 */
+.main-content:has(.chat-page) {
+  overflow: hidden;
+  min-height: 0;
+}
+
 
 .page-title {
   margin: 0 0 6px;
