@@ -155,3 +155,8 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ## 계정·알림·체류 시간 DB 복원 후속
 
 별도 빈 DB만 대상으로 하는 복원 도구와 체크섬 포함 백업 형식을 추가했다. 기존 데이터를 삭제·덮어쓰는 기능은 없다. 복원 세션은 모두 폐기한다. 운영 DB 복원이나 집 PC 이전은 실행하지 않았다. [ACCESS_DB_RESTORE.md](ACCESS_DB_RESTORE.md)에 절차와 실제 격리 MySQL 검증 결과를 정리했다.
+
+
+## 계정·알림·체류 시간 추가 운영 점검
+
+`scripts.check_access_service`로 별도 DB 스키마·실행 Tailscale 식별·기존 업무 접근·본인 알림함·체류 집계 권한·수집 계약을 읽기 전용 확인한다. 데이터 삽입·알림 발송·모델 호출은 하지 않는다. [ACCESS_SERVICE_CHECK.md](ACCESS_SERVICE_CHECK.md)의 명령과 한계를 따른다.
