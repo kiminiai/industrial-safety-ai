@@ -324,3 +324,368 @@
   cursor: not-allowed;
   opacity: 1;
 }
+
+
+/* =====================================
+   위험요인 탐색 페이지
+===================================== */
+
+.task-input-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  min-height: 100%;
+  padding-bottom: 24px;
+}
+/* 페이지 제목 */
+
+.task-input-header {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.task-input-header .page-title {
+    margin: 0;
+}
+
+.task-input-header .page-description {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 입력 카드 */
+
+.task-input-card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 22px;
+    border-radius: 14px;
+    background: white;
+}
+
+/* 섹션 제목 */
+
+.task-section-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+.task-section-heading h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+.task-section-heading p {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 필수 표시 */
+
+.required-mark {
+    color: #e05252;
+    font-weight: 700;
+}
+
+/* 작업 정보 입력 폼 */
+
+.task-input-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.task-input-form > label,
+.task-site-register > label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.task-input-form input,
+.task-input-form select,
+.task-input-form textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    outline: none;
+    background: white;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.6;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.task-input-form input:focus,
+.task-input-form select:focus,
+.task-input-form textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(55, 110, 234, 0.08);
+}
+
+.task-input-form input::placeholder,
+.task-input-form textarea::placeholder {
+    color: #a5afc0;
+}
+
+.task-input-form textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.task-input-form input:disabled,
+.task-input-form select:disabled,
+.task-input-form textarea:disabled {
+    background: #f5f7fb;
+    cursor: not-allowed;
+}
+
+/* 현장 등록 */
+
+.task-site-register {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 10px;
+}
+
+.task-site-register button {
+    min-height: 39px;
+    padding: 0 16px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    background: var(--blue-light);
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.task-site-register button:hover:not(:disabled) {
+    background: #e1eaff;
+}
+
+.task-site-register button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 검색 / 직접 작성 버튼 */
+
+.task-input-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.task-input-actions button {
+    min-height: 46px;
+    padding: 11px 14px;
+    border: none;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #315da9, #193875);
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.task-input-actions button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #3769c5, #20458e);
+}
+
+.task-input-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.task-input-actions .secondary-action {
+    border: 1px solid var(--blue-border);
+    background: white;
+    color: var(--navy);
+}
+
+.task-input-actions .secondary-action:hover:not(:disabled) {
+    background: var(--blue-light);
+}
+
+/* =====================================
+   위험요인 검색 결과
+===================================== */
+
+.task-result-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    padding: 22px;
+    border-radius: 14px;
+    background: white;
+}
+
+.task-result-section .task-section-heading {
+    margin-bottom: 0;
+}
+
+.task-result-section .task-section-heading h2 {
+    font-size: 17px;
+}
+
+.task-result-section .api-notice {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 검색 후보 그룹 */
+
+.api-candidate-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.api-candidate-group > button:not(.gen-button) {
+    align-self: flex-end;
+    padding: 7px 11px;
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text-sub);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.api-candidate-group > button:hover:not(:disabled) {
+    background: var(--blue-light);
+    color: var(--navy);
+}
+
+.api-candidate-group > button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 검색 근거 내용 */
+
+.api-reference {
+    max-width: 100%;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.api-candidate-group small,
+.api-support small {
+    display: block;
+    margin-top: 7px;
+    color: var(--text-sub);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+/* 보조 문서 */
+
+.api-support {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px;
+    border-top: 1px solid #e7ecf7;
+}
+
+.api-support > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.api-support pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.task-result-section details summary {
+    padding: 10px;
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* 초안 후보 */
+
+.task-result-section > .hazard-card {
+    width: 100%;
+}
+
+/* 모바일 대응 */
+
+@media (max-width: 600px) {
+    .task-input-card,
+    .task-result-section {
+        padding: 16px;
+    }
+
+    .task-site-register {
+        grid-template-columns: 1fr;
+    }
+
+    .task-site-register button {
+        width: 100%;
+    }
+
+    .task-input-actions {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* 스크롤바 디자인 */
+.main-content {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #cbd5e8 transparent;
+}
+
+/* Chrome, Edge, Safari */
+.main-content::-webkit-scrollbar {
+  width: 5px;
+}
+
+.main-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.main-content::-webkit-scrollbar-thumb {
+  background: #cbd5e8;
+  border-radius: 10px;
+}
+
+.main-content::-webkit-scrollbar-thumb:hover {
+  background: #8fa5ce;
+}
