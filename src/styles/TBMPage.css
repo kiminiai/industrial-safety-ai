@@ -1,11 +1,12 @@
 /*전체 페이지 */
 
 .tbm-page {
-    height: 100%;
-    min-height: 0;
     display: flex;
     flex-direction: column;
-    overflow: hidden;
+    width: 100%;
+    min-height: 100%;
+    padding-bottom: 30px;
+    overflow: visible;
 }
 
 .tbm-page * {
@@ -22,12 +23,6 @@
     flex-shrink: 0;
 }
 
-.tbm-form {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding-bottom: 20px;
-}
 
 .tbm-header h1 {
     margin: 0 0 6px;
