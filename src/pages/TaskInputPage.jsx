@@ -1,5 +1,5 @@
-import {useEffect, useRef, useState} from "react";
-import {useNavigate} from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
     getApi,
@@ -7,7 +7,7 @@ import {
     capabilities,
 } from "../api/connection";
 
-import {newRequestKey} from "../api/risk-api.mjs";
+import { newRequestKey } from "../api/risk-api.mjs";
 import SiteEditor from "../components/SiteEditor";
 
 import "../styles/pages.css";
@@ -33,9 +33,6 @@ export default function TaskInputPage() {
             id: 1,
             role: "assistant",
             content: `안녕하세요! SafeMate AI입니다. 👋
-
-위험성평가 작성을 도와드릴게요.
-
 정확한 위험요인을 탐색할 수 있도록 아래 내용을 입력해 주세요.
 
 1. 작업명
@@ -66,7 +63,7 @@ export default function TaskInputPage() {
         let live = true;
 
         getApi()
-            .listSites({limit: 100})
+            .listSites({ limit: 100 })
             .then((r) => {
                 if (live) {
                     setSites(r.items || []);
@@ -102,30 +99,55 @@ export default function TaskInputPage() {
 
     // 입력한 메시지에서 작업 정보 구분
     function parseWorkInfo(text) {
-        const titleMatch = text.match(
-            /작업명\s*[:：]\s*(.+)/
-        );
+        const lines = text.split("\n");
 
-        const workMatch = text.match(
-            /작업\s*내용\s*[:：]\s*([\s\S]+)/
-        );
+        function getField(label) {
+            const startIndex = lines.findIndex((line) =>
+                new RegExp(`^\\s*${label}\\s*[:：]`).test(line)
+            );
 
-        const lines = text
-            .split("\n")
-            .map((line) => line.trim())
-            .filter(Boolean);
+            if (startIndex === -1) return "";
+
+            const firstLine = lines[startIndex].replace(
+                new RegExp(`^\\s*${label}\\s*[:：]\\s*`),
+                ""
+            );
+
+            const followingLines = [];
+
+            for (
+                let i = startIndex + 1;
+                i < lines.length;
+                i++
+            ) {
+                if (
+                    /^\s*(작업명|작업\s*내용|작업조건)\s*[:：]/.test(
+                        lines[i]
+                    )
+                ) {
+                    break;
+                }
+
+                followingLines.push(lines[i]);
+            }
+
+            return [firstLine, ...followingLines].join("\n").trim();
+        }
 
         const parsedTitle =
-            titleMatch?.[1]?.trim() ||
-            lines[0]?.replace(/^작업명\s*[:：]\s*/, "") ||
+            getField("작업명") ||
+            lines[0]?.trim() ||
             "위험성평가 작업";
 
         const parsedWork =
-            workMatch?.[1]?.trim() || text.trim();
+            getField("작업 내용") || text.trim();
+
+        const parsedConditions = getField("작업조건");
 
         return {
             title: parsedTitle,
             work: parsedWork,
+            conditions: parsedConditions,
         };
     }
 
@@ -162,7 +184,7 @@ export default function TaskInputPage() {
 
         setTitle(info.title);
         setWork(info.work);
-        setConditions("");
+        setConditions(info.conditions);
 
         setResults(null);
         setSelected([]);
@@ -173,12 +195,13 @@ export default function TaskInputPage() {
         const query = [
             info.title,
             info.work,
+            info.conditions,
         ]
             .filter(Boolean)
             .join("\n");
 
         const next = capabilities()?.risk_candidates?.enabled
-            ? await getApi().searchRiskCandidates({query})
+            ? await getApi().searchRiskCandidates({ query })
             : await getApi().search(query, 5);
 
         if (!Array.isArray(next?.items)) {
@@ -192,7 +215,9 @@ export default function TaskInputPage() {
         addMessage(
             "assistant",
             next.items.length
-                ? `작업 정보를 확인했습니다.\n\n관련 위험요인 ${next.items.length}개를 찾았습니다. 아래 카드에서 위험성평가에 포함할 근거를 선택해 주세요.`
+                ? `작업 정보를 확인했습니다.
+
+관련 위험요인 ${next.items.length}개를 찾았습니다. 아래 카드에서 위험성평가에 포함할 근거를 선택해 주세요.`
                 : "입력하신 작업 정보와 관련된 위험요인을 찾지 못했습니다. 작업 내용을 구체적으로 입력하거나 다시 검색해 주세요."
         );
     }
@@ -241,48 +266,6 @@ export default function TaskInputPage() {
         setDraft(null);
         setPicks([]);
         generation.current = null;
-    }
-
-    // 검색 후보 제외
-    async function excludeCandidate(candidateId) {
-        if (!results || busy) return;
-
-        setBusy(true);
-        setError("");
-
-        try {
-            const next = await getApi().excludeRiskCandidates(
-                results,
-                [candidateId]
-            );
-
-            const valid = new Set(
-                next.items
-                    .flatMap((item) => [
-                        item,
-                        ...(item.supporting_documents || []),
-                    ])
-                    .map((item) => item.evidence.chunk_id)
-            );
-
-            setResults(next);
-            setSelected((old) =>
-                old.filter((id) => valid.has(id))
-            );
-
-            setDraft(null);
-            setPicks([]);
-            generation.current = null;
-
-            addMessage(
-                "assistant",
-                "선택한 위험요인 후보를 제외했습니다. 남은 후보를 확인해 주세요."
-            );
-        } catch (e) {
-            setError(errorMessage(e));
-        } finally {
-            setBusy(false);
-        }
     }
 
     // 선택한 근거로 AI 초안 생성
@@ -341,7 +324,9 @@ export default function TaskInputPage() {
             addMessage(
                 "assistant",
                 d.data.candidates.length
-                    ? `선택한 근거를 바탕으로 AI 초안을 생성했습니다.\n\n아래 후보 중 평가표에 포함할 위험요인을 선택해 주세요.`
+                    ? `선택한 근거를 바탕으로 AI 초안을 생성했습니다.
+
+아래 후보 중 평가표에 포함할 위험요인을 선택해 주세요.`
                     : "선택한 근거에 맞는 초안 후보가 없습니다. 다른 참고 근거를 선택해 주세요."
             );
         } catch (e) {
@@ -399,7 +384,6 @@ export default function TaskInputPage() {
             {/* 채팅 헤더 */}
             <header className="chat-header">
                 <div className="chat-profile">
-
                     <div>
                         <h2>SafeMate AI</h2>
                         <p>위험성평가 도우미</p>
@@ -479,11 +463,10 @@ export default function TaskInputPage() {
                 {/* 검색된 위험요인 */}
                 {results && results.items.length > 0 && (
                     <div className="hazard-recommendations">
-
-                        <h3>추천 위험요인</h3>
+                        <h3>관련 위험요인</h3>
 
                         <p className="hazard-guide">
-                            위험성평가에 포함할 근거를 선택해 주세요.
+                            위험성평가에 포함할 위험요인을 선택해 주세요.
                             최대 10개까지 선택할 수 있습니다.
                         </p>
 
@@ -508,7 +491,9 @@ export default function TaskInputPage() {
                                             ) && selected.length >= 10)
                                         }
                                         onChange={() =>
-                                            toggleSelected(r.evidence.chunk_id)
+                                            toggleSelected(
+                                                r.evidence.chunk_id
+                                            )
                                         }
                                     />
 
@@ -546,62 +531,36 @@ export default function TaskInputPage() {
                                     </div>
                                 </label>
 
+                                {/* 추가 근거 확인 */}
                                 {r.supporting_documents?.length > 1 && (
                                     <details className="api-reference">
                                         <summary>
-                                            보조 문서{" "}
-                                            {r.supporting_documents.length - 1}개 보기
+                                            관련 근거{" "}
+                                            {r.supporting_documents.length - 1}
+                                            건 보기
                                         </summary>
 
                                         {r.supporting_documents
                                             .filter(
-                                                (s) => s.document_id !== r.document_id
+                                                (s) =>
+                                                    s.document_id !== r.document_id
                                             )
                                             .map((s) => (
-                                                <label
+                                                <div
                                                     className="api-support"
                                                     key={s.document_id}
                                                 >
-                                                    <input
-                                                        type="checkbox"
-                                                        checked={selected.includes(
-                                                            s.evidence.chunk_id
-                                                        )}
-                                                        disabled={
-                                                            busy ||
-                                                            (!selected.includes(
-                                                                s.evidence.chunk_id
-                                                            ) && selected.length >= 10)
-                                                        }
-                                                        onChange={() =>
-                                                            toggleSelected(
-                                                                s.evidence.chunk_id
-                                                            )
-                                                        }
-                                                    />
+                                                    <strong>
+                                                        {s.document_id}
+                                                    </strong>
 
-                                                    <div>
-                                                        <strong>{s.document_id}</strong>
-                                                        <pre>{s.evidence.text}</pre>
-                                                    </div>
-                                                </label>
+                                                    <pre>
+                                                        {s.evidence.text}
+                                                    </pre>
+                                                </div>
                                             ))}
                                     </details>
                                 )}
-
-                                {capabilities()?.risk_candidates?.human_exclusion &&
-                                    r.candidate_id && (
-                                        <button
-                                            type="button"
-                                            className="candidate-exclude"
-                                            disabled={busy}
-                                            onClick={() =>
-                                                excludeCandidate(r.candidate_id)
-                                            }
-                                        >
-                                            이 후보 제외
-                                        </button>
-                                    )}
                             </div>
                         ))}
 
@@ -629,13 +588,6 @@ export default function TaskInputPage() {
                                 서버의 LLM이 연결되어 있지 않습니다.
                             </p>
                         )}
-                    </div>
-                )}
-
-                {/* 검색 결과가 없을 때 */}
-                {results && !results.items.length && (
-                    <div className="chat-message assistant">
-                        검색 결과가 없습니다. 작업 정보를 보완해 다시 입력해 주세요.
                     </div>
                 )}
 
@@ -671,7 +623,8 @@ export default function TaskInputPage() {
 
                                     <small>
                                         참고 근거:{" "}
-                                        {c.citation_chunk_ids?.join(", ") || "없음"}
+                                        {c.citation_chunk_ids?.join(", ") ||
+                                            "없음"}
                                     </small>
                                 </div>
                             </label>
@@ -698,14 +651,15 @@ export default function TaskInputPage() {
                     </div>
                 )}
 
+                {/* 로딩 메시지 */}
                 {busy && (
                     <div className="chat-message assistant chat-loading">
-                        <span className="loading-dot"/>
+                        <span className="loading-dot" />
                         처리 중입니다. 잠시만 기다려 주세요.
                     </div>
                 )}
 
-                <div ref={messagesEndRef}/>
+                <div ref={messagesEndRef} />
             </div>
 
             {/* 오류 메시지 */}
@@ -717,25 +671,25 @@ export default function TaskInputPage() {
 
             {/* 메시지 입력 */}
             <div className="chat-input-area">
-        <textarea
-            placeholder="입력 예시
-                        작업명: 물류창고 물품 운반 작업
+                <textarea
+                    placeholder={`입력 예시
+작업명: 물류창고 물품 운반 작업
 작업 내용: 수동 운반 대차를 이용해 물품을 운반하고 적재합니다.
-작업조건: 창고 내부 통로가 좁으며, 물품 운반 중 다른 작업자와 동선이 겹칠 수 있습니다."
-            value={input}
-            disabled={busy}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-                if (
-                    e.key === "Enter" &&
-                    !e.shiftKey
-                ) {
-                    e.preventDefault();
-                    handleSend();
-                }
-            }}
-            rows={3}
-        />
+작업조건: 창고 내부 통로가 좁으며, 물품 운반 중 다른 작업자와 동선이 겹칠 수 있습니다.`}
+                    value={input}
+                    disabled={busy}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (
+                            e.key === "Enter" &&
+                            !e.shiftKey
+                        ) {
+                            e.preventDefault();
+                            handleSend();
+                        }
+                    }}
+                    rows={3}
+                />
 
                 <button
                     type="button"
@@ -749,7 +703,6 @@ export default function TaskInputPage() {
             <p className="chat-guide">
                 AI 추천 결과는 참고자료이며 실제 현장 상황을 확인한 후 사용해 주세요.
             </p>
-
         </div>
     );
 }

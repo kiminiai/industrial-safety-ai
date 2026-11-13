@@ -184,13 +184,20 @@
   border: none;
   border-radius: 8px;
   background: var(--navy);
-  color: var(--blue-light);
+  color: white;
   font-size: 11px;
   font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
 }
 
 .chat-site-register button:hover:not(:disabled) {
-  background: #dce7ff;
+  background: #294f9e;
+}
+
+.chat-site-register button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* 대화 영역 */
@@ -411,120 +418,95 @@
   opacity: 1;
 }
 
-/* 보조 문서 */
+/* =====================================
+   관련 근거
+===================================== */
 
 .chat-page .api-reference {
   display: block;
   width: 100%;
-  max-width: 100%;
   min-width: 0;
+  padding: 10px 12px;
 
-  padding: 11px;
-  overflow: hidden;
-
-  border: 1px solid #e1e8f7;
-  border-radius: 10px;
+  border: 1px solid #e5ebf8;
+  border-radius: 9px;
 
   background: #f8faff;
   color: var(--text);
 
   font-size: 11px;
-  line-height: 1.7;
+  line-height: 1.6;
 }
 
 .chat-page .api-reference summary {
+  position: relative;
+  padding: 2px 0;
+
   color: var(--navy);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
+
   cursor: pointer;
+  list-style: none;
 }
 
-.chat-page .api-reference > div {
+.chat-page .api-reference summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-page .api-reference summary::after {
+  content: "＋";
+  float: right;
+  color: var(--blue);
+  font-size: 12px;
+}
+
+.chat-page .api-reference[open] summary::after {
+  content: "－";
+}
+
+.chat-page .api-support {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
   width: 100%;
   min-width: 0;
   margin-top: 10px;
-}
+  padding: 11px;
 
-.chat-page .api-reference p {
-  margin: 7px 0;
-  overflow-wrap: anywhere;
-}
-
-.chat-page .api-reference pre {
-  max-width: 100%;
-  max-height: 280px;
-  margin: 8px 0;
-  padding: 10px;
-
-  overflow: auto;
-
-  border-radius: 8px;
-  background: white;
-  color: var(--text);
-
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 1.6;
-}
-
-.api-support {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
-
-  width: 100%;
-  min-width: 0;
-  padding: 12px;
-
-  border-top: 1px solid #e7ecf7;
-}
-
-.api-support > input {
-  flex-shrink: 0;
-  margin-top: 3px;
-}
-
-.api-support > div {
-  flex: 1;
-  min-width: 0;
-}
-
-.api-support strong {
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
-.api-support pre {
-  max-width: 100%;
-  margin: 7px 0;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-family: inherit;
-  font-size: 10px;
-  line-height: 1.6;
-}
-
-/* 후보 제외 */
-
-.candidate-exclude {
-  align-self: flex-end;
-  padding: 7px 11px;
-
-  border: 1px solid var(--blue-border);
-  border-radius: 8px;
+  border-top: 1px solid #e5ebf8;
+  border-radius: 7px;
 
   background: white;
-  color: var(--text-sub);
-  font-size: 10px;
 }
 
-.candidate-exclude:hover:not(:disabled) {
-  background: var(--blue-light);
+.chat-page .api-support strong {
   color: var(--navy);
+  font-size: 10px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.chat-page .api-support pre {
+  width: 100%;
+  max-width: 100%;
+  max-height: 220px;
+  margin: 0;
+  padding: 9px;
+
+  overflow: auto;
+
+  border-radius: 6px;
+  background: #f6f8fc;
+  color: var(--text-sub);
+
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.6;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 /* 오류 및 로딩 */
