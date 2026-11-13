@@ -150,3 +150,8 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ## 후속 적용 — Tailscale 기반, 별도 로그인 없음
 
 별도 앱 로그인은 사용하지 않는다. 승인된 Tailscale 구성원 정보로 알림 권한만 식별하도록 실제 API·게이트웨이에 적용했다. 비밀번호 계정 bootstrap은 사용하지 않는다. 기존 검색·저장·출력을 강제 로그인으로 막지 않는다. 최신 운영 설정과 프론트 연결은 [TAILSCALE_NOTIFICATION_HANDOFF.md](TAILSCALE_NOTIFICATION_HANDOFF.md)가 앞선 계정 준비 기록에 우선한다.
+
+
+## 계정·알림·체류 시간 DB 복원 후속
+
+별도 빈 DB만 대상으로 하는 복원 도구와 체크섬 포함 백업 형식을 추가했다. 기존 데이터를 삭제·덮어쓰는 기능은 없다. 복원 세션은 모두 폐기한다. 운영 DB 복원이나 집 PC 이전은 실행하지 않았다. [ACCESS_DB_RESTORE.md](ACCESS_DB_RESTORE.md)에 절차와 실제 격리 MySQL 검증 결과를 정리했다.
