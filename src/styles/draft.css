@@ -195,3 +195,89 @@
     min-height: 95px;
   }
 }
+
+
+/* AI 제안 및 참고 근거 */
+.api-reference {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--blue-border);
+  border-radius: 14px;
+  background: #fff;
+  box-sizing: border-box;
+  overflow: visible;
+  box-shadow: 0 3px 12px rgba(40, 75, 140, 0.05);
+}
+
+.api-reference summary {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.api-reference[open] summary {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e7ecf7;
+}
+
+.api-reference > div {
+  width: 100%;
+  min-width: 0;
+  margin-top: 16px;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.api-reference > div > p {
+  margin: 0 0 12px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #f3f6ff;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+.api-reference > div > div {
+  width: 100%;
+  min-width: 0;
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #e7ecf7;
+  border-radius: 10px;
+  background: #fafbff;
+  box-sizing: border-box;
+}
+
+.api-reference > div > div p {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.api-reference pre {
+  width: 100%;
+  max-width: 100%;
+  max-height: 350px;
+  margin: 0;
+  padding: 14px;
+  overflow: auto;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid #e7ecf7;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
