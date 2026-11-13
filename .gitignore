@@ -3,6 +3,3 @@
 __pycache__/
 .idea/
 node_modules/
-dist/
-test-results/
-playwright-report/
