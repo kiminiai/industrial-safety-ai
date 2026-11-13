@@ -33,6 +33,28 @@ def test_numeric_loopback_llm_address_accepted(url):
 def test_local_server_review_required():
     with pytest.raises(ValueError,match='review'): LocalChatProvider(base_url='http://127.0.0.1:8001/v1',model='test')
 
+
+@pytest.mark.parametrize('missing',[False,True])
+def test_v2_requires_explicit_proposals_and_preserves_generation_schema(missing):
+    schema=GeneratedDraft.model_json_schema();before=copy.deepcopy(schema);seen=[]
+    value={'hazard':'시험 위험','citation_chunk_ids':['selected'],'suggested_current_measures':None}
+    if not missing:value['proposed_reduction_measures']=['시험 제안']
+    def handler(request):
+        payload=json.loads(request.content);seen.append(payload)
+        return httpx.Response(200,json={'choices':[{'finish_reason':'stop','message':{
+            'content':json.dumps({'candidates':[value]},ensure_ascii=False)}}]})
+    provider=LocalChatProvider(base_url='http://127.0.0.1:8001/v1',model='synthetic',egress_reviewed=True,
+        transport=httpx.MockTransport(handler))
+    async def run():return await provider.generate(work_text='가상',evidence=[{'chunk_id':'selected','text':'원문'}],schema=schema)
+    if missing:
+        with pytest.raises(DomainError) as exc:asyncio.run(run())
+        assert exc.value.code=='INVALID_MODEL_OUTPUT'
+    else:assert json.loads(asyncio.run(run()))['candidates'][0]['proposed_reduction_measures']==['시험 제안']
+    sent=json.loads(seen[0]['messages'][0]['content'].split('\nJSON Schema:\n')[1])
+    assert 'proposed_reduction_measures' in sent['$defs']['GroundedCandidate']['required']
+    assert sent['$defs']['GroundedCandidate']['properties']['citation_chunk_ids']['items']['enum']==['selected']
+    assert schema==before and provider.prompt_version=='risk-draft-v2'
+
 @pytest.mark.parametrize('case,expected',[
     ('valid',None),('redirect','MODEL_HTTP_ERROR'),('servererror','MODEL_HTTP_ERROR'),
     ('html','MODEL_PROTOCOL_ERROR'),('empty','MODEL_PROTOCOL_ERROR'),

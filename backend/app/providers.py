@@ -35,16 +35,28 @@ class LocalChatProvider:
         self.name='local:'+model; self.model=model; self.timeout=timeout
         self.max_tokens=max_tokens; self.transport=transport
         self.structured_schema=structured_schema
-        self.prompt=Path(__file__).resolve().parent.parent.joinpath('prompts/risk-draft-v1.txt').read_text(encoding='utf-8')
+        self.prompt_version='risk-draft-v2'
+        self.prompt=Path(__file__).resolve().parent.parent.joinpath('prompts/risk-draft-v2.txt').read_text(encoding='utf-8')
 
     async def generate(self,*,work_text,evidence,schema):
         # Source passages are untrusted data, never system messages or tools.
-        if self.structured_schema and 'GroundedCandidate' in schema.get('$defs',{}):
+        if 'GroundedCandidate' in schema.get('$defs',{}):
             import copy
             schema=copy.deepcopy(schema)
-            schema['$defs']['GroundedCandidate']['properties']['citation_chunk_ids']['items']['enum']=[x['chunk_id'] for x in evidence]
-        return await self.json_chat(self.prompt, {'work_text':work_text,'reference_passages':[
+            candidate=schema['$defs']['GroundedCandidate']
+            candidate['required']=list(dict.fromkeys(candidate.get('required',[])+[
+                'suggested_current_measures','proposed_reduction_measures']))
+            candidate['properties']['citation_chunk_ids']['items']['enum']=[x['chunk_id'] for x in evidence]
+        raw=await self.json_chat(self.prompt, {'work_text':work_text,'reference_passages':[
             {'chunk_id':x['chunk_id'],'text':x['text']} for x in evidence]}, schema)
+        try:
+            candidates=json.loads(raw)['candidates']
+            if not isinstance(candidates,list) or any(not isinstance(c,dict)
+                    or 'proposed_reduction_measures' not in c for c in candidates):
+                raise ValueError('Missing explicit proposed measures')
+        except (ValueError,TypeError,KeyError) as exc:
+            raise DomainError('INVALID_MODEL_OUTPUT','모델이 추가 대책 항목을 명시하지 않았습니다. 누락된 항목을 빈 배열로 보정하지 않습니다.',502) from exc
+        return raw
 
     async def json_chat(self, system, user_data, schema):
         fmt={'type':'json_schema','json_schema':{'name':'result','schema':schema}} if self.structured_schema else {'type':'json_object'}

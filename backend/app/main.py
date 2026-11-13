@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from .db import Database, database_url_from_env
 from .errors import DomainError
 from .generation import DraftService
+from .draft_review import review_packet, review_csv
 from .integrations import DisabledSearch
 from .analysis_search import AnalysisBM25Search, search_from_env
 from .security import RequestBoundaryMiddleware
@@ -209,6 +210,15 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return await drafts.generate(data,idempotency_key)
     @api.get('/drafts/{run_id}')
     def draft_run(run_id:str): return repo.draft_run(run_id)
+    @api.get('/drafts/{run_id}/review')
+    def draft_quality_review(run_id:str,response:Response):
+        response.headers['Cache-Control']='no-store'
+        return review_packet(repo.draft_run(run_id))
+    @api.get('/drafts/{run_id}/review.csv')
+    def draft_quality_review_csv(run_id:str):
+        payload=review_csv(review_packet(repo.draft_run(run_id)))
+        return Response(payload,media_type='text/csv',headers={
+            'Cache-Control':'no-store','Content-Disposition':'attachment; filename="draft-quality-review.csv"'})
     @api.post('/drafts/{run_id}/assessment-preview',response_model=AssessmentPreview)
     def assessment_preview(run_id:str,data:PreviewRequest,response:Response):
         run = repo.draft_run(run_id)

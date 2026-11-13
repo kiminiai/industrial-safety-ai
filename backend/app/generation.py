@@ -55,7 +55,7 @@ class DraftService:
                 if existing: return None,dict(existing)
             run_id=new_id('run')
             c.execute(insert(t.ai_runs).values(run_id=run_id,work_text=request.work_text,
-                model_name=self.provider.name,prompt_version='risk-draft-v1',status='running',created_at=now()))
+                model_name=self.provider.name,prompt_version=getattr(self.provider,'prompt_version','risk-draft-v1'),status='running',created_at=now()))
             c.executemany(insert(t.retrieval_evidence),[
                 {'run_id':run_id,'chunk_id':e['chunk_id'],'rank':i+1,'used_in_output':0}
                 for i,e in enumerate(evidence)])

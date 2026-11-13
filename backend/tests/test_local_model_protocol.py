@@ -18,3 +18,13 @@ def test_no_prose_fragment_control_or_extra_field_repair(text):
 
 def test_no_citation_replacement():
     with pytest.raises(ValueError):normalize_content(json.dumps(result()),{'chk_other'})
+
+
+def test_missing_proposals_are_not_silently_converted_to_an_empty_list():
+    value=result();del value['candidates'][0]['proposed_reduction_measures']
+    with pytest.raises(ValueError,match='explicitly'):normalize_content(json.dumps(value),{'chk_selected'})
+
+
+def test_explicit_no_proposal_remains_empty_without_invention():
+    value=result();value['candidates'][0]['proposed_reduction_measures']=[]
+    assert json.loads(normalize_content(json.dumps(value),{'chk_selected'}))==value

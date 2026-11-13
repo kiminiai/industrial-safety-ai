@@ -46,6 +46,12 @@ def normalize_content(content, allowed_ids):
     # Accept only an entire JSON code block, not explanatory prose or fragments.
     if text.startswith('```json\n') and text.endswith('\n```'):
         text=text[8:-4].strip()
+    import json
+    raw=json.loads(text)
+    if isinstance(raw,dict) and isinstance(raw.get('candidates'),list):
+        if any(not isinstance(item,dict) or 'proposed_reduction_measures' not in item
+               for item in raw['candidates']):
+            raise ValueError('Model must explicitly return proposed measures, including an empty list when unsupported.')
     result=GeneratedDraft.model_validate_json(text)
     if any(cid not in allowed_ids for item in result.candidates for cid in item.citation_chunk_ids):
         raise ValueError('Model cited an unselected source.')
