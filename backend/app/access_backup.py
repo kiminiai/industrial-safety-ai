@@ -25,7 +25,12 @@ def validate(data):
         raise ValueError('Unsupported backup version')
     if data['sha256']!=digest({k:v for k,v in data.items() if k!='sha256'}):raise ValueError('Backup checksum differs')
     tables=data['tables']
-    if not isinstance(tables,dict) or set(tables)!=set(metadata.tables):raise ValueError('Backup tables differ')
+    expected=set(metadata.tables)
+    if not isinstance(tables,dict) or set(tables) not in (expected,expected-{'service_tbm_input_drafts'}):
+        raise ValueError('Backup tables differ')
+    # Earlier v2 backups predate unfinished input storage; preserve compatibility
+    # after verifying their original checksum, without inventing unfinished inputs.
+    tables={**tables,'service_tbm_input_drafts':tables.get('service_tbm_input_drafts',[])}
     for table in metadata.sorted_tables:
         rows=tables[table.name]
         if not isinstance(rows,list):raise ValueError('Invalid rows')

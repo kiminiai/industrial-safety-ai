@@ -43,6 +43,13 @@ def test_source_target_and_corruption_are_rejected_without_changes(stores):
     assert all(not rows for rows in snapshot(target)['tables'].values())
 
 
+def test_previous_six_table_v2_backup_restores_with_empty_input_drafts(stores):
+    source,target,token=stores;data=snapshot(source)
+    del data['tables']['service_tbm_input_drafts'];checksum(data)
+    restore_empty(target,data)
+    assert snapshot(target)['tables']['service_tbm_input_drafts']==[]
+
+
 @pytest.mark.parametrize('kind',['columns','type','duplicate','foreign','role'])
 def test_invalid_snapshot_is_rejected_before_insert(stores,kind):
     source,target,token=stores;data=snapshot(source);row=data['tables']['service_users'][0]

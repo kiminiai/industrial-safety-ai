@@ -38,6 +38,11 @@ visits=Table('service_page_visits',metadata,
     Column('outcome',String(20),nullable=False),Column('received_at',Integer,nullable=False),
     Column('updated_at',Integer,nullable=False),Column('payload_hash',String(64),nullable=False))
 Index('ix_service_page_visits_received',visits.c.received_at)
+input_drafts=Table('service_tbm_input_drafts',metadata,
+    Column('user_id',String(64),ForeignKey(users.c.user_id),primary_key=True),
+    Column('draft_id',String(64),primary_key=True),Column('version',Integer,nullable=False),
+    Column('input_json',Text,nullable=False),Column('created_at',Integer,nullable=False),
+    Column('updated_at',Integer,nullable=False))
 
 
 def password_hash(password):
