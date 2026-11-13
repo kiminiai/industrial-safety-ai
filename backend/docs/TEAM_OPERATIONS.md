@@ -140,3 +140,8 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 매장에서는 `$runtimeDir = Join-Path $env:USERPROFILE 'SafeMate\TeamServer'`를 사용한다. `runtime-paths.json`의 `runtime_profile`이 `store`이면 기존 MySQL과 Ollama를 사용하는 매장 실행기를 선택한다. 배포 시 API와 팀 게이트웨이만 재시작한다. 일반 로그인 시에는 이미 배포한 정적 파일을 사용한다.
 
 검색 원본 이전 전 `search_backend=disabled`인 설치에서는 검증 결과에 `assessment_entry=manual_awaiting_corpus`를 기록한다. 직접 작성, MySQL 저장, 실제 모델을 사용한 TBM 변경, PPTX 대조까지 검사한다. E5 연결 후에는 기본 검사인 `e5_draft`가 선택한 근거와 초안 실행 기록까지 대조한다. 수동 점검 명령에 `--awaiting-corpus`를 지정한 경우에도 서버가 실제 검색 비활성 상태인지 검사한다.
+
+
+## 별도 계정·알림 DB 운영 준비 · 2026-11-13
+
+권한·알림 API는 별도 MySQL DB를 사용한다. 기존 업무 스냅샷에 포함되지 않는다. 최초 관리자 비밀번호는 운영자가 비표시 입력하며 팀원 이메일·Tailscale 승인을 앱 계정으로 자동 변환하지 않는다. 비공개 설정·계정 DB 백업은 Git 밖에 보관한다. 서버 이전 시 별도 이전 검증이 필요하다. 현재 변경은 API 구현·격리 DB 검증이며 기존 프론트의 전체 인증을 활성화한 배포가 아니다. 설정·백업 명령과 남은 프론트 인계는 [AUTH_NOTIFICATION_API.md](AUTH_NOTIFICATION_API.md)를 따른다.

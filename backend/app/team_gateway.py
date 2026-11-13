@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from .release import running_commit
 
 logger = logging.getLogger("safemate.team_gateway")
@@ -168,11 +168,33 @@ def make_gateway(cfg: GatewaySettings, *, transport=None):
                 return JSONResponse({'error':{'code':'REQUEST_TOO_LARGE'}},status_code=413)
             chunks.append(chunk)
         headers = {'X-Project-Key':cfg.project_key}
-        for name in ('content-type','idempotency-key'):
+        for name in ('content-type','idempotency-key','authorization'):
             if name in request.headers: headers[name] = request.headers[name]
         target = request.url.path
         if request.url.query: target += '?' + request.url.query
         try:
+            if request.method=='GET' and request.url.path=='/api/v1/notifications/events':
+                upstream=await app.state.upstream.send(app.state.upstream.build_request(
+                    'GET',cfg.api_origin+target,headers=headers),stream=True)
+                if upstream.status_code==200 and upstream.headers.get('content-type','').startswith('text/event-stream'):
+                    async def events_body():
+                        total=0
+                        try:
+                            async for part in upstream.aiter_bytes():
+                                total+=len(part)
+                                if total>MAX_RESPONSE:return
+                                yield part
+                        finally:await upstream.aclose()
+                    return StreamingResponse(events_body(),media_type='text/event-stream',headers={'X-Accel-Buffering':'no'})
+                try:
+                    pieces=[];size=0
+                    async for part in upstream.aiter_bytes():
+                        size+=len(part)
+                        if size>MAX_RESPONSE:return JSONResponse({'error':{'code':'UPSTREAM_RESPONSE_TOO_LARGE'}},status_code=502)
+                        pieces.append(part)
+                    return Response(b''.join(pieces),status_code=upstream.status_code,
+                        headers={k:v for k,v in upstream.headers.items() if k.lower() in RESPONSE_HEADERS})
+                finally:await upstream.aclose()
             # A full URL prevents a //path request from changing the upstream host.
             async with app.state.upstream.stream(request.method, cfg.api_origin + target,
                     headers=headers, content=b''.join(chunks)) as upstream:

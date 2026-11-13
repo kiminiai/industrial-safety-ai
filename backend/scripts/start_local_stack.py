@@ -52,6 +52,9 @@ def main():
     if env['SEARCH_BACKEND']=='e5':
         env.update(E5_MODEL_PATH=paths['e5_model_path'],E5_CACHE_PATH=paths['e5_cache_path'],
                    HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1')
+    if paths.get('access_enabled'):
+        env.update(AUTH_API_ENABLED='1',AUTH_DATABASE_URL=private['auth_database_url'],
+                   AUTH_ENFORCEMENT_ENABLED='1' if paths.get('access_enforced') else '0')
     if not listening(3307):
         mysql=runtime/'mysql/mysql-8.4.13-winx64'
         if not (runtime/'mysql-data/mysql').exists():raise RuntimeError('Initialize the private development database first.')

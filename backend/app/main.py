@@ -14,6 +14,8 @@ from .db import Database, database_url_from_env
 from .errors import DomainError
 from .generation import DraftService
 from .draft_review import review_packet, review_csv
+from .access_store import AccessStore
+from .access_api import install_access_routes
 from .integrations import DisabledSearch
 from .analysis_search import AnalysisBM25Search, search_from_env
 from .security import RequestBoundaryMiddleware
@@ -41,7 +43,7 @@ from .assessment_export import build_assessment_xlsx, MIME_TYPE as XLSX_MIME, TE
 
 
 def create_app(*, database=None, database_url=None, api_key=None, search_provider=None, draft_provider=None,
-               model_timeout_seconds=None):
+               model_timeout_seconds=None,access_store=None,enforce_user_auth=None):
     startup_commit = running_commit()
     if model_timeout_seconds is None:
         model_timeout_seconds=float(os.environ.get('MODEL_TIMEOUT_SECONDS','30'))
@@ -71,12 +73,24 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     else:
         db=database
     repo=Repository(db); search=search_provider if search_provider is not None else DisabledSearch()
+    access_enabled=os.environ.get('AUTH_API_ENABLED','0')
+    enforcement=os.environ.get('AUTH_ENFORCEMENT_ENABLED','0')
+    if access_enabled not in ('0','1') or enforcement not in ('0','1'):
+        raise RuntimeError('Authentication flags must be 0 or 1')
+    owns_access=access_store is None and access_enabled=='1'
+    if owns_access:
+        access_store=AccessStore(os.environ['AUTH_DATABASE_URL'])
+    if enforce_user_auth is None:enforce_user_auth=enforcement=='1'
+    if enforce_user_auth and access_store is None:raise RuntimeError('User authentication must be configured first')
+    if access_store is not None and access_store.engine.url==db.engine.url:
+        raise RuntimeError('Use a separate account/notification database')
     if draft_provider is None: draft_provider=local_model_from_env()
     drafts=DraftService(repo,draft_provider,model_timeout_seconds)
     @asynccontextmanager
     async def lifespan(app):
         nonlocal search, observations_enabled
         try:
+            if access_store is not None:access_store.check_ready()
             if db.is_test: db.initialize()
             else: db.check_ready(deep=True)
             with db.engine.connect() as connection:
@@ -88,6 +102,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             yield
         finally:
             if owns_db: db.close()
+            if owns_access:access_store.engine.dispose()
     app=FastAPI(title='위험성평가 작성 지원 API',version='0.8.0',lifespan=lifespan,
                 description='로컬 단일 팀용 작성 지원 API. TBM 준비 초안은 선택적으로 제공하며, 실제 교육 실시·AI 최종 판정·승인은 제공하지 않습니다.')
     app.state.repository=repo
@@ -95,11 +110,15 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',') if s.strip()]
     if '*' in allowed: raise RuntimeError('Wildcard CORS is not enabled in this development package.')
     app.add_middleware(CORSMiddleware,allow_origins=allowed,allow_credentials=False,
-                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition','X-TBM-Template','X-TBM-Version'])
+                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Authorization','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition','X-TBM-Template','X-TBM-Version'])
 
-    async def guard(x_project_key: Annotated[str | None,Header()]=None):
+    async def guard(request:Request,x_project_key: Annotated[str | None,Header()]=None):
         if not x_project_key or not x_project_key.isascii() or not secrets.compare_digest(x_project_key,token):
             raise DomainError('UNAUTHORIZED','프로젝트 접근 키가 필요합니다.',401)
+        if enforce_user_auth and request.url.path not in ('/api/v1/auth/login','/api/v1/capabilities'):
+            actor=access_store.authenticate(request.headers.get('authorization'))
+            if request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin':
+                raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 권한이 필요합니다.',403)
     def idempotency(idempotency_key: Annotated[str | None,Header()]=None):
         if not idempotency_key or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',idempotency_key):
             raise DomainError('IDEMPOTENCY_KEY_REQUIRED','8~100자의 고유 Idempotency-Key가 필요합니다.',422)
@@ -132,6 +151,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     @app.get('/ready')
     def ready():
         try:
+            if access_store is not None:access_store.probe()
             db.check_ready()
             if tbm_enabled: check_tbm_ready(db)
         except (SQLAlchemyError,RuntimeError):
@@ -139,9 +159,13 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return {'status':'ready'}
 
     api=APIRouter(prefix='/api/v1',dependencies=[Depends(guard)])
+    install_access_routes(api,repo,access_store)
     @api.get('/capabilities')
     def capabilities():
         return {'backend_commit':startup_commit,
+                'user_access':{'configured':access_store is not None,'workflow_enforced':bool(enforce_user_auth),
+                    'roles':['admin','worker'],'notifications':'in_app_and_sse' if access_store is not None else 'disabled',
+                    'browser_os_push':False},
                 'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
                 'search':search.status() if isinstance(search,AnalysisBM25Search) else None,
                 'model_connected':draft_provider is not None,'scope':'local_single_team',
@@ -152,7 +176,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'assessment_list_filters':True,
                 'site_update':{'enabled':True,'conflict_check':'expected_name_and_location'},
                 'field_observations':{'enabled':observations_enabled,'assessment_reference':'immutable_revision'},
-                'assessment_csv':{'enabled':csv_enabled,'formula_escape':True,'role_authorization':False},
+                'assessment_csv':{'enabled':csv_enabled,'formula_escape':True,'role_authorization':bool(enforce_user_auth)},
                 'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
                                     'result_stage':'document_retrieval','final_model_selected':isinstance(search,AnalysisE5Search)},
                 'risk_candidates':{'enabled':isinstance(search,AnalysisE5Search),'contract':RISK_CANDIDATE_CONTRACT,
@@ -161,7 +185,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                                    'exclusion_requires_search_fingerprint':True,'review_flags':True},
                 'public_source_catalog':{'enabled':True,'purpose_filter':True,'relevance_search':False},
                 'assessment_excel':{'enabled':excel_enabled,'template':TEMPLATE_VERSION,
-                                    'role_authorization':False,'production_ready':False},
+                                    'role_authorization':bool(enforce_user_auth),'production_ready':False},
                 'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
                                    'request_adaptation':tbm_enabled and bool(getattr(draft_provider,'local_only',False)) and callable(getattr(draft_provider,'json_chat',None)),
                                    'conversational_input':tbm_enabled and callable(getattr(draft_provider,'json_chat',None)),

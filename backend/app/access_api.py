@@ -1,0 +1,178 @@
+"""Backend-only login, administrator reminders and private in-app notification delivery."""
+import asyncio
+import hashlib
+import json
+import re
+import secrets
+from typing import Literal
+import anyio
+from fastapi import Depends,Header,Query,Request,Response
+from fastapi.responses import StreamingResponse
+from pydantic import Field,ConfigDict
+from sqlalchemy import select,insert,update,func
+from .models import StrictModel
+from .errors import DomainError
+from . import tables as business
+from .access_store import users,sessions,notifications,requests
+
+
+class Login(StrictModel):
+    model_config=ConfigDict(str_strip_whitespace=False)
+    username:str=Field(min_length=1,max_length=100,pattern=r'^[A-Za-z0-9_.@-]+$')
+    password:str=Field(min_length=1,max_length=256)
+
+
+class NewUser(Login):
+    password:str=Field(min_length=12,max_length=256)
+    display_name:str=Field(min_length=1,max_length=100,pattern=r'\S')
+    role:Literal['admin','worker']='worker'
+
+
+class Reminder(StrictModel):
+    assessment_id:str=Field(min_length=1,max_length=120)
+    expected_version:int=Field(ge=1)
+    recipient_ids:list[str]=Field(min_length=1,max_length=100)
+
+
+class UserAccessUpdate(StrictModel):
+    role:Literal['admin','worker']
+    active:bool=Field(strict=True)
+    expected_role:Literal['admin','worker']
+    expected_active:bool=Field(strict=True)
+
+
+def install_access_routes(api,repo,store):
+    def available():
+        if store is None:raise DomainError('AUTH_NOT_CONFIGURED','사용자 인증 API가 설정되지 않았습니다.',503)
+        return store
+
+    def actor(authorization:str|None=Header(None)):return available().authenticate(authorization)
+
+    def admin(user=Depends(actor)):
+        if user['role']!='admin':raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
+        return user
+
+    def private(response):response.headers['Cache-Control']='no-store'
+
+    @api.post('/auth/login')
+    def login(data:Login,response:Response):
+        private(response);return available().login(data.username.lower(),data.password)
+
+    @api.get('/auth/me')
+    def me(response:Response,user=Depends(actor)):
+        private(response);return user
+
+    @api.post('/auth/logout')
+    def logout(request:Request,response:Response,user=Depends(actor)):
+        available().logout(request.headers.get('authorization'));private(response);return {'logged_out':True}
+
+    @api.post('/admin/users',status_code=201)
+    def create_user(data:NewUser,response:Response,user=Depends(admin)):
+        private(response);return available().create_user(data.username.lower(),data.password,data.display_name,data.role)
+
+    @api.get('/admin/users')
+    def recipients(response:Response,user=Depends(admin),role:Literal['admin','worker']='worker',
+                   limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0,le=100000)):
+        with available().engine.connect() as c:
+            rows=c.execute(select(users).where(users.c.role==role,users.c.active==1)
+                .order_by(users.c.username).limit(limit).offset(offset)).mappings()
+            result=[available().public(row) for row in rows]
+        private(response);return {'items':result}
+
+    @api.put('/admin/users/{user_id}')
+    def change_access(user_id:str,data:UserAccessUpdate,response:Response,user=Depends(admin)):
+        with available().transaction() as c:
+            admins=list(c.execute(select(users.c.user_id).where(users.c.role=='admin',users.c.active==1)
+                .order_by(users.c.user_id).with_for_update()).scalars())
+            row=c.execute(select(users).where(users.c.user_id==user_id).with_for_update()).mappings().first()
+            if not row:raise DomainError('NOT_FOUND','사용자를 찾지 못했습니다.',404)
+            if row['role']!=data.expected_role or bool(row['active'])!=data.expected_active:
+                raise DomainError('VERSION_CONFLICT','현재 사용자 권한을 다시 확인하세요.',409)
+            if row['role']=='admin' and row['active'] and (data.role!='admin' or not data.active) and len(admins)<=1:
+                raise DomainError('LAST_ADMIN_REQUIRED','최소 한 명의 활성 관리자가 필요합니다.',409)
+            c.execute(update(users).where(users.c.user_id==user_id).values(role=data.role,active=int(data.active)))
+            if row['role']!=data.role or bool(row['active'])!=data.active:
+                c.execute(update(sessions).where(sessions.c.user_id==user_id).values(revoked=1))
+        private(response);return {**available().public({**row,'role':data.role}),'active':data.active}
+
+    @api.get('/admin/assessments/incomplete')
+    def incomplete(response:Response,user=Depends(admin),limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0,le=100000)):
+        with repo.db.session() as c:
+            rows=c.execute(select(business.assessments).where(business.assessments.c.document_state=='draft')
+                .order_by(business.assessments.c.updated_at,business.assessments.c.assessment_id).limit(limit).offset(offset))
+            result=[dict(row) for row in rows]
+        private(response);return {'items':result,'state_meaning':'draft_only_not_safety_or_approval'}
+
+    @api.post('/notifications/reminders',status_code=201)
+    def remind(data:Reminder,response:Response,user=Depends(admin),key:str|None=Header(None,alias='Idempotency-Key')):
+        if not key or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',key):
+            raise DomainError('IDEMPOTENCY_KEY_REQUIRED','8~100자의 요청 키가 필요합니다.',422)
+        ids=sorted(set(data.recipient_ids))
+        if len(ids)!=len(data.recipient_ids):raise DomainError('INVALID_RECIPIENT','중복 수신자를 제거해 주세요.',422)
+        digest=hashlib.sha256(json.dumps(data.model_dump(),sort_keys=True).encode()).hexdigest()
+        current=available()
+        with current.transaction() as c:
+            # Lock sender before checking key: concurrent retries cannot fan out twice.
+            c.execute(select(users.c.user_id).where(users.c.user_id==user['user_id']).with_for_update()).one()
+            previous=c.execute(select(requests).where(requests.c.sender_id==user['user_id'],requests.c.request_key==key)).mappings().first()
+            if previous:
+                if previous['request_hash']!=digest:raise DomainError('IDEMPOTENCY_CONFLICT','다른 내용으로 요청 키가 재사용됐습니다.',409)
+                private(response);return json.loads(previous['response_json'])
+            targets=list(c.execute(select(users.c.user_id).where(users.c.user_id.in_(ids),users.c.role=='worker',users.c.active==1)).scalars())
+            if set(targets)!=set(ids):raise DomainError('INVALID_RECIPIENT','활성 실무자 계정을 지정해 주세요.',422)
+            with repo.db.session() as core:
+                document=core.execute(select(business.assessments).where(business.assessments.c.assessment_id==data.assessment_id).with_for_update()).fetchone()
+                if document is None:raise DomainError('NOT_FOUND','평가표를 찾지 못했습니다.',404)
+                if document['version']!=data.expected_version:raise DomainError('VERSION_CONFLICT','최신 평가표 버전을 확인하세요.',409)
+                if document['document_state']!='draft':raise DomainError('REMINDER_NOT_NEEDED','작성중 평가표에만 작성 요청 알림을 보낼 수 있습니다.',409)
+                stamp=int(current.clock());created=[]
+                for recipient in ids:
+                    nid='ntf_'+secrets.token_hex(16);created.append(nid)
+                    c.execute(insert(notifications).values(notification_id=nid,recipient_id=recipient,sender_id=user['user_id'],
+                        assessment_id=data.assessment_id,assessment_version=document['version'],
+                        message='"'+document['title']+'" 위험성평가표를 작성해 주세요.',created_at=stamp))
+                result={'notification_ids':created,'delivery':'in_app','external_push_sent':False,'assessment_modified':False}
+                c.execute(insert(requests).values(sender_id=user['user_id'],request_key=key,request_hash=digest,response_json=json.dumps(result)))
+        private(response);return result
+
+    @api.get('/notifications')
+    def inbox(response:Response,user=Depends(actor),unread_only:bool=False,limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0,le=100000)):
+        query=select(notifications).where(notifications.c.recipient_id==user['user_id'])
+        if unread_only:query=query.where(notifications.c.read_at.is_(None))
+        with available().engine.connect() as c:
+            rows=[dict(row) for row in c.execute(query.order_by(notifications.c.sequence.desc()).limit(limit).offset(offset)).mappings()]
+            count=c.execute(select(func.count()).select_from(notifications).where(
+                notifications.c.recipient_id==user['user_id'],notifications.c.read_at.is_(None))).scalar()
+        private(response);return {'items':rows,'unread_count':count}
+
+    @api.put('/notifications/{notification_id}/read')
+    def read_notification(notification_id:str,response:Response,user=Depends(actor)):
+        with available().transaction() as c:
+            row=c.execute(select(notifications).where(notifications.c.notification_id==notification_id,
+                notifications.c.recipient_id==user['user_id']).with_for_update()).mappings().first()
+            if not row:raise DomainError('NOT_FOUND','알림을 찾지 못했습니다.',404)
+            read_at=row['read_at'] or int(available().clock())
+            c.execute(update(notifications).where(notifications.c.notification_id==notification_id).values(read_at=read_at))
+        private(response);return {'notification_id':notification_id,'read_at':read_at}
+
+    @api.get('/notifications/events')
+    async def events(request:Request,user=Depends(actor),after:int=Query(0,ge=0),once:bool=False):
+        """SSE server delivery; browser/OS push UI is a separate frontend integration."""
+        def poll(cursor):
+            current=available();current.authenticate(request.headers.get('authorization'))
+            with current.engine.connect() as c:return [dict(row) for row in c.execute(select(notifications).where(
+                notifications.c.recipient_id==user['user_id'],notifications.c.sequence>cursor)
+                .order_by(notifications.c.sequence).limit(100)).mappings()]
+        async def stream():
+            cursor=after
+            while True:
+                if await request.is_disconnected():return
+                try:rows=await anyio.to_thread.run_sync(poll,cursor)
+                except DomainError:
+                    yield 'event: auth_expired\ndata: {}\n\n';return
+                for row in rows:
+                    cursor=row['sequence'];yield f'id: {cursor}\nevent: notification\ndata: '+json.dumps(row,ensure_ascii=False)+'\n\n'
+                if once:return
+                if not rows:yield ': heartbeat\n\n'
+                await asyncio.sleep(2)
+        return StreamingResponse(stream(),media_type='text/event-stream',headers={'Cache-Control':'no-store','X-Accel-Buffering':'no'})

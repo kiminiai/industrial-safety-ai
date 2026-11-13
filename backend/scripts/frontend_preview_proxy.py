@@ -34,6 +34,7 @@ def relay(upstream,method,target,headers,payload,*,opener=None):
     safe={'Accept':headers.get('Accept','application/json'),'Origin':upstream}
     if 'Content-Type' in headers:safe['Content-Type']=headers['Content-Type']
     if 'Idempotency-Key' in headers:safe['Idempotency-Key']=headers['Idempotency-Key']
+    if 'Authorization' in headers:safe['Authorization']=headers['Authorization']
     req=Request(upstream+target,data=payload if method not in ('GET','HEAD') else None,headers=safe,method=method)
     try:
         with opener(req,timeout=200) as response:
