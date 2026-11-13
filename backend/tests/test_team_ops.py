@@ -97,7 +97,8 @@ def test_repeated_backup_never_overwrites_an_existing_file(client,tmp_path,monke
 
 @pytest.mark.parametrize('mismatch',[False,True])
 @pytest.mark.parametrize('incoming',['ok','blocked'])
-def test_check_compares_the_configured_corpus_without_writes_or_exposing_logins(tmp_path,monkeypatch,mismatch,incoming):
+@pytest.mark.parametrize('release_fault',['none','old_api','unavailable'])
+def test_check_compares_the_configured_corpus_without_writes_or_exposing_logins(tmp_path,monkeypatch,mismatch,incoming,release_fault):
     from scripts.store import initialize_config
     config=private_config(tmp_path)
     initialize_config(config)
@@ -116,14 +117,19 @@ def test_check_compares_the_configured_corpus_without_writes_or_exposing_logins(
     calls=[]
     def respond(request):
         calls.append(request)
-        return httpx.Response(200,json={'search':{'source_sha256':'b'*64,
+        if request.url.path=='/service-release':
+            assert 'X-Project-Key' not in request.headers
+            if release_fault=='unavailable':return httpx.Response(503,json={'ready':False})
+            return httpx.Response(200,json={'ready':True,'frontend_matches_startup':True,
+                'running_backend_commit':('b' if release_fault=='old_api' else 'a')*40})
+        return httpx.Response(200,json={'backend_commit':'a'*40,'search':{'source_sha256':'b'*64,
             'corpus_sha256':'0'*64 if mismatch else hashlib.sha256(corpus.read_bytes()).hexdigest()}})
     report=ops.inspect_team(config,team,transport=httpx.MockTransport(respond))
-    assert report['ready'] is (not mismatch and incoming=='ok')
+    assert report['ready'] is (not mismatch and incoming=='ok' and release_fault=='none')
     assert report['allowed_account_count']==1
     assert report['database_writes_requested'] is False and not report['model_inference_tested']
     assert 'private-login' not in json.dumps(report)
-    assert len(calls)==1 and calls[0].method=='GET' and calls[0].url.host=='127.0.0.1'
+    assert len(calls)==2 and all(call.method=='GET' for call in calls) and calls[0].url.host=='127.0.0.1'
 
 
 def test_cli_redacts_private_failure_details(monkeypatch,capsys):

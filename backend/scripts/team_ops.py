@@ -108,9 +108,11 @@ def inspect_team(config_path,team_path,*,transport=None):
     with httpx.Client(base_url=cfg.url('api'),trust_env=False,follow_redirects=False,timeout=10,transport=transport) as api, \
          httpx.Client(base_url=validated.public_origin,trust_env=False,follow_redirects=False,timeout=10,transport=transport) as ui:
         result = inspect_team_stack(api,ui,cfg.key)
+        api_commit=None
         try:
             caps = api.get('/api/v1/capabilities',headers={'X-Project-Key':cfg.key})
             caps.raise_for_status()
+            api_commit=caps.json().get('backend_commit')
             search = caps.json().get('search',{})
             with cfg.corpus.open('rb') as source:
                 checksum = hashlib.file_digest(source,'sha256').hexdigest()
@@ -118,6 +120,15 @@ def inspect_team(config_path,team_path,*,transport=None):
                 and search.get('corpus_sha256')==checksum else 'mismatch')
         except (OSError,ValueError,TypeError,AttributeError,httpx.HTTPError):
             result['checks']['configured_corpus'] = 'unavailable'
+        try:
+            release=ui.get('/service-release')
+            release.raise_for_status()
+            data=release.json()
+            result['checks']['served_release']=('ok' if data.get('ready') is True
+                and data.get('frontend_matches_startup') is True and api_commit
+                and data.get('running_backend_commit')==api_commit else 'mismatch')
+        except (ValueError,TypeError,AttributeError,httpx.HTTPError):
+            result['checks']['served_release']='unavailable'
     try:
         check_dependencies(cfg)
         result['checks']['local_db_and_model_list'] = 'ok'

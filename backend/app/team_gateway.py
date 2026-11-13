@@ -2,6 +2,7 @@
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 import ipaddress
+import hashlib
 import json
 import logging
 from time import perf_counter
@@ -13,6 +14,7 @@ from urllib.parse import urlsplit
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
+from .release import running_commit
 
 logger = logging.getLogger("safemate.team_gateway")
 
@@ -20,6 +22,28 @@ MAX_REQUEST = 1024 * 1024
 MAX_RESPONSE = 32 * 1024 * 1024
 RESPONSE_HEADERS = {'content-type','content-disposition','x-request-id','retry-after',
                     'x-assessment-warning-count','x-assessment-review-url','x-tbm-template','x-tbm-version'}
+
+
+def frontend_build_id(dist):
+    """Fingerprint served bytes, not the possibly newer frontend source checkout."""
+    entries=[]
+    total=0
+    for path in sorted(dist.rglob('*')):
+        if path.is_symlink():
+            raise ValueError('Release files must not be symlinks')
+        if not path.is_file():
+            continue
+        if len(entries)>=5000 or not path.resolve().is_relative_to(dist):
+            raise ValueError('Invalid release directory')
+        with path.open('rb') as stream:
+            data=stream.read(MAX_RESPONSE+1)
+        total+=len(data)
+        if total>MAX_RESPONSE:
+            raise ValueError('Release exceeds the diagnostic size limit')
+        entries.append((path.relative_to(dist).as_posix(),hashlib.sha256(data).hexdigest()))
+    if not any(name=='index.html' for name,_ in entries):
+        raise ValueError('Release entrypoint is missing')
+    return hashlib.sha256(json.dumps(entries,separators=(',',':')).encode()).hexdigest()
 
 
 @dataclass
@@ -52,6 +76,8 @@ class GatewaySettings:
 
 
 def make_gateway(cfg: GatewaySettings, *, transport=None):
+    startup_ui_build=frontend_build_id(cfg.dist)
+    gateway_commit=running_commit()
     @asynccontextmanager
     async def lifespan(app):
         async with httpx.AsyncClient(base_url=cfg.api_origin, trust_env=False, follow_redirects=False,
@@ -85,6 +111,7 @@ def make_gateway(cfg: GatewaySettings, *, transport=None):
             return denied()
         response = await call_next(request)
         response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
+            'X-UI-Build':startup_ui_build,
             'Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
             'Strict-Transport-Security':'max-age=3600',
             'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"})
@@ -104,6 +131,31 @@ def make_gateway(cfg: GatewaySettings, *, transport=None):
                   'duration_ms':round((perf_counter()-started)*1000)}
         logger.info(json.dumps(record,separators=(',',':')))
         return response
+
+    @app.get('/service-release')
+    async def service_release():
+        try:
+            current_ui_build=frontend_build_id(cfg.dist)
+        except (OSError,ValueError):
+            current_ui_build=None
+        backend_commit=None
+        try:
+            reply=await app.state.upstream.get('/api/v1/capabilities',
+                headers={'X-Project-Key':cfg.project_key},timeout=5)
+            if reply.status_code==200:
+                value=reply.json().get('backend_commit')
+                if isinstance(value,str) and len(value) in (40,64) and all(c in '0123456789abcdef' for c in value):
+                    backend_commit=value
+        except (httpx.HTTPError,ValueError,TypeError,AttributeError):
+            pass
+        unchanged=current_ui_build==startup_ui_build
+        ready=unchanged and backend_commit is not None
+        return JSONResponse({'ready':ready,'gateway_commit':gateway_commit,
+            'running_backend_commit':backend_commit,'frontend_build_id':startup_ui_build,
+            'current_frontend_build_id':current_ui_build,
+            'frontend_matches_startup':unchanged,'frontend_source_commit_inferred':False,
+            'browser_cache_checked':False,'model_inference_tested':False,
+            'database_writes_requested':False},status_code=200 if ready else 503)
 
     @app.api_route('/api/v1/{path:path}', methods=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'])
     @app.api_route('/ready', methods=['GET','HEAD'])
