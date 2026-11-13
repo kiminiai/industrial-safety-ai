@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -21,6 +22,7 @@ export default function TaskInputPage() {
     const [sites, setSites] = useState([]);
     const [site, setSite] = useState("");
     const [siteName, setSiteName] = useState("");
+    const [siteOpen, setSiteOpen] = useState(false);
 
     const [input, setInput] = useState("");
     const [title, setTitle] = useState("");
@@ -166,6 +168,7 @@ export default function TaskInputPage() {
             setSites((prev) => [s, ...prev]);
             setSite(s.site_id);
             setSiteName("");
+            setSiteOpen(false);
 
             addMessage(
                 "assistant",
@@ -378,6 +381,11 @@ export default function TaskInputPage() {
         }
     }
 
+    // 선택된 현장 정보
+    const selectedSite = sites.find(
+        (s) => s.site_id === site
+    );
+
     return (
         <div className="chat-page">
 
@@ -393,58 +401,87 @@ export default function TaskInputPage() {
 
             {/* 현장 선택 */}
             <div className="chat-site-area">
-                <label>
-                    현장 선택
-                    <select
-                        value={site}
-                        onChange={(e) => setSite(e.target.value)}
-                        disabled={busy}
-                    >
-                        <option value="">현장을 선택하세요.</option>
+                <button
+                    type="button"
+                    className="site-toggle"
+                    onClick={() => setSiteOpen((prev) => !prev)}
+                    aria-expanded={siteOpen}
+                    disabled={busy}
+                >
+                    <span className="site-toggle-info">
+                        <strong>작업 현장</strong>
+                        <span>
+                            {selectedSite?.name || "현장을 선택해 주세요."}
+                        </span>
+                    </span>
 
-                        {sites.map((s) => (
-                            <option
-                                key={s.site_id}
-                                value={s.site_id}
+                    <span className="site-toggle-arrow">
+                        {siteOpen ? "접기 ▲" : "변경 ▼"}
+                    </span>
+                </button>
+
+                {siteOpen && (
+                    <div className="site-panel">
+                        <label>
+                            현장 선택
+
+                            <select
+                                value={site}
+                                onChange={(e) => {
+                                    setSite(e.target.value);
+                                    setSiteOpen(false);
+                                }}
+                                disabled={busy}
                             >
-                                {s.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                                <option value="">
+                                    현장을 선택하세요.
+                                </option>
 
-                <div className="chat-site-register">
-                    <input
-                        value={siteName}
-                        onChange={(e) => setSiteName(e.target.value)}
-                        placeholder="새 현장명"
-                        disabled={busy}
-                    />
+                                {sites.map((s) => (
+                                    <option
+                                        key={s.site_id}
+                                        value={s.site_id}
+                                    >
+                                        {s.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
 
-                    <button
-                        type="button"
-                        onClick={addSite}
-                        disabled={busy || !siteName.trim()}
-                    >
-                        현장 등록
-                    </button>
-                </div>
+                        <div className="chat-site-register">
+                            <input
+                                value={siteName}
+                                onChange={(e) => setSiteName(e.target.value)}
+                                placeholder="새 현장명"
+                                disabled={busy}
+                            />
 
-                {sites.some((s) => s.site_id === site) && (
-                    <SiteEditor
-                        key={site}
-                        site={sites.find((s) => s.site_id === site)}
-                        disabled={busy}
-                        onSaved={(updated) =>
-                            setSites((rows) =>
-                                rows.map((s) =>
-                                    s.site_id === updated.site_id
-                                        ? updated
-                                        : s
-                                )
-                            )
-                        }
-                    />
+                            <button
+                                type="button"
+                                onClick={addSite}
+                                disabled={busy || !siteName.trim()}
+                            >
+                                현장 등록
+                            </button>
+                        </div>
+
+                        {selectedSite && (
+                            <SiteEditor
+                                key={site}
+                                site={selectedSite}
+                                disabled={busy}
+                                onSaved={(updated) =>
+                                    setSites((rows) =>
+                                        rows.map((s) =>
+                                            s.site_id === updated.site_id
+                                                ? updated
+                                                : s
+                                        )
+                                    )
+                                }
+                            />
+                        )}
+                    </div>
                 )}
             </div>
 
@@ -463,111 +500,137 @@ export default function TaskInputPage() {
                 {/* 검색된 위험요인 */}
                 {results && results.items.length > 0 && (
                     <div className="hazard-recommendations">
-                        <h3>관련 위험요인</h3>
 
-                        <p className="hazard-guide">
-                            위험성평가에 포함할 위험요인을 선택해 주세요.
-                            최대 10개까지 선택할 수 있습니다.
-                        </p>
-
-                        {results.items.map((r, i) => (
-                            <div
-                                className="api-candidate-group"
-                                key={
-                                    r.candidate_id ||
-                                    r.evidence.chunk_id
-                                }
-                            >
-                                <label className="hazard-card">
-                                    <input
-                                        type="checkbox"
-                                        checked={selected.includes(
-                                            r.evidence.chunk_id
-                                        )}
-                                        disabled={
-                                            busy ||
-                                            (!selected.includes(
-                                                r.evidence.chunk_id
-                                            ) && selected.length >= 10)
-                                        }
-                                        onChange={() =>
-                                            toggleSelected(
-                                                r.evidence.chunk_id
-                                            )
-                                        }
-                                    />
-
-                                    <div className="hazard-info">
-                                        <strong>
-                                            {r.risk_factor ||
-                                                r.metadata?.risk_factor ||
-                                                r.evidence.management_id ||
-                                                `위험요인 후보 ${i + 1}`}
-                                        </strong>
-
-                                        {r.review_flags?.includes(
-                                            "REPRESENTATIVE_CURRENT_MEASURE_MISSING"
-                                        ) && (
-                                            <p className="api-notice">
-                                                대표 사례에 현재 조치가 미기재되어 있습니다.
-                                            </p>
-                                        )}
-
-                                        {r.review_flags?.includes(
-                                            "REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING"
-                                        ) && (
-                                            <p className="api-notice">
-                                                대표 사례에 추가 대책이 미기재되어 있습니다.
-                                            </p>
-                                        )}
-
-                                        <p>{r.evidence.text}</p>
-
-                                        <small>
-                                            {r.evidence.source_name}
-                                            {" · "}
-                                            관리번호 {r.evidence.management_id}
-                                        </small>
-                                    </div>
-                                </label>
-
-                                {/* 추가 근거 확인 */}
-                                {r.supporting_documents?.length > 1 && (
-                                    <details className="api-reference">
-                                        <summary>
-                                            관련 근거{" "}
-                                            {r.supporting_documents.length - 1}
-                                            건 보기
-                                        </summary>
-
-                                        {r.supporting_documents
-                                            .filter(
-                                                (s) =>
-                                                    s.document_id !== r.document_id
-                                            )
-                                            .map((s) => (
-                                                <div
-                                                    className="api-support"
-                                                    key={s.document_id}
-                                                >
-                                                    <strong>
-                                                        {s.document_id}
-                                                    </strong>
-
-                                                    <pre>
-                                                        {s.evidence.text}
-                                                    </pre>
-                                                </div>
-                                            ))}
-                                    </details>
-                                )}
+                        <div className="hazard-heading">
+                            <div>
+                                <h3>추천 위험요인</h3>
+                                <p className="hazard-guide">
+                                    평가표에 포함할 항목을 선택해 주세요.
+                                </p>
                             </div>
-                        ))}
 
-                        <div className="hazard-count">
-                            {selected.length}개 항목 선택됨
+                            <span className="hazard-limit">
+                                최대 10개
+                            </span>
                         </div>
 
+                        {results.items.map((r, i) => {
+                            const supportingDocs =
+                                (r.supporting_documents || []).filter(
+                                    (s) => s.document_id !== r.document_id
+                                );
+
+                            const isSelected = selected.includes(
+                                r.evidence.chunk_id
+                            );
+
+                            return (
+                                <div
+                                    className={`api-candidate-group ${
+                                        isSelected ? "is-selected" : ""
+                                    }`}
+                                    key={
+                                        r.candidate_id ||
+                                        r.evidence.chunk_id
+                                    }
+                                >
+                                    {/* 위험요인 체크리스트 카드 */}
+                                    <label className="hazard-card">
+                                        <input
+                                            type="checkbox"
+                                            checked={isSelected}
+                                            disabled={
+                                                busy ||
+                                                (!isSelected &&
+                                                    selected.length >= 10)
+                                            }
+                                            onChange={() =>
+                                                toggleSelected(
+                                                    r.evidence.chunk_id
+                                                )
+                                            }
+                                        />
+
+                                        <div className="hazard-info">
+                                            <strong>
+                                                {r.risk_factor ||
+                                                    r.metadata?.risk_factor ||
+                                                    r.evidence.management_id ||
+                                                    `위험요인 후보 ${i + 1}`}
+                                            </strong>
+
+                                            {r.review_flags?.includes(
+                                                "REPRESENTATIVE_CURRENT_MEASURE_MISSING"
+                                            ) && (
+                                                <p className="api-notice">
+                                                    대표 사례에 현재 조치가 미기재되어 있습니다.
+                                                </p>
+                                            )}
+
+                                            {r.review_flags?.includes(
+                                                "REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING"
+                                            ) && (
+                                                <p className="api-notice">
+                                                    대표 사례에 추가 대책이 미기재되어 있습니다.
+                                                </p>
+                                            )}
+
+                                            <p>{r.evidence.text}</p>
+
+                                            <small>
+                                                {r.evidence.source_name}
+                                                {" · "}
+                                                관리번호 {r.evidence.management_id}
+                                            </small>
+                                        </div>
+                                    </label>
+
+                                    {/* 관련 근거 */}
+                                    {supportingDocs.length > 0 && (
+                                        <details className="api-reference">
+                                            <summary>
+                                                <span>
+                                                    관련 근거
+                                                </span>
+
+                                                <span className="reference-count">
+                                                    {supportingDocs.length}건 확인하기
+                                                </span>
+                                            </summary>
+
+                                            <div className="api-reference-list">
+                                                {supportingDocs.map((s, index) => (
+                                                    <div
+                                                        className="api-support"
+                                                        key={
+                                                            s.document_id ||
+                                                            s.evidence.chunk_id ||
+                                                            index
+                                                        }
+                                                    >
+                                                        <strong>
+                                                            {s.document_id}
+                                                        </strong>
+
+                                                        <p>
+                                                            {s.evidence.text}
+                                                        </p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </details>
+                                    )}
+                                </div>
+                            );
+                        })}
+
+                        {/* 선택 개수 */}
+                        <div className="hazard-count">
+                            <span>선택한 위험요인</span>
+                            <strong>{selected.length} / 10개</strong>
+                        </div>
+
+                        {/* AI 초안 생성 */}
                         <button
                             type="button"
                             className="gen-button"
@@ -637,7 +700,8 @@ export default function TaskInputPage() {
                         )}
 
                         <div className="hazard-count">
-                            {picks.length}개 항목 선택됨
+                            <span>선택한 위험요인</span>
+                            <strong>{picks.length}개</strong>
                         </div>
 
                         <button

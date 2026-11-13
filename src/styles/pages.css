@@ -826,3 +826,295 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+
+/* =========================
+   현장 선택 접이식 영역
+========================= */
+
+.chat-site-area {
+    flex-shrink: 0;
+    padding: 6px 1px;
+    border-bottom: 1px solid #e7ecf7;
+    background: #fbfcff;
+}
+
+.site-toggle {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 5px 15px;
+    border: 1px solid #e3eaff;
+    border-radius: 11px;
+    background: white;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.site-toggle-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.site-toggle-info strong {
+    color: var(--navy);
+    font-size: 11px;
+}
+
+.site-toggle-info span {
+    overflow: hidden;
+    color: var(--text-sub);
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.site-toggle-arrow {
+    flex-shrink: 0;
+    color: var(--blue);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.site-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 1px;
+    padding: 12px;
+    border: 1px solid #e7ecf7;
+    border-radius: 11px;
+    background: white;
+}
+
+.site-panel label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--navy);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.site-panel select {
+    width: 100%;
+    min-width: 0;
+    padding: 5px;
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    font-size: 11px;
+}
+
+.site-panel .chat-site-register {
+    display: flex;
+    gap: 7px;
+}
+
+.site-panel .chat-site-register input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px;
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    font-size: 11px;
+}
+
+.site-panel .chat-site-register button {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    border: none;
+    border-radius: 8px;
+    background: var(--navy);
+    color: white;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.site-panel .chat-site-register button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* =========================
+   위험요인 추천 영역
+========================= */
+
+.hazard-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.hazard-heading > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.hazard-limit {
+    flex-shrink: 0;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: var(--blue-light);
+    color: var(--blue);
+    font-size: 10px;
+    font-weight: 600;
+}
+
+/* 위험요인 하나의 전체 카드 */
+
+.api-candidate-group {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--blue-border);
+    border-radius: 12px;
+    background: white;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.api-candidate-group.is-selected {
+    border-color: var(--blue);
+    background: var(--blue-light);
+}
+
+/* 기존 체크리스트 디자인 유지 */
+
+.api-candidate-group .hazard-card {
+    align-items: flex-start;
+    padding: 13px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+.api-candidate-group .hazard-card:has(input:checked) {
+    border: none;
+    background: transparent;
+}
+
+.api-candidate-group .hazard-info {
+    min-width: 0;
+}
+
+.api-candidate-group .hazard-info strong {
+    display: block;
+    line-height: 1.5;
+}
+
+.api-candidate-group .hazard-info p {
+    overflow-wrap: anywhere;
+}
+
+.api-candidate-group .hazard-info small {
+    display: block;
+    color: var(--text-sub);
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+/* 관련 근거 접이식 영역 */
+
+.api-candidate-group .api-reference {
+    display: block;
+    margin: 0 12px 12px 40px;
+    padding-top: 9px;
+    border-top: 1px solid #e5ebf8;
+    color: var(--text);
+    font-size: 11px;
+}
+
+.api-reference summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.api-reference summary::-webkit-details-marker {
+    display: none;
+}
+
+.api-reference summary > span:first-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--navy);
+    font-weight: 600;
+}
+
+.reference-count {
+    color: var(--text-sub);
+    font-size: 10px;
+}
+
+.api-reference[open] .reference-count::after {
+    content: " ▲";
+    color: var(--blue);
+}
+
+.api-reference:not([open]) .reference-count::after {
+    content: " ▼";
+    color: var(--blue);
+}
+
+.api-reference-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+}
+
+.api-reference-list .api-support {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px;
+    border: 1px solid #e5ebf8;
+    border-radius: 8px;
+    background: white;
+}
+
+.api-support strong {
+    color: var(--navy);
+    font-size: 10px;
+    overflow-wrap: anywhere;
+}
+
+.api-support p {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 10px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* 선택 개수 표시 */
+
+.hazard-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 12px;
+    border-radius: 9px;
+    background: var(--background);
+    color: var(--text-sub);
+    font-size: 11px;
+}
+
+.hazard-count strong {
+    color: var(--navy);
+    font-size: 12px;
+}
