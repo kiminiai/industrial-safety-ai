@@ -1,54 +1,107 @@
 
 import { useEffect, useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
     Search,
     RotateCcw,
     Download,
-    FolderOpen
+    FolderOpen,
 } from "lucide-react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+
 import {
     getApi,
     errorMessage,
     editableAssessment,
     capabilities,
-    downloadFile
+    downloadFile,
 } from "../api/connection";
+
 import "../styles/assessment-list.css";
 
-export default function AssessmentListPage() {
+function AssessmentListPage() {
     const navigate = useNavigate();
     const { state } = useLocation();
 
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
-    const [page, setPage] = useState(0);
 
-    const [q, setQ] = useState("");
-    const [filter, setFilter] = useState("");
+    const [searchTerm, setSearchTerm] = useState("");
+    const [status, setStatus] = useState("");
     const [from, setFrom] = useState("");
     const [to, setTo] = useState("");
+
+    const [currentPage, setCurrentPage] = useState(0);
 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
-    // 서버에서 평가표 목록 불러오기
-    async function load() {
+    const itemsPerPage = 10;
+    const totalPages = Math.ceil(total / itemsPerPage);
+
+    // 서버에서 평가표 목록 조회
+    useEffect(() => {
+        let active = true;
+
+        async function fetchAssessments() {
+            setBusy(true);
+            setError("");
+
+            try {
+                const response = await getApi().listAssessments({
+                    q: searchTerm,
+                    document_state: status || undefined,
+                    date_from: from || undefined,
+                    date_to: to || undefined,
+                    limit: itemsPerPage,
+                    offset: currentPage * itemsPerPage,
+                });
+
+                if (active) {
+                    setItems(response.items);
+                    setTotal(response.total);
+                }
+            } catch (e) {
+                if (active) {
+                    setError(errorMessage(e));
+                }
+            } finally {
+                if (active) {
+                    setBusy(false);
+                }
+            }
+        }
+
+        fetchAssessments();
+
+        return () => {
+            active = false;
+        };
+    }, [searchTerm, status, from, to, currentPage]);
+
+    // 필터 초기화
+    const handleReset = () => {
+        setSearchTerm("");
+        setStatus("");
+        setFrom("");
+        setTo("");
+        setCurrentPage(0);
+    };
+
+    // 평가표 상세 조회 및 수정
+    async function handleEditAssessment(item) {
         setBusy(true);
         setError("");
 
         try {
-            const r = await getApi().listAssessments({
-                q,
-                document_state: filter || undefined,
-                date_from: from || undefined,
-                date_to: to || undefined,
-                limit: 10,
-                offset: page * 10
-            });
+            const data = await getApi().getAssessment(item.assessment_id);
 
-            setItems(r.items);
-            setTotal(r.total);
+            navigate("/assessment/draft", {
+                state: {
+                    payload: editableAssessment(data),
+                    assessmentId: data.assessment_id,
+                    version: data.version,
+                },
+            });
         } catch (e) {
             setError(errorMessage(e));
         } finally {
@@ -56,79 +109,23 @@ export default function AssessmentListPage() {
         }
     }
 
-    // 검색 및 필터 변경 시 목록 갱신
-    useEffect(() => {
-        let active = true;
-
-        setBusy(true);
-        setError("");
-
-        getApi().listAssessments({
-            q,
-            document_state: filter || undefined,
-            date_from: from || undefined,
-            date_to: to || undefined,
-            limit: 10,
-            offset: page * 10
-        })
-            .then(r => {
-                if (active) {
-                    setItems(r.items);
-                    setTotal(r.total);
-                }
-            })
-            .catch(e => {
-                if (active) {
-                    setError(errorMessage(e));
-                }
-            })
-            .finally(() => {
-                if (active) {
-                    setBusy(false);
-                }
-            });
-
-        return () => {
-            active = false;
-        };
-    }, [page, q, filter, from, to]);
-
-    // 평가표 수정하기
-    async function edit(item) {
+    // Excel / CSV 다운로드
+    async function handleDownload(item, csv) {
         setBusy(true);
         setError("");
 
         try {
-            const d = await getApi().getAssessment(item.assessment_id);
-
-            navigate("/assessment/draft", {
-                state: {
-                    payload: editableAssessment(d),
-                    assessmentId: d.assessment_id,
-                    version: d.version
-                }
-            });
-        } catch (e) {
-            setError(errorMessage(e));
-            setBusy(false);
-        }
-    }
-
-    // 파일 다운로드
-    async function download(item, csv) {
-        setBusy(true);
-        setError("");
-
-        try {
-            const file = csv
-                ? await getApi().downloadAssessmentCsv(
-                    item.assessment_id,
-                    item.version
-                )
-                : await getApi().downloadAssessment(
-                    item.assessment_id,
-                    item.version
-                );
+            const file = await (
+                csv
+                    ? getApi().downloadAssessmentCsv(
+                        item.assessment_id,
+                        item.version
+                    )
+                    : getApi().downloadAssessment(
+                        item.assessment_id,
+                        item.version
+                    )
+            );
 
             downloadFile(file);
         } catch (e) {
@@ -138,17 +135,16 @@ export default function AssessmentListPage() {
         }
     }
 
-    // 필터 초기화
-    const handleReset = () => {
-        setQ("");
-        setFilter("");
-        setFrom("");
-        setTo("");
-        setPage(0);
-    };
+    // 다운로드 기능 활성화 여부
+    const excelEnabled = capabilities()?.assessment_excel?.enabled;
+    const csvEnabled = capabilities()?.assessment_csv?.enabled;
 
-    // 전체 페이지 수
-    const totalPages = Math.ceil(total / 10);
+    // 페이지 번호 변경
+    const handlePageChange = (page) => {
+        if (page >= 0 && page < totalPages) {
+            setCurrentPage(page);
+        }
+    };
 
     return (
         <div className="assessment-list-page">
@@ -165,6 +161,11 @@ export default function AssessmentListPage() {
                 </p>
             )}
 
+            <p className="api-notice">
+                서버에 저장된 평가표를 조회합니다.
+                저장본은 제출·승인·현장 조치 완료를 의미하지 않습니다.
+            </p>
+
             {/* 검색 및 필터 */}
             <div className="assessment-filter-area">
 
@@ -173,22 +174,20 @@ export default function AssessmentListPage() {
 
                     <input
                         type="text"
-                        aria-label="검색어"
-                        placeholder="제목·현장·작업명 검색"
-                        value={q}
-                        onChange={e => {
-                            setQ(e.target.value);
-                            setPage(0);
+                        placeholder="검색어를 입력하세요"
+                        value={searchTerm}
+                        onChange={(e) => {
+                            setSearchTerm(e.target.value);
+                            setCurrentPage(0);
                         }}
                     />
                 </div>
 
                 <select
-                    aria-label="문서 상태"
-                    value={filter}
-                    onChange={e => {
-                        setFilter(e.target.value);
-                        setPage(0);
+                    value={status}
+                    onChange={(e) => {
+                        setStatus(e.target.value);
+                        setCurrentPage(0);
                     }}
                 >
                     <option value="">전체 상태</option>
@@ -197,25 +196,25 @@ export default function AssessmentListPage() {
                 </select>
 
                 <label className="date-filter">
-                    평가 시작일
+                    평가일 시작
                     <input
                         type="date"
                         value={from}
-                        onChange={e => {
+                        onChange={(e) => {
                             setFrom(e.target.value);
-                            setPage(0);
+                            setCurrentPage(0);
                         }}
                     />
                 </label>
 
                 <label className="date-filter">
-                    평가 종료일
+                    평가일 종료
                     <input
                         type="date"
                         value={to}
-                        onChange={e => {
+                        onChange={(e) => {
                             setTo(e.target.value);
-                            setPage(0);
+                            setCurrentPage(0);
                         }}
                     />
                 </label>
@@ -231,7 +230,7 @@ export default function AssessmentListPage() {
 
             </div>
 
-            {/* 오류 메시지 */}
+            {/* 오류 및 로딩 */}
             {error && (
                 <p role="alert" className="api-notice api-error">
                     {error}
@@ -239,93 +238,106 @@ export default function AssessmentListPage() {
             )}
 
             {busy && (
-                <p role="status">서버 처리 중…</p>
+                <p role="status" className="api-notice">
+                    서버 처리 중...
+                </p>
             )}
 
             {/* 평가표 목록 */}
             <div className="assessment-table-wrapper">
-
                 <table className="assessment-table">
 
                     <thead>
                         <tr>
                             <th>번호</th>
-                            <th>평가표</th>
+                            <th>버전</th>
+                            <th>작업명</th>
                             <th>평가일</th>
                             <th>상태</th>
-                            <th>버전</th>
+                            <th>관리</th>
                             <th>파일 다운로드</th>
                         </tr>
                     </thead>
 
                     <tbody>
                         {items.length > 0 ? (
-                            items.map((a, index) => (
-                                <tr key={a.assessment_id}>
+                            items.map((item, index) => (
+                                <tr key={item.assessment_id}>
 
+                                    {/* 번호 */}
                                     <td>
-                                        {total - (page * 10 + index)}
+                                        {currentPage * itemsPerPage + index + 1}
                                     </td>
 
+                                    {/* 버전 */}
+                                    <td>
+                                        <span className="version-number">
+                                            v{item.version}
+                                        </span>
+                                    </td>
+
+                                    {/* 작업명 */}
                                     <td className="work-name-cell">
                                         <button
                                             type="button"
                                             className="work-name-button"
                                             disabled={busy}
-                                            onClick={() => edit(a)}
+                                            onClick={() =>
+                                                handleEditAssessment(item)
+                                            }
                                         >
-                                            {a.title}
+                                            {item.title}
                                         </button>
                                     </td>
 
+                                    {/* 평가일 */}
                                     <td>
-                                        {a.assessment_date || "미입력"}
+                                        {item.assessment_date || "미입력"}
                                     </td>
 
+                                    {/* 상태 */}
                                     <td>
                                         <span
                                             className={`status-badge ${
-                                                a.document_state === "saved"
-                                                    ? "completed"
-                                                    : "incomplete"
+                                                item.document_state === "saved"
+                                                    ? "saved"
+                                                    : "draft"
                                             }`}
                                         >
-                                            {a.document_state === "saved"
+                                            {item.document_state === "saved"
                                                 ? "저장본"
                                                 : "작성중"}
                                         </span>
                                     </td>
 
+                                    {/* 수정 이력 / 현장 검토 */}
                                     <td>
-                                        <div className="revision-actions">
+                                        <div className="assessment-manage-links">
                                             <Link
-                                                className="revision-link"
-                                                aria-label={a.title + " 수정 이력"}
-                                                state={{ title: a.title }}
-                                                to={
-                                                    "/assessments/" +
-                                                    encodeURIComponent(a.assessment_id) +
-                                                    "/history"
-                                                }
+                                                className="history-text-link"
+                                                to={`/assessments/${encodeURIComponent(
+                                                    item.assessment_id
+                                                )}/history`}
                                             >
-                                                버전 {a.version} · 이력
+                                                수정 이력
                                             </Link>
 
+                                            <span className="manage-divider">
+                                                |
+                                            </span>
+
                                             <Link
-                                                className="revision-link"
-                                                aria-label={a.title + " 저장본 현장 검토"}
-                                                to={
-                                                    "/assessments/" +
-                                                    encodeURIComponent(a.assessment_id) +
-                                                    "/reviews/" +
-                                                    a.version
-                                                }
+                                                className="review-text-link"
+                                                to={`/assessments/${encodeURIComponent(
+                                                    item.assessment_id
+                                                )}/reviews/${item.version}`}
                                             >
                                                 현장 검토
                                             </Link>
                                         </div>
                                     </td>
 
+                                    {/* Excel / CSV 다운로드 */}
                                     <td>
                                         <div className="api-actions">
 
@@ -334,10 +346,12 @@ export default function AssessmentListPage() {
                                                 className="download-button"
                                                 disabled={
                                                     busy ||
-                                                    a.document_state !== "saved" ||
-                                                    !capabilities()?.assessment_excel?.enabled
+                                                    item.document_state !== "saved" ||
+                                                    !excelEnabled
                                                 }
-                                                onClick={() => download(a, false)}
+                                                onClick={() =>
+                                                    handleDownload(item, false)
+                                                }
                                             >
                                                 <Download size={14} />
                                                 Excel
@@ -348,10 +362,12 @@ export default function AssessmentListPage() {
                                                 className="download-button"
                                                 disabled={
                                                     busy ||
-                                                    a.document_state !== "saved" ||
-                                                    !capabilities()?.assessment_csv?.enabled
+                                                    item.document_state !== "saved" ||
+                                                    !csvEnabled
                                                 }
-                                                onClick={() => download(a, true)}
+                                                onClick={() =>
+                                                    handleDownload(item, true)
+                                                }
                                             >
                                                 <Download size={14} />
                                                 CSV
@@ -365,7 +381,7 @@ export default function AssessmentListPage() {
                         ) : (
                             !busy && (
                                 <tr>
-                                    <td colSpan={6} className="empty-list">
+                                    <td colSpan={7} className="empty-list">
                                         검색 결과가 없습니다.
                                     </td>
                                 </tr>
@@ -377,45 +393,51 @@ export default function AssessmentListPage() {
             </div>
 
             {/* 페이지네이션 */}
-            {totalPages > 1 && (
-                <div className="assessment-pagination">
+            <div className="assessment-pagination">
 
+                <button
+                    type="button"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={busy || currentPage === 0}
+                >
+                    ‹
+                </button>
+
+                {Array.from(
+                    { length: totalPages },
+                    (_, index) => index
+                ).map((page) => (
                     <button
+                        key={page}
                         type="button"
-                        onClick={() => setPage(prev => Math.max(prev - 1, 0))}
-                        disabled={busy || page === 0}
+                        className={currentPage === page ? "active" : ""}
+                        onClick={() => handlePageChange(page)}
+                        disabled={busy}
                     >
-                        ‹
+                        {page + 1}
                     </button>
+                ))}
 
-                    {Array.from(
-                        { length: totalPages },
-                        (_, index) => index
-                    ).map(pageNumber => (
-                        <button
-                            type="button"
-                            key={pageNumber}
-                            className={page === pageNumber ? "active" : ""}
-                            onClick={() => setPage(pageNumber)}
-                            disabled={busy}
-                        >
-                            {pageNumber + 1}
-                        </button>
-                    ))}
+                <button
+                    type="button"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={
+                        busy ||
+                        currentPage >= totalPages - 1 ||
+                        totalPages === 0
+                    }
+                >
+                    ›
+                </button>
 
-                    <button
-                        type="button"
-                        onClick={() => setPage(prev =>
-                            Math.min(prev + 1, totalPages - 1)
-                        )}
-                        disabled={busy || page === totalPages - 1}
-                    >
-                        ›
-                    </button>
+                <span className="total-count">
+                    총 {total}건
+                </span>
 
-                </div>
-            )}
+            </div>
 
         </div>
     );
 }
+
+export default AssessmentListPage;
