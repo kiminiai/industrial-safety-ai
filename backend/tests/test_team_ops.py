@@ -96,7 +96,8 @@ def test_repeated_backup_never_overwrites_an_existing_file(client,tmp_path,monke
 
 
 @pytest.mark.parametrize('mismatch',[False,True])
-def test_check_compares_the_configured_corpus_without_writes_or_exposing_logins(tmp_path,monkeypatch,mismatch):
+@pytest.mark.parametrize('incoming',['ok','blocked'])
+def test_check_compares_the_configured_corpus_without_writes_or_exposing_logins(tmp_path,monkeypatch,mismatch,incoming):
     from scripts.store import initialize_config
     config=private_config(tmp_path)
     initialize_config(config)
@@ -111,13 +112,14 @@ def test_check_compares_the_configured_corpus_without_writes_or_exposing_logins(
         allowed_logins=['private-login@example.test'],frontend_dist=str(dist))),encoding='utf-8')
     monkeypatch.setattr(ops,'inspect_team_stack',lambda *a:{'checks':{'existing_read_path':'ok'}})
     monkeypatch.setattr(ops,'check_dependencies',lambda cfg:None)
+    monkeypatch.setattr(ops,'inspect_host',lambda *a:{'tailnet_incoming':incoming})
     calls=[]
     def respond(request):
         calls.append(request)
         return httpx.Response(200,json={'search':{'source_sha256':'b'*64,
             'corpus_sha256':'0'*64 if mismatch else hashlib.sha256(corpus.read_bytes()).hexdigest()}})
     report=ops.inspect_team(config,team,transport=httpx.MockTransport(respond))
-    assert report['ready'] is (not mismatch)
+    assert report['ready'] is (not mismatch and incoming=='ok')
     assert report['allowed_account_count']==1
     assert report['database_writes_requested'] is False and not report['model_inference_tested']
     assert 'private-login' not in json.dumps(report)

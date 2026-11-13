@@ -17,6 +17,7 @@ from app.migration import (backup_snapshot, canonical, ordered_tables,
 from app.team_gateway import GatewaySettings
 from scripts.check_integration import inspect_team_stack
 from scripts.store import Settings, check_dependencies
+from scripts.check_tailnet_host import inspect_host
 
 MAX_BACKUP_BYTES = 256 * 1024 * 1024
 MANIFEST_FORMAT = 'safemate-private-backup-v1'
@@ -122,6 +123,7 @@ def inspect_team(config_path,team_path,*,transport=None):
         result['checks']['local_db_and_model_list'] = 'ok'
     except (OSError,ValueError,KeyError,TypeError,httpx.HTTPError,SQLAlchemyError):
         result['checks']['local_db_and_model_list'] = 'unavailable'
+    result['checks'].update(inspect_host(validated.public_origin,team.get('gateway_port',8040)))
     result.update(ready=all(v=='ok' for v in result['checks'].values()),
                   allowed_account_count=len(validated.allowed_logins),model_inference_tested=False,
                   browser_workflow_tested=False,database_writes_requested=False)
