@@ -41,12 +41,16 @@ class UserAccessUpdate(StrictModel):
     expected_active:bool=Field(strict=True)
 
 
-def install_access_routes(api,repo,store):
+def install_access_routes(api,repo,store,*,team_identity_secret=None):
     def available():
         if store is None:raise DomainError('AUTH_NOT_CONFIGURED','사용자 인증 API가 설정되지 않았습니다.',503)
         return store
 
-    def actor(authorization:str|None=Header(None)):return available().authenticate(authorization)
+    def actor(request:Request,authorization:str|None=Header(None)):
+        if team_identity_secret:
+            from .team_identity import identify
+            return identify(request,available(),team_identity_secret)
+        return available().authenticate(authorization)
 
     def admin(user=Depends(actor)):
         if user['role']!='admin':raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
@@ -56,6 +60,7 @@ def install_access_routes(api,repo,store):
 
     @api.post('/auth/login')
     def login(data:Login,response:Response):
+        if team_identity_secret:raise DomainError('PASSWORD_LOGIN_DISABLED','별도 로그인은 사용하지 않습니다.',404)
         private(response);return available().login(data.username.lower(),data.password)
 
     @api.get('/auth/me')
@@ -64,10 +69,12 @@ def install_access_routes(api,repo,store):
 
     @api.post('/auth/logout')
     def logout(request:Request,response:Response,user=Depends(actor)):
+        if team_identity_secret:raise DomainError('PASSWORD_LOGIN_DISABLED','Tailscale 접속을 사용합니다.',404)
         available().logout(request.headers.get('authorization'));private(response);return {'logged_out':True}
 
     @api.post('/admin/users',status_code=201)
     def create_user(data:NewUser,response:Response,user=Depends(admin)):
+        if team_identity_secret:raise DomainError('PASSWORD_LOGIN_DISABLED','팀 구성원은 서버에서 설정합니다.',404)
         private(response);return available().create_user(data.username.lower(),data.password,data.display_name,data.role)
 
     @api.get('/admin/users')
@@ -159,7 +166,14 @@ def install_access_routes(api,repo,store):
     async def events(request:Request,user=Depends(actor),after:int=Query(0,ge=0),once:bool=False):
         """SSE server delivery; browser/OS push UI is a separate frontend integration."""
         def poll(cursor):
-            current=available();current.authenticate(request.headers.get('authorization'))
+            current=available()
+            # The gateway assertion authenticates stream establishment; ongoing access
+            # checks use the stored active user, not the expiring assertion timestamp.
+            if team_identity_secret:
+                with current.engine.connect() as c:
+                    active=c.execute(select(users.c.active).where(users.c.user_id==user['user_id'])).scalar()
+                if active!=1:raise DomainError('AUTH_REQUIRED','접속 권한이 변경됐습니다.',401)
+            else:current.authenticate(request.headers.get('authorization'))
             with current.engine.connect() as c:return [dict(row) for row in c.execute(select(notifications).where(
                 notifications.c.recipient_id==user['user_id'],notifications.c.sequence>cursor)
                 .order_by(notifications.c.sequence).limit(100)).mappings()]

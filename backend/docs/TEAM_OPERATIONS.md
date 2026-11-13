@@ -145,3 +145,8 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ## 별도 계정·알림 DB 운영 준비 · 2026-11-13
 
 권한·알림 API는 별도 MySQL DB를 사용한다. 기존 업무 스냅샷에 포함되지 않는다. 최초 관리자 비밀번호는 운영자가 비표시 입력하며 팀원 이메일·Tailscale 승인을 앱 계정으로 자동 변환하지 않는다. 비공개 설정·계정 DB 백업은 Git 밖에 보관한다. 서버 이전 시 별도 이전 검증이 필요하다. 현재 변경은 API 구현·격리 DB 검증이며 기존 프론트의 전체 인증을 활성화한 배포가 아니다. 설정·백업 명령과 남은 프론트 인계는 [AUTH_NOTIFICATION_API.md](AUTH_NOTIFICATION_API.md)를 따른다.
+
+
+## 후속 적용 — Tailscale 기반, 별도 로그인 없음
+
+별도 앱 로그인은 사용하지 않는다. 승인된 Tailscale 구성원 정보로 알림 권한만 식별하도록 실제 API·게이트웨이에 적용했다. 비밀번호 계정 bootstrap은 사용하지 않는다. 기존 검색·저장·출력을 강제 로그인으로 막지 않는다. 최신 운영 설정과 프론트 연결은 [TAILSCALE_NOTIFICATION_HANDOFF.md](TAILSCALE_NOTIFICATION_HANDOFF.md)가 앞선 계정 준비 기록에 우선한다.

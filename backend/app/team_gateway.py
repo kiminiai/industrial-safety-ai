@@ -53,6 +53,7 @@ class GatewaySettings:
     project_key: str
     allowed_logins: list[str]
     dist: Path
+    identity_secret: str|None = None
 
     def __post_init__(self):
         public, api = urlsplit(self.public_origin), urlsplit(self.api_origin)
@@ -70,6 +71,8 @@ class GatewaySettings:
                 or any(not isinstance(v, str) or not v.strip() or any(c in v for c in '\r\n') for v in self.allowed_logins)):
             raise ValueError('Explicit Tailscale user logins are required.')
         self.allowed_logins = {v.casefold() for v in self.allowed_logins}
+        if self.identity_secret is not None and len(self.identity_secret)<32:
+            raise ValueError('Use a private gateway identity secret')
         self.dist = Path(self.dist).resolve()
         if not (self.dist / 'index.html').is_file():
             raise ValueError('Build the production frontend first.')
@@ -170,6 +173,9 @@ def make_gateway(cfg: GatewaySettings, *, transport=None):
         headers = {'X-Project-Key':cfg.project_key}
         for name in ('content-type','idempotency-key','authorization'):
             if name in request.headers: headers[name] = request.headers[name]
+        if cfg.identity_secret:
+            from .team_identity import assertion
+            headers.update(assertion(request.headers['tailscale-user-login'],cfg.identity_secret))
         target = request.url.path
         if request.url.query: target += '?' + request.url.query
         try:
@@ -230,4 +236,5 @@ def create_app():
     config = json.loads(path.read_text(encoding='utf-8'))
     private = json.loads((path.parent/'private-config.json').read_text(encoding='utf-8'))
     return make_gateway(GatewaySettings(public_origin=config['public_origin'], api_origin=config['api_origin'],
-        project_key=private['api_key'], allowed_logins=config['allowed_logins'], dist=Path(config['frontend_dist'])))
+        project_key=private['api_key'], allowed_logins=config['allowed_logins'], dist=Path(config['frontend_dist']),
+        identity_secret=private.get('team_identity_secret') if config.get('team_identity_enabled') else None))

@@ -55,6 +55,8 @@ def main():
     if paths.get('access_enabled'):
         env.update(AUTH_API_ENABLED='1',AUTH_DATABASE_URL=private['auth_database_url'],
                    AUTH_ENFORCEMENT_ENABLED='1' if paths.get('access_enforced') else '0')
+    if paths.get('team_identity_enabled'):
+        env.update(TEAM_IDENTITY_ENABLED='1',TEAM_IDENTITY_SECRET=private['team_identity_secret'])
     if not listening(3307):
         mysql=runtime/'mysql/mysql-8.4.13-winx64'
         if not (runtime/'mysql-data/mysql').exists():raise RuntimeError('Initialize the private development database first.')

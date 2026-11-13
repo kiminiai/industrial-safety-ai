@@ -73,6 +73,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     else:
         db=database
     repo=Repository(db); search=search_provider if search_provider is not None else DisabledSearch()
+    team_identity_secret=os.environ.get('TEAM_IDENTITY_SECRET') if os.environ.get('TEAM_IDENTITY_ENABLED')=='1' else None
+    if os.environ.get('TEAM_IDENTITY_ENABLED')=='1' and (not team_identity_secret or len(team_identity_secret)<32):
+        raise RuntimeError('Configure a private gateway identity secret')
     access_enabled=os.environ.get('AUTH_API_ENABLED','0')
     enforcement=os.environ.get('AUTH_ENFORCEMENT_ENABLED','0')
     if access_enabled not in ('0','1') or enforcement not in ('0','1'):
@@ -116,7 +119,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         if not x_project_key or not x_project_key.isascii() or not secrets.compare_digest(x_project_key,token):
             raise DomainError('UNAUTHORIZED','프로젝트 접근 키가 필요합니다.',401)
         if enforce_user_auth and request.url.path not in ('/api/v1/auth/login','/api/v1/capabilities'):
-            actor=access_store.authenticate(request.headers.get('authorization'))
+            if team_identity_secret:
+                from .team_identity import identify
+                actor=identify(request,access_store,team_identity_secret)
+            else:actor=access_store.authenticate(request.headers.get('authorization'))
             if request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin':
                 raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 권한이 필요합니다.',403)
     def idempotency(idempotency_key: Annotated[str | None,Header()]=None):
@@ -159,11 +165,12 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return {'status':'ready'}
 
     api=APIRouter(prefix='/api/v1',dependencies=[Depends(guard)])
-    install_access_routes(api,repo,access_store)
+    install_access_routes(api,repo,access_store,team_identity_secret=team_identity_secret)
     @api.get('/capabilities')
     def capabilities():
         return {'backend_commit':startup_commit,
                 'user_access':{'configured':access_store is not None,'workflow_enforced':bool(enforce_user_auth),
+                    'identity_mode':'tailscale' if team_identity_secret else 'password',
                     'roles':['admin','worker'],'notifications':'in_app_and_sse' if access_store is not None else 'disabled',
                     'browser_os_push':False},
                 'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),

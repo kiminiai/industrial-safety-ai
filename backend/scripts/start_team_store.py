@@ -34,6 +34,9 @@ def start(runtime, *, rebuild=False):
         private=json.loads((runtime/'private-config.json').read_text(encoding='utf-8-sig'))
         env.update(AUTH_API_ENABLED='1',AUTH_DATABASE_URL=private['auth_database_url'],
                    AUTH_ENFORCEMENT_ENABLED='1' if paths.get('access_enforced') else '0')
+    if paths.get('team_identity_enabled'):
+        private=json.loads((runtime/'private-config.json').read_text(encoding='utf-8-sig'))
+        env.update(TEAM_IDENTITY_ENABLED='1',TEAM_IDENTITY_SECRET=private['team_identity_secret'])
     search = paths['search_backend']
     if search == 'disabled':
         env['SEARCH_BACKEND'] = 'disabled'
