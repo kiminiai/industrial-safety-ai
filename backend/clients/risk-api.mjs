@@ -138,6 +138,7 @@ export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeo
     excludeRiskCandidates:(snapshot,rejected,o={})=>request('POST',`${p}/search/risk-candidates`,{...o,body:riskCandidateExclusionRequest(snapshot,rejected)}),
     clarify:(v,o={})=>request('POST',`${p}/search/clarify`,{...o,body:object(v)}),
     refine:(v,o={})=>request('POST',`${p}/search/refine`,{...o,body:object(v)}),
+    previewWorkInput:(v,o={})=>request('POST',`${p}/work-input/preview`,{...o,body:object(v)}),
     createDraft:(v,k,o={})=>request('POST',`${p}/drafts`,{...o,body:object(v),requestKey:key(k)}),
     draftFromSelection:(q,selected,k,o={})=>request('POST',`${p}/drafts`,{...o,body:draftRequestFromSelection(q,selected),requestKey:key(k)}),
     getDraft:(i,o={})=>request('GET',`${p}/drafts/${id(i)}`,o),

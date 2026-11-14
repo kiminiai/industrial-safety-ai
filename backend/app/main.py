@@ -33,6 +33,7 @@ from .tbm_assistant import install_assistant
 from .tbm_adaptation import install_adaptation
 from .tbm_generation import install_generation as install_tbm_generation, available as tbm_generation_available
 from .tbm_media import MediaCatalog
+from .work_input import install_work_input, available as work_input_available, CONTRACT as WORK_INPUT_CONTRACT
 from . import field_observations
 from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
@@ -66,6 +67,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if llm_education_flag not in ('0', '1'):
         raise RuntimeError('TBM_LLM_EDUCATION_ENABLED must be 0 or 1.')
     llm_education_enabled = tbm_enabled and llm_education_flag == '1'
+    work_input_flag = os.environ.get('WORK_INPUT_ASSISTANT_ENABLED', '0')
+    if work_input_flag not in ('0', '1'):
+        raise RuntimeError('WORK_INPUT_ASSISTANT_ENABLED must be 0 or 1.')
+    work_input_enabled = work_input_flag == '1'
     pptx_flag = os.environ.get('TBM_PPTX_EXPORT_ENABLED', '0')
     if pptx_flag not in ('0', '1'):
         raise RuntimeError('TBM_PPTX_EXPORT_ENABLED must be 0 or 1.')
@@ -98,6 +103,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     tbm_generation_provider = draft_provider
     if llm_education_enabled and os.environ.get('TBM_LLM_MODEL'):
         tbm_generation_provider = local_model_from_env(model_override=os.environ['TBM_LLM_MODEL'])
+    work_input_provider = draft_provider
+    if work_input_enabled and os.environ.get('WORK_INPUT_MODEL'):
+        work_input_provider = local_model_from_env(model_override=os.environ['WORK_INPUT_MODEL'])
     drafts=DraftService(repo,draft_provider,model_timeout_seconds)
     @asynccontextmanager
     async def lifespan(app):
@@ -188,6 +196,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'model_connected':draft_provider is not None,'scope':'local_single_team',
                 'model_status':{'configured':draft_provider is not None,'reachability':'not_probed','quality_validated':False},
                 'clarification':{'available':True,'mode':'rule_based','stateless':True,'automatic_relevance':False},
+                'work_input':{'enabled':work_input_enabled and work_input_available(work_input_provider),
+                              'contract':WORK_INPUT_CONTRACT,'stateless':True,'verbatim_only':True,
+                              'model':getattr(work_input_provider,'name',None) if work_input_enabled else None,
+                              'automatic_save':False,'quality_validated':False},
                 'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
                 'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
                 'assessment_list_filters':True,
@@ -341,6 +353,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
         idempotency_dependency=idempotency, pptx_enabled=pptx_enabled, media_catalog=media_catalog)
     install_assistant(api, draft_provider, drafts.semaphore, enabled=tbm_enabled)
+    install_work_input(api, work_input_provider, drafts.semaphore, enabled=work_input_enabled,
+                       timeout_seconds=model_timeout_seconds)
     install_adaptation(api, app.state.tbm_repository, draft_provider, drafts.semaphore, enabled=tbm_enabled)
     install_tbm_generation(api, app.state.tbm_repository, tbm_generation_provider, drafts.semaphore, enabled=llm_education_enabled)
     field_observations.install_routes(api, db, lambda: observations_enabled)
