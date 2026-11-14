@@ -118,6 +118,11 @@ try {
         if ($LASTEXITCODE -ne 0 -or $distBefore -notmatch '^[a-f0-9]{64}$') { throw 'Cannot fingerprint the existing frontend build.' }
         & $paths.backend_python -X utf8 -m scripts.team_ops backup --config (Join-Path $RuntimeDir 'store.json')
         if ($LASTEXITCODE -ne 0) { throw 'Backup failed; running services have not been stopped.' }
+        if ($paths.access_enabled) {
+            $accessBackup = Join-Path $RuntimeDir ('backups/access-' + [guid]::NewGuid().ToString('N') + '.json')
+            & $paths.backend_python -X utf8 -m scripts.access_admin backup --private-config (Join-Path $RuntimeDir 'private-config.json') --output $accessBackup
+            if ($LASTEXITCODE -ne 0) { throw 'Access DB backup failed; running services have not been stopped.' }
+        }
     }
     & $paths.backend_python -c "from app.main import create_app; from app.tbm_adaptation import install_adaptation"
     if ($LASTEXITCODE -ne 0) { throw 'Backend dependency check failed.' }
