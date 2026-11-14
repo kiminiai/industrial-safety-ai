@@ -33,6 +33,17 @@ def read_corpus_snapshot(path):
             raise ValueError('Not a regular file')
         with path.open('rb') as stream:
             payload = stream.read(MAX_CORPUS_BYTES + 1)
+        return parse_corpus_snapshot(payload)
+    except (OSError, ValueError, TypeError, UnicodeError, RecursionError) as exc:
+        raise DomainError('SEARCH_CORPUS_MISMATCH',
+                          '검색 자료 파일의 형식·크기·접근 권한을 확인하세요.', 503) from exc
+
+
+def parse_corpus_snapshot(payload):
+    """Validate the same immutable bytes when reading a private transfer archive."""
+    try:
+        if not isinstance(payload, bytes):
+            raise ValueError('Expected bytes')
         if not payload or len(payload) > MAX_CORPUS_BYTES:
             raise ValueError('Invalid corpus size')
         documents = []
