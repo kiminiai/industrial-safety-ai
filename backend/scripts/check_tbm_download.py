@@ -34,6 +34,12 @@ def checked_pages(file, document):
                     "출처 ID: " + ' / '.join(section['reference_ids'])]
         if any(line not in notes.split('\n') for line in required):
             raise ValueError(f'Incorrect revision or references on slide {page_no}.')
+        generated = document['education']['model_generated']
+        expected_label = '포함 · 사실·현장 적합성 검토 필요' if generated else '아님'
+        if f"작성 방식: {document['education']['mode']} / LLM 생성: {expected_label}" not in notes.split('\n'):
+            raise ValueError(f'Incorrect model generation label on slide {page_no}.')
+        if section['kind'] == 'ai_proposal' and 'AI 생성 제안 · 사실·현장 적합성 검토 필요' not in boxes[1]:
+            raise ValueError(f'Missing AI proposal label on slide {page_no}.')
         if f"\n항목 원문: {section['title']}\n{section['text']}\n\n" not in notes:
             raise ValueError(f'Incorrect source text in the notes on slide {page_no}.')
         pages.append((index, bool(match[2]), boxes[2]))

@@ -164,6 +164,7 @@ export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeo
     tbmRevision:(i,v,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}/revisions/${integer(v,1,2147483647)}`,o),
     tbmReferenceStatus:(i,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}/reference-status`,o),
     generateTbmEducation:(i,v,k,o={})=>request('POST',`${p}/tbm/preparations/${id(i)}/education`,{...o,body:{expected_version:integer(v,1,2147483646)},requestKey:key(k)}),
+    previewTbmEducation:(i,version,instruction,o={})=>request('POST',`${p}/tbm/preparations/${id(i)}/education/generate-preview`,{...o,body:{expected_version:integer(version,1,2147483647),instruction}}),
     previewTbmFormat:(i,version,instruction,o={})=>request('POST',`${p}/tbm/preparations/${id(i)}/education/adapt-preview`,{...o,body:{expected_version:integer(version,1,2147483647),instruction}}),
     editTbmEducation:(i,v,k,o={})=>{object(v);integer(v.expected_version,1,2147483646);return request('PUT',`${p}/tbm/preparations/${id(i)}/education`,{...o,body:v,requestKey:key(k)});},
     downloadTbmEducation:(i,v,o={})=>request('GET',`${p}/tbm/preparations/${id(i)}/education.pptx`,{...o,query:{version:integer(v,1,2147483647)},binary:{mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',fileName:`tbm-education-v${v}.pptx`}}),

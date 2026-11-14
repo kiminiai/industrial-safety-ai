@@ -31,6 +31,7 @@ from .e5_search import AnalysisE5Search
 from .tbm_api import install_tbm_routes
 from .tbm_assistant import install_assistant
 from .tbm_adaptation import install_adaptation
+from .tbm_generation import install_generation as install_tbm_generation, available as tbm_generation_available
 from . import field_observations
 from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
@@ -59,6 +60,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if tbm_flag not in ('0', '1'):
         raise RuntimeError('TBM_PREPARATION_ENABLED must be 0 or 1.')
     tbm_enabled = tbm_flag == '1'
+    llm_education_flag = os.environ.get('TBM_LLM_EDUCATION_ENABLED', '0')
+    if llm_education_flag not in ('0', '1'):
+        raise RuntimeError('TBM_LLM_EDUCATION_ENABLED must be 0 or 1.')
+    llm_education_enabled = tbm_enabled and llm_education_flag == '1'
     pptx_flag = os.environ.get('TBM_PPTX_EXPORT_ENABLED', '0')
     if pptx_flag not in ('0', '1'):
         raise RuntimeError('TBM_PPTX_EXPORT_ENABLED must be 0 or 1.')
@@ -88,6 +93,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if access_store is not None and access_store.engine.url==db.engine.url:
         raise RuntimeError('Use a separate account/notification database')
     if draft_provider is None: draft_provider=local_model_from_env()
+    tbm_generation_provider = draft_provider
+    if llm_education_enabled and os.environ.get('TBM_LLM_MODEL'):
+        tbm_generation_provider = local_model_from_env(model_override=os.environ['TBM_LLM_MODEL'])
     drafts=DraftService(repo,draft_provider,model_timeout_seconds)
     @asynccontextmanager
     async def lifespan(app):
@@ -196,9 +204,12 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
                                    'request_adaptation':tbm_enabled and bool(getattr(draft_provider,'local_only',False)) and callable(getattr(draft_provider,'json_chat',None)),
                                    'conversational_input':tbm_enabled and callable(getattr(draft_provider,'json_chat',None)),
-                                   'meeting_records':False,'generation':False,'pptx':pptx_enabled,
+                                   'meeting_records':False,'generation':llm_education_enabled and tbm_generation_available(tbm_generation_provider),'pptx':pptx_enabled,
                                    'education_template':tbm_enabled,'education_edit':tbm_enabled,
-                                   'education_mode':'extractive_template','llm_generation':False,
+                                   'education_mode':'extractive_template',
+                                   'llm_generation':llm_education_enabled and tbm_generation_available(tbm_generation_provider),
+                                   'llm_generation_model':getattr(tbm_generation_provider,'name',None) if llm_education_enabled else None,
+                                   'llm_generation_workflow':'preview_review_save',
                                    'role_authorization':False,'production_ready':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
     @api.get('/data/summary')
@@ -328,6 +339,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         idempotency_dependency=idempotency, pptx_enabled=pptx_enabled)
     install_assistant(api, draft_provider, drafts.semaphore, enabled=tbm_enabled)
     install_adaptation(api, app.state.tbm_repository, draft_provider, drafts.semaphore, enabled=tbm_enabled)
+    install_tbm_generation(api, app.state.tbm_repository, tbm_generation_provider, drafts.semaphore, enabled=llm_education_enabled)
     field_observations.install_routes(api, db, lambda: observations_enabled)
     app.include_router(api)
     return app

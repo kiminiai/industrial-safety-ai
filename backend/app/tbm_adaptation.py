@@ -6,8 +6,8 @@ from pydantic import Field, ValidationError
 
 from .errors import DomainError
 from .models import StrictModel
-from .tbm_education import validate_content
-from .tbm_models import EducationContent, EducationSection
+from .tbm_education import validate_content, edited_content
+from .tbm_models import EducationSection
 from .tbm_format_examples import matched_examples
 
 
@@ -96,7 +96,7 @@ def render_sections(doc, actions):
     sections = front + original + end
     if len(sections) > 40:
         raise DomainError('TBM_EDUCATION_TOO_LARGE', '교육자료의 항목 수 한도를 초과했습니다.', 422)
-    content = EducationContent(context_sha256=doc['education']['context_sha256'], mode='user_edited', sections=sections)
+    content = edited_content(doc['education']['context_sha256'], sections)
     validate_content(content, doc['input'], doc['references'])
     return sections
 

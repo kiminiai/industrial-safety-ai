@@ -48,18 +48,27 @@ class EducationSection(InputModel):
     title: str = Field(min_length=1, max_length=200)
     text: str = Field(min_length=1, max_length=10000)
     reference_ids: list[str] = Field(default_factory=list, max_length=20)
-    kind: Literal['user_input', 'reference', 'review_note']
+    kind: Literal['user_input', 'reference', 'review_note', 'ai_proposal']
     _title = field_validator('title')(nonblank)
     _text = field_validator('text')(nonblank)
 
 class EducationContent(InputModel):
-    format_version: Literal['tbm-education-v1'] = 'tbm-education-v1'
+    format_version: Literal['tbm-education-v1', 'tbm-education-v2'] = 'tbm-education-v1'
     context_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
     mode: Literal['extractive_template', 'user_edited']
     sections: list[EducationSection] = Field(min_length=1, max_length=40)
-    model_generated: Literal[False] = False
+    model_generated: bool = Field(default=False, strict=True)
     meeting_status: Literal['not_recorded'] = 'not_recorded'
     notice: Literal[NOTICE] = NOTICE
+
+    @model_validator(mode='after')
+    def generation_label(self):
+        contains_ai = any(section.kind == 'ai_proposal' for section in self.sections)
+        if self.model_generated != contains_ai or (contains_ai != (self.format_version == 'tbm-education-v2')):
+            raise ValueError('AI proposals require v2 content and an explicit model-generated label.')
+        if contains_ai and self.mode != 'user_edited':
+            raise ValueError('AI proposals must be explicitly reviewed and submitted through the edit API.')
+        return self
 
 class EducationRequest(InputModel):
     expected_version: int = Field(ge=1, le=2147483646, strict=True)
@@ -131,7 +140,7 @@ class PreparationDocument(InputModel):
     meeting_status: Literal['not_recorded'] = 'not_recorded'
     attendance_recorded: Literal[False] = False
     measures_verified: Literal[False] = False
-    model_generated: Literal[False] = False
+    model_generated: bool = Field(default=False, strict=True)
     automatic_weather: Literal[False] = False
     notice: str = NOTICE
     education: EducationContent | None = None
@@ -139,6 +148,8 @@ class PreparationDocument(InputModel):
 
     @model_validator(mode='after')
     def reference_identity(self):
+        if self.model_generated != bool(self.education and self.education.model_generated):
+            raise ValueError('Document and education generation labels differ.')
         expected = list(self.input.reference_chunk_ids)
         assessment = self.input.assessment_reference
         if assessment is not None:

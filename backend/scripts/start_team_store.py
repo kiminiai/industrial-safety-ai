@@ -34,6 +34,8 @@ def start(runtime, *, rebuild=False):
     if team['api_origin'] != cfg.url('api') or Path(team['frontend_dist']).resolve() != cfg.frontend/'dist':
         raise ValueError('The gateway does not point at this installation.')
     env = {**os.environ, **cfg.api_env}
+    env['TBM_LLM_EDUCATION_ENABLED'] = '1' if paths.get('tbm_llm_education_enabled') else '0'
+    env['TBM_LLM_MODEL'] = paths.get('tbm_llm_model', '')
     if paths.get('access_enabled'):
         private=json.loads((runtime/'private-config.json').read_text(encoding='utf-8-sig'))
         env.update(AUTH_API_ENABLED='1',AUTH_DATABASE_URL=private['auth_database_url'],

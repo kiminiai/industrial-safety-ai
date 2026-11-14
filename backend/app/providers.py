@@ -133,10 +133,10 @@ class ChromaSearchProvider:
         return [{'chunk_id':cid} for cid in ids[0]]
 
 
-def local_model_from_env():
+def local_model_from_env(*, model_override=None):
     url=os.environ.get('LOCAL_LLM_BASE_URL','')
     if not url: return None
-    return LocalChatProvider(base_url=url,model=os.environ.get('LOCAL_LLM_MODEL',''),
+    return LocalChatProvider(base_url=url,model=model_override or os.environ.get('LOCAL_LLM_MODEL',''),
         egress_reviewed=os.environ.get('LOCAL_MODEL_EGRESS_REVIEWED')=='1',
         structured_schema=os.environ.get('LOCAL_LLM_STRUCTURED_SCHEMA')=='1',
         timeout=float(os.environ.get('MODEL_TIMEOUT_SECONDS','30')),

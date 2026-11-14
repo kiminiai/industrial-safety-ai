@@ -13,6 +13,17 @@ test('TBM generation preserves write key and explicit revision',async()=>{
   assert.equal(calls[0][1].headers['Idempotency-Key'],'tbm-generate-001');
   assert.deepEqual(JSON.parse(calls[0][1].body),{expected_version:2});
 });
+test('LLM proposal preview carries the saved version and instruction without a write key or retry',async()=>{
+  let calls=0;
+  const api=make(async(url,o)=>{
+    calls++;assert.ok(url.endsWith('/tbm/preparations/tbm_1/education/generate-preview'));
+    assert.equal(o.method,'POST');assert.equal(o.headers['Idempotency-Key'],undefined);
+    assert.deepEqual(JSON.parse(o.body),{expected_version:3,instruction:'두 항목으로 줄여 주세요'});
+    return Response.json({error:{code:'MODEL_BUSY',message:'잠시 후 다시 요청하세요'}},{status:429});
+  });
+  await assert.rejects(api.previewTbmEducation('tbm_1',3,'두 항목으로 줄여 주세요'),e=>e.status===429);
+  assert.equal(calls,1);
+});
 test('PPTX is returned as a Blob with a safe filename',async()=>{
   const api=make(async(url,o)=>{
     assert.equal(new URL(url).searchParams.get('version'),'7');

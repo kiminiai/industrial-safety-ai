@@ -15,7 +15,7 @@ def validate_content(content, inputs, references):
         ids = section.reference_ids
         if len(ids) != len(set(ids)) or not set(ids) <= known:
             raise DomainError('INVALID_TBM_CITATION', '선택하지 않은 참고자료는 인용할 수 없습니다.', 422)
-        if (section.kind == 'reference' and not ids) or (section.kind != 'reference' and ids):
+        if (section.kind == 'reference' and not ids) or (section.kind not in ('reference', 'ai_proposal') and ids):
             raise DomainError('INVALID_TBM_CITATION', '참고 문장과 사용자 입력의 출처를 구분하세요.', 422)
         for value in (section.title, section.text, *ids):
             checked_text(value)
@@ -55,6 +55,12 @@ def build_content(document):
     content = EducationContent(context_sha256=context_hash(inputs, refs), mode='extractive_template', sections=sections)
     return content
 
+def edited_content(context_sha256, sections):
+    contains_ai = any(section.kind == 'ai_proposal' for section in sections)
+    return EducationContent(context_sha256=context_sha256, mode='user_edited', sections=sections,
+        format_version='tbm-education-v2' if contains_ai else 'tbm-education-v1', model_generated=contains_ai)
+
+
 def install_education_routes(api, tbm, dependencies, idempotency_dependency):
     from fastapi import Depends
     from .tbm_models import PreparationUpdate, PreparationDocument
@@ -70,7 +76,7 @@ def install_education_routes(api, tbm, dependencies, idempotency_dependency):
     @api.put('/tbm/preparations/{tbm_id}/education', response_model=PreparationDocument, dependencies=dependencies)
     def edit(tbm_id: str, data: EducationEdit, key: str = Depends(idempotency_dependency)):
         doc = tbm.get(tbm_id, data.expected_version)
-        content = EducationContent(context_sha256=data.context_sha256, mode='user_edited', sections=data.sections)
+        content = edited_content(data.context_sha256, data.sections)
         validate_content(content, doc['input'], doc['references'])
         payload = PreparationUpdate(**doc['input'], expected_version=data.expected_version, education=content)
         return tbm.save(payload, key, tbm_id)

@@ -156,7 +156,8 @@ class TBMRepository:
             document = PreparationDocument(tbm_id=tbm_id or new_id('tbm'),
                 version=old['version'] + 1 if old else 1, input=inputs, references=references,
                 created_at=old['created_at'] if old else stamp, updated_at=stamp,
-                warnings=input_warnings(inputs), education=education)
+                warnings=input_warnings(inputs), education=education,
+                model_generated=bool(education and education.model_generated))
             result = document.model_dump(mode='json')
             encoded = canonical(result)
             if len(encoded.encode('utf-8')) > MAX_SNAPSHOT_BYTES:

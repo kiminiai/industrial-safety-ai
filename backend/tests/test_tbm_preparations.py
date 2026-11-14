@@ -420,7 +420,8 @@ def test_openapi_documents_preparation_and_preview_operations(env):
     relevant = {k: v for k, v in paths.items() if k.startswith('/api/v1/tbm/preparations')}
     preview = '/api/v1/tbm/preparations/{tbm_id}/education/adapt-preview'
     assert set(relevant[preview]) == {'post'}
-    assert sum(sum(m in {'get','post','put'} for m in v) for v in relevant.values()) == 11
+    assert set(relevant['/api/v1/tbm/preparations/{tbm_id}/education/generate-preview']) == {'post'}
+    assert sum(sum(m in {'get','post','put'} for m in v) for v in relevant.values()) == 12
     assert 'PreparationDocument' in c.get('/openapi.json').json()['components']['schemas']
     caps = c.get('/api/v1/capabilities').json()
     assert caps['tbm_preparation']['enabled'] is True

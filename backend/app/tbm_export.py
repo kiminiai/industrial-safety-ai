@@ -74,11 +74,11 @@ def build_tbm_pptx(document):
         slide.background.fill.fore_color.rgb = RGBColor(247,249,252)
         box(slide,.6,.3,12.1,.55,'TBM 교육자료 · 검토용 초안',25,(24,46,76),True)
         label = {'user_input':'사용자 입력', 'reference':'선택 참고자료 · 적용성 확인 필요',
-                 'review_note':'진행자 검토'}[section['kind']]
+                 'review_note':'진행자 검토', 'ai_proposal':'AI 생성 제안 · 사실·현장 적합성 검토 필요'}[section['kind']]
         box(slide,.6,.95,12.1,.4,f"{document['input']['work_date']} | {label} | 항목 {section_no}" + (' · 이어짐' if continued else ''),12,(55,95,123))
         box(slide,.6,1.5,12.1,4.75,'\n'.join(rows),18,(30,42,58))
         # Full provenance is in editable speaker notes; IDs also appear on-page.
-        refs = ' / '.join(section['reference_ids']) or '사용자 입력·검토 안내'
+        refs = ' / '.join(section['reference_ids']) or ('사용자 입력을 바탕으로 한 AI 제안' if section['kind'] == 'ai_proposal' else '사용자 입력·검토 안내')
         if len(refs) > 300:
             refs = '전체 출처 ID는 발표자 노트 참조'
         box(slide,.6,6.2,12.1,.35,'출처: '+refs,10,(70,85,100))
@@ -88,7 +88,7 @@ def build_tbm_pptx(document):
             f"문서: {document['tbm_id']} / 버전: {document['version']}\n"
             f"자료 제목: {document['input']['title']}\n"
             f"작업일: {document['input']['work_date']}\n"
-            f"작성 방식: {content['mode']} / LLM 생성: 아님\n"
+            f"작성 방식: {content['mode']} / LLM 생성: {'포함 · 사실·현장 적합성 검토 필요' if content['model_generated'] else '아님'}\n"
             f"입력·근거 해시: {content['context_sha256']}\n"
             f"출처 ID: {' / '.join(section['reference_ids'])}\n"
             f"항목 원문: {section['title']}\n{section['text']}\n\n{NOTICE}")
