@@ -1,0 +1,18 @@
+{
+  "source": {
+    "source_id": "TBM-01",
+    "title": "작업 전 안전점검회의(TBM) 가이드",
+    "publisher": "고용노동부·한국산업안전보건공단",
+    "source_url": "https://www.moel.go.kr/local/uijeongbu/news/notice/noticeView.do?bbs_seq=20230200529",
+    "usage": "tbm",
+    "content_kind": "guide",
+    "logistics_applicability": "pending",
+    "reuse_review": "pending"
+  },
+  "endpoint": "https://www.moel.go.kr/local/uijeongbu/common/downloadFile.do?bbs_id=LOCAL1&bbs_seq=20230200529&file_seq=20230200853",
+  "mode": "file",
+  "file_kind": "pdf",
+  "max_response_bytes": 33554432,
+  "max_run_bytes": 33554432,
+  "attempts": 2
+}

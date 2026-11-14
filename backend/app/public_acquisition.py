@@ -116,8 +116,11 @@ class CollectionPlan(BaseModel):
                 raise ValueError('Reserved/secret/invalid parameter.')
             if any(ord(c) < 32 for c in value):
                 raise ValueError('Invalid parameter text.')
-        if any(k.lower() in {x.lower() for x in names} for k, _ in parse_qsl(urlsplit(self.endpoint).query)):
+        endpoint_keys = {k.lower() for k, _ in parse_qsl(urlsplit(self.endpoint).query, keep_blank_values=True)}
+        if endpoint_keys & {x.lower() for x in names}:
             raise ValueError('Put paging/authentication in dedicated fields, not the endpoint.')
+        if endpoint_keys & {key.lower() for key in self.params}:
+            raise ValueError('Specify each query parameter in either endpoint or params, not both.')
         if self.mode == 'json_pages':
             if self.item_path is None or self.file_kind is not None or self.source.expected_sha256:
                 raise ValueError('JSON pages require an explicit item_path and page-specific hashes.')
@@ -143,10 +146,13 @@ def _file_signature(payload: bytes, kind: str) -> None:
 
 def _get(client, plan, params, key, resolver, sleep, on_request):
     resolver(urlsplit(plan.endpoint).hostname)
+    # HTTPX replaces the URL query whenever params is supplied, even for {}.
+    # Retain the provider's attachment IDs and filters alongside paging/auth.
+    query = parse_qsl(urlsplit(plan.endpoint).query, keep_blank_values=True) + list(params.items())
     for attempt in range(plan.attempts):
         try:
             on_request()
-            with client.stream('GET', plan.endpoint, params=params, follow_redirects=False,
+            with client.stream('GET', plan.endpoint, params=query, follow_redirects=False,
                                timeout=20.0, headers={'Accept-Encoding': 'identity'}) as response:
                 status = response.status_code
                 if status in (429, 500, 502, 503, 504) and attempt + 1 < plan.attempts:

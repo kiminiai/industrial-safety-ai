@@ -185,6 +185,47 @@ def test_file_signature_and_expected_hash(tmp_path):
     assert bad['error_code'] == 'PUBLIC_FILE_IS_ERROR_PAGE'
 
 
+def test_file_download_retains_provider_attachment_query(tmp_path):
+    payload = b'%PDF-1.7\nsynthetic-provider-attachment'
+    calls = []
+    def handler(request):
+        calls.append(request)
+        if request.url.params.get('file_seq') != '12345' or request.url.params.get('bbs_id') != 'LOCAL1':
+            return httpx.Response(200, content=b'<html>Attachment not found</html>')
+        assert request.url.params.get('format') == 'pdf'
+        return httpx.Response(200, content=payload)
+    configured = plan(mode='file', item_path=None, file_kind='pdf', params={'format': 'pdf'},
+        endpoint='https://www.moel.go.kr/common/downloadFile.do?bbs_id=LOCAL1&file_seq=12345')
+    result = run(configured, tmp_path, handler)
+    assert result['status'] == 'complete'
+    assert len(calls) == 1
+    assert (tmp_path / (hashlib.sha256(payload).hexdigest() + '.bin')).read_bytes() == payload
+
+
+def test_paged_download_keeps_endpoint_filters_with_paging_and_private_key(tmp_path):
+    seen = []
+    key = 'synthetic-only-secret'
+    def handler(request):
+        values = request.url.params
+        assert values.get_list('category') == ['guide', 'case']
+        assert values['label'] == '작업 + 점검' and values['empty'] == ''
+        assert values['format'] == 'json' and values['ServiceKey'] == key
+        assert values['numOfRows'] == '2'
+        seen.append(values['pageNo'])
+        return httpx.Response(200, json={'items': [{'id': 1}] if values['pageNo'] == '1' else []})
+    configured = plan(endpoint='https://apis.data.go.kr/example?category=guide&category=case&label=%EC%9E%91%EC%97%85%20%2B%20%EC%A0%90%EA%B2%80&empty=',
+                      params={'format': 'json'}, key_env='TEST_PUBLIC_KEY')
+    result = run(configured, tmp_path, handler, environ={'TEST_PUBLIC_KEY': key})
+    assert result['status'] == 'complete' and seen == ['1', '2']
+    assert all(key not in file.read_text() for file in tmp_path.glob('*.json'))
+
+
+@pytest.mark.parametrize('key', ['format', 'Format'])
+def test_duplicate_endpoint_and_config_parameter_is_rejected(key):
+    with pytest.raises(ValueError):
+        plan(endpoint='https://apis.data.go.kr/example?format=xml', params={key: 'json'})
+
+
 @pytest.fixture
 def public_db(tmp_path):
     db = Database.for_test(tmp_path / 'public.sqlite3'); db.initialize()

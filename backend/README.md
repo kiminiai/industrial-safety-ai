@@ -1,5 +1,8 @@
 # Backend — MySQL + analysis search integration
 
+- [현재 개발·배포·이관 상태 인계](docs/INTEGRATION_HANDOFF_20261111.md)
+- [공식 TBM 파일 수집 오류 수정·실검증](docs/PUBLIC_DOWNLOAD_VERIFICATION_20261114.md)
+
 - [현재 PC의 사설 HTTPS 팀 개발 서버](docs/TEAM_SERVER.md)
 - [팀 서버 진단·비공개 백업·검증](docs/TEAM_OPERATIONS.md)
 
