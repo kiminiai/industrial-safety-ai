@@ -19,7 +19,7 @@ def validate_content(content, inputs, references):
             raise DomainError('INVALID_TBM_CITATION', '참고 문장과 사용자 입력의 출처를 구분하세요.', 422)
         for value in (section.title, section.text, *ids):
             checked_text(value)
-    if len(canonical(content.model_dump()).encode('utf-8')) > 300000:
+    if len(canonical(content.model_dump(exclude={'media'})).encode('utf-8')) > 300000:
         raise DomainError('TBM_EDUCATION_TOO_LARGE', '교육자료 용량 한도를 초과했습니다.', 422)
     if content.mode == 'extractive_template':
         expected = build_content({'input':inputs, 'references':references})
@@ -55,10 +55,11 @@ def build_content(document):
     content = EducationContent(context_sha256=context_hash(inputs, refs), mode='extractive_template', sections=sections)
     return content
 
-def edited_content(context_sha256, sections):
+def edited_content(context_sha256, sections, media=None):
     contains_ai = any(section.kind == 'ai_proposal' for section in sections)
     return EducationContent(context_sha256=context_sha256, mode='user_edited', sections=sections,
-        format_version='tbm-education-v2' if contains_ai else 'tbm-education-v1', model_generated=contains_ai)
+        format_version='tbm-education-v3' if media else 'tbm-education-v2' if contains_ai else 'tbm-education-v1',
+        model_generated=contains_ai, media=media or [])
 
 
 def install_education_routes(api, tbm, dependencies, idempotency_dependency):
@@ -70,13 +71,15 @@ def install_education_routes(api, tbm, dependencies, idempotency_dependency):
         # Read the requested immutable revision so retries use the same input.
         doc = tbm.get(tbm_id, data.expected_version)
         content = build_content(doc)
+        if (doc.get('education') or {}).get('media'):
+            content = edited_content(content.context_sha256, content.sections, doc['education']['media'])
         payload = PreparationUpdate(**doc['input'], expected_version=data.expected_version, education=content)
         return tbm.save(payload, key, tbm_id)
 
     @api.put('/tbm/preparations/{tbm_id}/education', response_model=PreparationDocument, dependencies=dependencies)
     def edit(tbm_id: str, data: EducationEdit, key: str = Depends(idempotency_dependency)):
         doc = tbm.get(tbm_id, data.expected_version)
-        content = edited_content(data.context_sha256, data.sections)
+        content = edited_content(data.context_sha256, data.sections, (doc.get('education') or {}).get('media'))
         validate_content(content, doc['input'], doc['references'])
         payload = PreparationUpdate(**doc['input'], expected_version=data.expected_version, education=content)
         return tbm.save(payload, key, tbm_id)

@@ -96,7 +96,7 @@ def render_sections(doc, actions):
     sections = front + original + end
     if len(sections) > 40:
         raise DomainError('TBM_EDUCATION_TOO_LARGE', '교육자료의 항목 수 한도를 초과했습니다.', 422)
-    content = edited_content(doc['education']['context_sha256'], sections)
+    content = edited_content(doc['education']['context_sha256'], sections, doc['education'].get('media'))
     validate_content(content, doc['input'], doc['references'])
     return sections
 

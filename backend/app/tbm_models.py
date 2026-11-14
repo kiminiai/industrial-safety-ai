@@ -3,7 +3,8 @@ from datetime import date
 import json
 import re
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator, model_serializer
+from .tbm_media import MediaSnapshot, MAX_DOCUMENT_IMAGE_BYTES
 
 MAX_SNAPSHOT_BYTES = 1024 * 1024
 NOTICE = ('TBM 교육자료 준비용 초안입니다. 실제 회의·교육 실시, 참석, 조치 이행을 '
@@ -53,21 +54,35 @@ class EducationSection(InputModel):
     _text = field_validator('text')(nonblank)
 
 class EducationContent(InputModel):
-    format_version: Literal['tbm-education-v1', 'tbm-education-v2'] = 'tbm-education-v1'
+    format_version: Literal['tbm-education-v1', 'tbm-education-v2', 'tbm-education-v3'] = 'tbm-education-v1'
     context_sha256: str = Field(pattern=r'^[0-9a-f]{64}$')
     mode: Literal['extractive_template', 'user_edited']
     sections: list[EducationSection] = Field(min_length=1, max_length=40)
     model_generated: bool = Field(default=False, strict=True)
     meeting_status: Literal['not_recorded'] = 'not_recorded'
     notice: Literal[NOTICE] = NOTICE
+    media: list[MediaSnapshot] = Field(default_factory=list, max_length=8)
+
+    @model_serializer(mode='wrap')
+    def preserve_legacy_shape(self, handler):
+        value = handler(self)
+        if not self.media:
+            value.pop('media', None)
+        return value
 
     @model_validator(mode='after')
     def generation_label(self):
         contains_ai = any(section.kind == 'ai_proposal' for section in self.sections)
-        if self.model_generated != contains_ai or (contains_ai != (self.format_version == 'tbm-education-v2')):
-            raise ValueError('AI proposals require v2 content and an explicit model-generated label.')
-        if contains_ai and self.mode != 'user_edited':
+        version = 'tbm-education-v3' if self.media else 'tbm-education-v2' if contains_ai else 'tbm-education-v1'
+        if self.model_generated != contains_ai or self.format_version != version:
+            raise ValueError('Content version and AI/media labels differ.')
+        if (contains_ai or self.media) and self.mode != 'user_edited':
             raise ValueError('AI proposals must be explicitly reviewed and submitted through the edit API.')
+        import base64
+        if len({m.media_id for m in self.media}) != len(self.media):
+            raise ValueError('Repeated media ID.')
+        if sum(len(base64.b64decode(m.image_base64)) for m in self.media if m.image_base64) > MAX_DOCUMENT_IMAGE_BYTES:
+            raise ValueError('Combined image bytes exceed the document limit.')
         return self
 
 class EducationRequest(InputModel):

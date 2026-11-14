@@ -36,6 +36,7 @@ def start(runtime, *, rebuild=False):
     env = {**os.environ, **cfg.api_env}
     env['TBM_LLM_EDUCATION_ENABLED'] = '1' if paths.get('tbm_llm_education_enabled') else '0'
     env['TBM_LLM_MODEL'] = paths.get('tbm_llm_model', '')
+    env['TBM_MEDIA_CATALOG_PATH'] = paths.get('tbm_media_catalog_path', '')
     if paths.get('access_enabled'):
         private=json.loads((runtime/'private-config.json').read_text(encoding='utf-8-sig'))
         env.update(AUTH_API_ENABLED='1',AUTH_DATABASE_URL=private['auth_database_url'],

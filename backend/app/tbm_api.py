@@ -5,7 +5,7 @@ from .tbm_models import PreparationInput, PreparationUpdate, PreparationDocument
 from .tbm_repository import TBMRepository
 
 
-def install_tbm_routes(api, repo, *, enabled, idempotency_dependency, pptx_enabled=False):
+def install_tbm_routes(api, repo, *, enabled, idempotency_dependency, pptx_enabled=False, media_catalog=None):
     tbm = TBMRepository(repo.db)
 
     def require_enabled(response: Response):
@@ -48,6 +48,8 @@ def install_tbm_routes(api, repo, *, enabled, idempotency_dependency, pptx_enabl
         return tbm.reference_status(tbm_id)
     from .tbm_education import install_education_routes
     install_education_routes(api, tbm, dependencies, idempotency_dependency)
+    from .tbm_media import install_media, MediaCatalog
+    install_media(api, tbm, media_catalog or MediaCatalog(), dependencies, idempotency_dependency)
 
     @api.get('/tbm/preparations/{tbm_id}/education.pptx', dependencies=dependencies)
     def export_education(tbm_id: str, version: int = Query(ge=1, le=2147483647)):

@@ -35,6 +35,16 @@ test('PPTX is returned as a Blob with a safe filename',async()=>{
   assert.equal(file.fileName,'tbm-education-v7.pptx');
   assert.deepEqual(new Uint8Array(await file.blob.arrayBuffer()),new Uint8Array([80,75,3,4]));
 });
+test('media selection preserves ordered fingerprints and the write key',async()=>{
+  const body={expected_version:4,selections:[{media_id:'image_1',sha256:'a'.repeat(64)}]};
+  const calls=[];
+  const api=make(async(url,o)=>{calls.push([url,o]);return Response.json({version:5});});
+  await api.listTbmMedia();await api.setTbmEducationMedia('tbm_1',body,'media-select-0001');
+  assert.equal(calls[0][1].method,'GET');assert.ok(calls[0][0].endsWith('/tbm/media'));
+  assert.equal(calls[1][1].method,'PUT');assert.equal(calls[1][1].headers['Idempotency-Key'],'media-select-0001');
+  assert.ok(calls[1][0].endsWith('/tbm/preparations/tbm_1/education/media'));
+  assert.deepEqual(JSON.parse(calls[1][1].body),body);
+});
 test('download JSON errors stay typed and are never saved as files',async()=>{
   const api=make(async()=>new Response(JSON.stringify({error:{code:'TBM_PPTX_DISABLED',message:'출력 비활성'}}),{status:503}));
   await assert.rejects(api.downloadTbmEducation('tbm_1',2),e=>e.code==='TBM_PPTX_DISABLED'&&e.status===503);

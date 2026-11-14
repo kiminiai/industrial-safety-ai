@@ -32,6 +32,7 @@ from .tbm_api import install_tbm_routes
 from .tbm_assistant import install_assistant
 from .tbm_adaptation import install_adaptation
 from .tbm_generation import install_generation as install_tbm_generation, available as tbm_generation_available
+from .tbm_media import MediaCatalog
 from . import field_observations
 from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
@@ -60,6 +61,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if tbm_flag not in ('0', '1'):
         raise RuntimeError('TBM_PREPARATION_ENABLED must be 0 or 1.')
     tbm_enabled = tbm_flag == '1'
+    media_catalog = MediaCatalog.from_path(os.environ.get('TBM_MEDIA_CATALOG_PATH')) if tbm_enabled else MediaCatalog()
     llm_education_flag = os.environ.get('TBM_LLM_EDUCATION_ENABLED', '0')
     if llm_education_flag not in ('0', '1'):
         raise RuntimeError('TBM_LLM_EDUCATION_ENABLED must be 0 or 1.')
@@ -210,6 +212,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                                    'llm_generation':llm_education_enabled and tbm_generation_available(tbm_generation_provider),
                                    'llm_generation_model':getattr(tbm_generation_provider,'name',None) if llm_education_enabled else None,
                                    'llm_generation_workflow':'preview_review_save',
+                                   'media_selection':tbm_enabled and media_catalog.configured,
                                    'role_authorization':False,'production_ready':False},
                 'automatic_risk_verdict':False,'tbm':False,'photos_api':False,'data_egress_enabled':False}
     @api.get('/data/summary')
@@ -336,7 +339,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     install_risk_candidate_routes(api,repo,lambda:search)
     install_public_routes(api, repo)
     app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
-        idempotency_dependency=idempotency, pptx_enabled=pptx_enabled)
+        idempotency_dependency=idempotency, pptx_enabled=pptx_enabled, media_catalog=media_catalog)
     install_assistant(api, draft_provider, drafts.semaphore, enabled=tbm_enabled)
     install_adaptation(api, app.state.tbm_repository, draft_provider, drafts.semaphore, enabled=tbm_enabled)
     install_tbm_generation(api, app.state.tbm_repository, tbm_generation_provider, drafts.semaphore, enabled=llm_education_enabled)

@@ -64,8 +64,12 @@ def install_generation(api, tbm, provider, semaphore, *, enabled):
             raise DomainError('VERSION_CONFLICT', '자료가 변경되었습니다. 최신 버전을 확인하세요.', 409)
         unknown = [name for name in ('weather', 'company_rules', 'work_plan', 'changes', 'additional_notes')
                    if not (document['input'].get(name) or '').strip()]
+        current_education = document.get('education')
+        if current_education and current_education.get('media'):
+            # Display images are not interpreted by a text-only model. Keep bytes out of the prompt.
+            current_education = {k: v for k, v in current_education.items() if k != 'media'}
         payload = {'saved_input': document['input'],
-                   'current_education': document.get('education'),
+                   'current_education': current_education,
                    'selected_references': document['references'], 'unknown_fields': unknown,
                    'format_request': data.instruction}
         encoded = canonical(payload).encode('utf-8')

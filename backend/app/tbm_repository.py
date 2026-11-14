@@ -118,7 +118,7 @@ class TBMRepository:
             raise error('TBM_NOT_FOUND', 'TBM 초안 또는 해당 버전을 찾지 못했습니다.', 404)
         return decode_snapshot(row, tbm_id=tbm_id, version=version)
 
-    def save(self, payload: PreparationInput, request_key: str, tbm_id=None):
+    def save(self, payload: PreparationInput, request_key: str, tbm_id=None, *, resolved_media=None):
         if not isinstance(request_key, str) or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}', request_key):
             raise error('IDEMPOTENCY_KEY_REQUIRED', '8~100자의 고유 Idempotency-Key가 필요합니다.')
         if (tbm_id is None) == isinstance(payload, PreparationUpdate):
@@ -150,6 +150,12 @@ class TBMRepository:
             references = source_snapshots(connection, inputs)
             education = getattr(payload, 'education', None)
             if education is not None:
+                selected_media = [m.model_dump(mode='json') for m in education.media]
+                previous_media = ((old or {}).get('education') or {}).get('media', [])
+                authorized_media = ([m.model_dump(mode='json') for m in resolved_media]
+                                    if resolved_media is not None else previous_media)
+                if selected_media != authorized_media:
+                    raise error('TBM_MEDIA_SELECTION_REQUIRED', '참고자료 변경은 검토된 목록에서 선택해 저장하세요.', 422)
                 from .tbm_education import validate_content
                 validate_content(education, inputs.model_dump(mode='json'), [r.model_dump(mode='json') for r in references])
             stamp = now()
@@ -177,6 +183,13 @@ class TBMRepository:
             connection.execute(insert(t.requests).values(scope=scope, request_key=request_key,
                 request_sha256=request_hash, tbm_id=document.tbm_id, version=document.version, created_at=stamp))
             return result
+
+    def saved_request(self, tbm_id, request_key):
+        """Read-only recovery of a committed response; save still verifies its payload hash."""
+        with self.db.session() as connection:
+            row = connection.execute(select(t.requests).where(
+                t.requests.c.scope == 'update:' + tbm_id, t.requests.c.request_key == request_key)).fetchone()
+            return self._revision(connection, tbm_id, row['version']) if row is not None else None
 
     def get(self, tbm_id, version=None):
         with self.db.session() as connection:
