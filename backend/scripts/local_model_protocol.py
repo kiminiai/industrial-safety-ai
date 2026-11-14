@@ -1,6 +1,6 @@
 """Strict JSON envelope normalization; never repair candidate text or citations."""
 from app.models import GeneratedDraft
-from app.tbm_assistant import Suggestions, LABELS
+from app.tbm_assistant import Suggestions, LABELS, DATE_LABELS
 from app.tbm_adaptation import FormatPlan
 
 
@@ -16,7 +16,7 @@ def generation_context(context):
     instruction = context.get('format_request')
     if set(context) == {'format_request'} and isinstance(instruction, str) and 0 < len(instruction.strip()) <= 1000:
         return 'tbm_format', instruction
-    if context.get('field_labels') == LABELS and isinstance(message, str) and 0 < len(message.strip()) <= 2000:
+    if context.get('field_labels') in (LABELS, DATE_LABELS) and isinstance(message, str) and 0 < len(message.strip()) <= 2000:
         return 'tbm', message
     raise ValueError('Unsupported model input.')
 

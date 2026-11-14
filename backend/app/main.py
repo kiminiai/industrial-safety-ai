@@ -106,6 +106,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     work_input_provider = draft_provider
     if work_input_enabled and os.environ.get('WORK_INPUT_MODEL'):
         work_input_provider = local_model_from_env(model_override=os.environ['WORK_INPUT_MODEL'])
+    tbm_input_provider = draft_provider
+    if tbm_enabled and os.environ.get('TBM_INPUT_MODEL'):
+        tbm_input_provider = local_model_from_env(model_override=os.environ['TBM_INPUT_MODEL'])
     drafts=DraftService(repo,draft_provider,model_timeout_seconds)
     @asynccontextmanager
     async def lifespan(app):
@@ -217,7 +220,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                                     'role_authorization':bool(enforce_user_auth),'production_ready':False},
                 'tbm_preparation':{'enabled':tbm_enabled,'versioned':True,
                                    'request_adaptation':tbm_enabled and bool(getattr(draft_provider,'local_only',False)) and callable(getattr(draft_provider,'json_chat',None)),
-                                   'conversational_input':tbm_enabled and callable(getattr(draft_provider,'json_chat',None)),
+                                   'conversational_input':tbm_enabled and work_input_available(tbm_input_provider),
+                                   'input_model':getattr(tbm_input_provider,'name',None) if tbm_enabled else None,
+                                   'input_date':{'supported':True,'opt_in':'include_work_date','policy':'explicit_year_month_day_only'},
                                    'meeting_records':False,'generation':llm_education_enabled and tbm_generation_available(tbm_generation_provider),'pptx':pptx_enabled,
                                    'education_template':tbm_enabled,'education_edit':tbm_enabled,
                                    'education_mode':'extractive_template',
@@ -352,7 +357,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     install_public_routes(api, repo)
     app.state.tbm_repository = install_tbm_routes(api, repo, enabled=tbm_enabled,
         idempotency_dependency=idempotency, pptx_enabled=pptx_enabled, media_catalog=media_catalog)
-    install_assistant(api, draft_provider, drafts.semaphore, enabled=tbm_enabled)
+    install_assistant(api, tbm_input_provider, drafts.semaphore, enabled=tbm_enabled,
+                      timeout_seconds=model_timeout_seconds)
     install_work_input(api, work_input_provider, drafts.semaphore, enabled=work_input_enabled,
                        timeout_seconds=model_timeout_seconds)
     install_adaptation(api, app.state.tbm_repository, draft_provider, drafts.semaphore, enabled=tbm_enabled)

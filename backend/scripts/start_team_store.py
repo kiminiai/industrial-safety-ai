@@ -36,6 +36,7 @@ def start(runtime, *, rebuild=False):
     env = {**os.environ, **cfg.api_env}
     env['TBM_LLM_EDUCATION_ENABLED'] = '1' if paths.get('tbm_llm_education_enabled') else '0'
     env['TBM_LLM_MODEL'] = paths.get('tbm_llm_model', '')
+    env['TBM_INPUT_MODEL'] = paths.get('tbm_input_model', '')
     env['TBM_MEDIA_CATALOG_PATH'] = paths.get('tbm_media_catalog_path', '')
     env['WORK_INPUT_ASSISTANT_ENABLED'] = '1' if paths.get('work_input_assistant_enabled') else '0'
     env['WORK_INPUT_MODEL'] = paths.get('work_input_model', '')
