@@ -12,6 +12,7 @@ import traceback
 
 def start(runtime, *, rebuild=False):
     import httpx
+    from app.release import checkout_commit
     from app.team_gateway import GatewaySettings
     from scripts.start_local_stack import listening, ready_status, wait_for_service
     from scripts.store import Settings
@@ -22,6 +23,9 @@ def start(runtime, *, rebuild=False):
     team = json.loads(team_path.read_text(encoding='utf-8-sig'))
     cfg = Settings(runtime/'store.json')
     backend = Path(__file__).resolve().parents[1]
+    expected_commit = checkout_commit(backend)
+    if not expected_commit:
+        raise RuntimeError('Commit the reviewed backend changes before starting the team server.')
     gateway_port = team.get('gateway_port', 8040)
     if cfg.frontend != Path(paths['frontend_path']).resolve() or backend != Path(paths['backend_path']).resolve():
         raise ValueError('The configured backend or frontend does not match this installation.')
@@ -75,6 +79,8 @@ def start(runtime, *, rebuild=False):
         result = client.get(cfg.url('api')+'/api/v1/capabilities', headers={'X-Project-Key':cfg.key})
         result.raise_for_status()
         caps = result.json()
+        if caps.get('backend_commit') != expected_commit:
+            raise RuntimeError('The API is running another backend version. Restart the managed API before continuing.')
         reported = (caps.get('search') or {}).get('engine') if caps.get('search_connected') else 'disabled'
         if caps.get('storage') != 'mysql' or reported != search:
             raise RuntimeError('The API on this port does not match the configured storage/search mode.')

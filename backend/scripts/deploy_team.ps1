@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$RuntimeDir,
-    [switch]$InspectOnly
+    [switch]$InspectOnly,
+    [switch]$BackendOnly
 )
 $ErrorActionPreference = 'Stop'
 
@@ -70,6 +71,7 @@ if (!$web -or !$web.Value.Handlers.'/'.Proxy -or $web.Value.Handlers.'/'.Proxy.T
 $backBranch = 'integration/safemate-handoff-1111'
 $frontBranch = 'integration/safemate-ui-1111'
 $storeHost = $paths.runtime_profile -eq 'store'
+if ($BackendOnly -and !$storeHost) { throw 'Backend-only rollout currently requires the store runtime profile.' }
 Confirm-Checkout $backend $backBranch
 Confirm-Checkout $frontend $frontBranch
 $services = @(
@@ -86,6 +88,7 @@ if ($InspectOnly) { Write-Host 'Inspection complete. No files or processes chang
 # Bootstrap this script with a fast-forward backend pull before launching it.
 $remoteBack = ((Read-Git $backend @('ls-remote','--heads','origin',"refs/heads/$backBranch")) -split '\s+')[0]
 if ((Read-Git $backend @('rev-parse','HEAD')) -ne $remoteBack) { throw "Pull $backBranch with --ff-only and rerun this script." }
+if (!$BackendOnly) {
 Read-Git $frontend @('pull','--ff-only','--no-tags','origin',$frontBranch) | Write-Host
 if ((Read-Git $frontend @('rev-parse','HEAD')) -ne (Read-Git $frontend @('rev-parse','FETCH_HEAD'))) {
     throw 'The frontend checkout is ahead of the approved remote branch.'
@@ -107,8 +110,15 @@ try {
         Remove-Item -LiteralPath $built.FullName -Recurse -Force
     }
 }
+}
 Push-Location -LiteralPath $backend
 try {
+    if ($BackendOnly) {
+        $distBefore = & $paths.backend_python -X utf8 -c "from pathlib import Path; import sys; from app.team_gateway import frontend_build_id; print(frontend_build_id(Path(sys.argv[1]).resolve()))" $team.frontend_dist
+        if ($LASTEXITCODE -ne 0 -or $distBefore -notmatch '^[a-f0-9]{64}$') { throw 'Cannot fingerprint the existing frontend build.' }
+        & $paths.backend_python -X utf8 -m scripts.team_ops backup --config (Join-Path $RuntimeDir 'store.json')
+        if ($LASTEXITCODE -ne 0) { throw 'Backup failed; running services have not been stopped.' }
+    }
     & $paths.backend_python -c "from app.main import create_app; from app.tbm_adaptation import install_adaptation"
     if ($LASTEXITCODE -ne 0) { throw 'Backend dependency check failed.' }
     # Touch only listeners belonging to the existing launcher; MySQL and Serve keep running.
@@ -119,10 +129,15 @@ try {
             if (!$p.WaitForExit(15000)) { throw "Timed out stopping $($s.Name)" }
         }
     }
-    if ($storeHost) { & $paths.backend_python -m scripts.start_team_store --runtime-dir $RuntimeDir --rebuild }
+    if ($BackendOnly) { & $paths.backend_python -X utf8 -m scripts.start_team_store --runtime-dir $RuntimeDir }
+    elseif ($storeHost) { & $paths.backend_python -m scripts.start_team_store --runtime-dir $RuntimeDir --rebuild }
     else { & $paths.backend_python scripts/start_local_stack.py --runtime-dir $RuntimeDir }
     if ($LASTEXITCODE -ne 0) { throw 'Startup failed. Consult the existing private runtime logs.' }
-    & $paths.backend_python -m scripts.check_team_release --url $origin --frontend $frontend
+    if ($BackendOnly) {
+        & $paths.backend_python -X utf8 -m scripts.check_team_release --url $origin --served-dist $team.frontend_dist --expected-build $distBefore
+    } else {
+        & $paths.backend_python -m scripts.check_team_release --url $origin --frontend $frontend
+    }
     if ($LASTEXITCODE -ne 0) { throw 'HTTPS release verification failed.' }
     $env:SAFEMATE_TEST_PYTHON = $paths.backend_python
     $workflowOptions = @()
