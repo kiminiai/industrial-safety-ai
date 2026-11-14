@@ -1,7 +1,8 @@
-"""Export and inspect a private DB/search transfer; never restore or change a service."""
+"""Transfer private DB/search snapshots; restore only to a separate empty staging DB."""
 import argparse
 from datetime import datetime, timezone
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -133,11 +134,17 @@ def export_bundle(db, *, corpus, source_sha, output_dir, access_store=None):
         raise
 
 
-def verify_bundle(path):
+def _verified_bundle(path):
     path = Path(path)
-    if path.is_symlink() or not path.is_file() or path.stat().st_size > sum(LIMITS.values()) + 65536:
+    limit = sum(LIMITS.values()) + 65536
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
         raise ValueError('Private transfer is missing or oversized')
-    with zipfile.ZipFile(path) as archive:
+    # Hash, inspect and restore the same bounded bytes, even if the path changes.
+    with path.open('rb') as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError('Private transfer exceeds its size limit')
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         entries = archive.infolist()
         names = {entry.filename for entry in entries}
         required = {'database.json', 'risk_documents.jsonl', 'manifest.json'}
@@ -152,7 +159,8 @@ def verify_bundle(path):
             if len(data) != entry.file_size:
                 raise ValueError('Invalid archive entry size')
             payloads[entry.filename] = data
-    manifest = json.loads(payloads.pop('manifest.json'))
+    manifest_bytes = payloads.pop('manifest.json')
+    manifest = json.loads(manifest_bytes)
     if (not isinstance(manifest, dict) or manifest.get('format') != FORMAT
             or not isinstance(manifest.get('files'), dict) or set(manifest['files']) != set(payloads)):
         raise ValueError('Unsupported transfer manifest')
@@ -164,11 +172,84 @@ def verify_bundle(path):
     details = _inspect_payloads(payloads, manifest.get('source_sha256'))
     if any(manifest.get(k) != v for k, v in details.items()):
         raise ValueError('Manifest does not describe the transferred data')
-    with path.open('rb') as stream:
-        bundle_sha = hashlib.file_digest(stream, 'sha256').hexdigest()
-    return {'verified': True, 'bundle_sha256': bundle_sha, **details,
+    result = {'verified': True, 'bundle_sha256': hashlib.sha256(raw).hexdigest(), **details,
             'contains_private_data': True, 'database_written': False, 'restored': False,
             'model_inference_tested': False, 'live_workflow_tested': False}
+    return result, {**payloads, 'manifest.json': manifest_bytes}
+
+
+def verify_bundle(path):
+    return _verified_bundle(path)[0]
+
+
+def restore_staging(path, target, *, expected_sha, output_dir):
+    """Restore verified business data to a fresh isolated DB; no service cutover."""
+    if not isinstance(expected_sha, str) or not re.fullmatch('[0-9a-f]{64}', expected_sha):
+        raise ValueError('The separately confirmed transfer fingerprint is required')
+    verified, payloads = _verified_bundle(path)
+    if verified['bundle_sha256'] != expected_sha:
+        raise ValueError('Transfer differs from the expected fingerprint')
+    # A staging-specific name prevents targeting risk_app or another live database.
+    if not target.is_test and (target.dialect != 'mysql' or not re.fullmatch(
+            r'risk_stage_[A-Za-z0-9_]{1,53}', target.engine.url.database or '')):
+        raise ValueError('Use a separate MySQL risk_stage_* database')
+    from sqlalchemy import inspect
+    inspector = inspect(target.engine)
+    if inspector.get_table_names() or inspector.get_view_names():
+        raise ValueError('Staging target must have no tables or views; no overwrite is supported')
+    folder = private_folder(output_dir) / ('restore-' + uuid4().hex)
+    folder.mkdir(exist_ok=False)
+
+    def write_file(name, data):
+        fd = os.open(folder / name, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+    phase, copied = 'write_verified_files', False
+    try:
+        for name, data in payloads.items():
+            write_file(name, data)
+            if (folder / name).read_bytes() != data:
+                raise ValueError('Staged file differs after writing')
+        backup = json.loads(payloads['database.json'])
+        phase = 'initialize_empty_staging_schema'
+        target.initialize()
+        if '-tbm-v1' in backup['format']:
+            from app.tbm_schema import initialize
+            initialize(target)
+        if 'field_observations' in backup['tables']:
+            from app.field_observations import initialize
+            initialize(target)
+        phase = 'restore_business_transaction'
+        from app.migration import restore_snapshot
+        restored = restore_snapshot(target, backup)
+        copied = True
+        phase = 'verify_committed_rows'
+        actual = backup_snapshot(target)
+        inspect_backup(actual)
+        if (any(actual['hashes'].get(name) != value for name, value in backup['hashes'].items())
+                or any(rows for name, rows in actual['tables'].items() if name not in backup['tables'])):
+            raise ValueError('Committed staging rows differ from the transfer')
+        result = {**verified, 'restored': True, 'database_written': True,
+                  'restore_mode': restored['mode'], 'target': 'isolated_staging_database',
+                  'staging_folder': str(folder), 'corpus_file': str(folder / 'risk_documents.jsonl'),
+                  'access_backup_staged': 'access-database.json' in payloads,
+                  'access_database_restored': False, 'service_config_changed': False,
+                  'current_records_merged': False, 'source_sha256': json.loads(payloads['manifest.json'])['source_sha256']}
+        write_file('restore-result.json', canonical(result).encode('utf-8'))
+        return result
+    except Exception:
+        # DDL is not transactional in MySQL. Keep the isolated target and files for
+        # diagnosis, and never claim an all-or-nothing restore across files/DBs.
+        failure = {'completed': False, 'phase': phase, 'business_restore_committed': copied,
+                   'service_config_changed': False, 'private_details_redacted': True}
+        try:
+            write_file('restore-failure.json', canonical(failure).encode('utf-8'))
+        except OSError:
+            pass
+        raise
 
 
 def main(argv=None):
@@ -178,10 +259,28 @@ def main(argv=None):
     export.add_argument('--config', required=True, type=Path)
     verify = commands.add_parser('verify')
     verify.add_argument('--bundle', required=True, type=Path)
+    staging = commands.add_parser('restore-staging')
+    staging.add_argument('--bundle', required=True, type=Path)
+    staging.add_argument('--private-config', required=True, type=Path)
+    staging.add_argument('--expected-bundle-sha256', required=True)
+    staging.add_argument('--output-dir', required=True, type=Path)
     args = parser.parse_args(argv)
     try:
         if args.command == 'verify':
             result = verify_bundle(args.bundle)
+        elif args.command == 'restore-staging':
+            config_path = args.private_config.resolve(strict=True)
+            if any((p / '.git').exists() for p in config_path.parents) or config_path.stat().st_size > 65536:
+                raise ValueError('Keep bounded staging credentials outside Git')
+            config = json.loads(config_path.read_text(encoding='utf-8-sig'))
+            if set(config) != {'database_url'}:
+                raise ValueError('Use a dedicated staging configuration containing only database_url')
+            db = Database(config['database_url'])
+            try:
+                result = restore_staging(args.bundle, db, expected_sha=args.expected_bundle_sha256,
+                                         output_dir=args.output_dir)
+            finally:
+                db.close()
         else:
             cfg = Settings(args.config)
             if cfg.mode != 'prepared':
