@@ -1,0 +1,4 @@
+# Optional offline XLSX preparation using the reviewed analysis preprocessing code.
+# Install after the backend/E5 requirements; no changes to the analysis worktree.
+pandas==2.3.3
+openpyxl==3.1.5

@@ -70,3 +70,21 @@ def test_ingestion_uses_bounded_batches(tmp_path, source_bundle):
         assert sum(many for _,many in calls)>=15
         assert ingest(db,bundle)['inserted']==0
     finally:db.close()
+
+
+@pytest.mark.parametrize('kind', ['n', 'b', 'e', 'd'])
+def test_xlsx_reader_rejects_non_text_cell_types(tmp_path, kind):
+    source = tmp_path / 'synthetic.xlsx'
+    test_xlsx_reader_preserves_empty(tmp_path)
+    with zipfile.ZipFile(source) as original:
+        entries = {name: original.read(name) for name in original.namelist()}
+    sheet = entries['xl/worksheets/sheet1.xml']
+    old = b'<c r="A2" t="inlineStr"><is><t>SYN-001</t></is></c>'
+    assert old in sheet
+    entries['xl/worksheets/sheet1.xml'] = sheet.replace(
+        old, ('<c r="A2" t="' + kind + '"><v>1</v></c>').encode())
+    with zipfile.ZipFile(source, 'w') as changed:
+        for name, payload in entries.items():
+            changed.writestr(name, payload)
+    with pytest.raises(ValueError, match='Expected text cells'):
+        load_xlsx(source)

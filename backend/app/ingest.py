@@ -71,7 +71,7 @@ def load_xlsx(path: Path) -> dict:
                 if kind=='s' and v is not None: value=strings[int(v.text)]
                 elif kind=='inlineStr': value=''.join(t.text or '' for t in cell.findall('.//s:t',NS))
                 elif v is not None and v.text is not None:
-                    if kind in ('e','b') or kind is None:
+                    if kind != 'str':
                         raise ValueError('Expected text cells in the supplied enterprise workbook.')
                     value=v.text
                 if col>8:
@@ -94,7 +94,8 @@ def load_bundle(path: Path) -> dict:
     return data
 
 
-def ingest(db: Database, bundle: dict) -> dict:
+def validate_source_bundle(bundle: dict):
+    """Validate original values without opening a database or changing the input."""
     if bundle.get('headers')!=HEADERS: raise ValueError('The eight original header names must match.')
     records=bundle.get('records')
     if not isinstance(records,list) or not records: raise ValueError('No source records.')
@@ -122,6 +123,11 @@ def ingest(db: Database, bundle: dict) -> dict:
     original_hash=bundle.get('sha256','')
     if not isinstance(original_hash,str): raise ValueError('Original SHA-256 must be text.')
     if not re.fullmatch('[0-9a-f]{64}',original_hash): raise ValueError('Missing original SHA-256.')
+    return rows, original_hash
+
+
+def ingest(db: Database, bundle: dict) -> dict:
+    rows, original_hash = validate_source_bundle(bundle)
     doc_id='doc_'+original_hash[:24]
     with db.session(write=True) as c:
         acquire_operation_lock(c, 'ingest:' + original_hash)
