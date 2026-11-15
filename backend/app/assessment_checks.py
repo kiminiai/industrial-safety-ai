@@ -63,7 +63,8 @@ def check_assessment(value: AssessmentInput | dict) -> dict:
         for ri, risk in enumerate(risks):
             risk_count += 1
             prefix = f'tasks.{ti}.risk_items.{ri}'
-            if blank(risk.get('current_measures')):
+            current = '\n'.join(risk['current_measure_items']) if risk.get('current_measure_items') is not None else risk.get('current_measures')
+            if blank(current):
                 warn('CURRENT_MEASURES_MISSING', prefix + '.current_measures',
                      '현재 현장의 안전조치를 확인해 입력해 주세요. 과거 사례로 자동 대체하지 않습니다.', ti, ri)
             if blank(risk.get('current_risk_level')):

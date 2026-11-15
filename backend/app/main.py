@@ -23,6 +23,7 @@ from .providers import local_model_from_env
 from .models import AssessmentInput, AssessmentUpdate, DraftRequest, SiteInput, SiteUpdate
 from .assessment_csv import build_assessment_csv, MIME_TYPE as CSV_MIME
 from .repository import Repository
+from .measure_tracking import review as measure_review
 from .release import running_commit
 from .public_corpus import install_public_routes
 from .candidate_api import install_candidate_routes, CONTRACT_VERSION as CANDIDATE_CONTRACT
@@ -204,6 +205,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                               'model':getattr(work_input_provider,'name',None) if work_input_enabled else None,
                               'automatic_save':False,'quality_validated':False},
                 'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
+                'assessment_measures':{'enabled':True,'contract':'assessment-measure-tracking-v1',
+                    'user_reported_only':True,'automatic_completion':False},
                 'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
                 'assessment_list_filters':True,
                 'site_update':{'enabled':True,'conflict_check':'expected_name_and_location'},
@@ -314,6 +317,12 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         result = repo.get(assessment_id)
         attach_check_headers(response,result)
         return result
+
+    @api.get('/assessments/{assessment_id}/measure-review')
+    def stored_measure_review(assessment_id:str,response:Response,version:int|None=Query(None,ge=1)):
+        result = repo.get(assessment_id) if version is None else repo.revision(assessment_id,version)
+        response.headers['Cache-Control'] = 'no-store'
+        return measure_review(result)
 
     @api.get('/assessments/{assessment_id}/checks',response_model=AssessmentChecks)
     def stored_checks(assessment_id:str,response:Response,version:int|None=Query(None,ge=1)):

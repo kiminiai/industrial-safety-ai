@@ -2,13 +2,14 @@
 
 프론트·분석은 읽기만 하고 백엔드만 갱신한다는 사용자 지시가 우선한다. 아래 “구현”은 기능 코드가 있다는 의미이며 원본 자료·현장 품질 검증까지 완료됐다는 의미가 아니다.
 
-대조 자료: [공유 시트](https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit), [E5 인계 이슈 #3](https://github.com/kiminiai/industrail-safety-ai/issues/3), [검색 평가 이슈 #6](https://github.com/kiminiai/industrail-safety-ai/issues/6), 프론트 원격 `c312e03` 읽기. 시트의 과거 진행률을 현재 구현률로 사용하지 않는다. 이번 대조에서 디스코드 신규 대화를 읽었다고 주장하지 않는다.
+대조 자료: [공유 시트](https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit), [E5 인계 이슈 #3](https://github.com/kiminiai/industrail-safety-ai/issues/3), [검색 평가 이슈 #6](https://github.com/kiminiai/industrail-safety-ai/issues/6). 후속 대조에서 프론트 작업 브랜치 `8061cef`의 11/13 API 연결 되돌리기와 분석 원격 `ce3a14b`를 읽었다. [11/15 퀵미팅 멘토링](https://discord.com/channels/1562636089225642105/1567077497647144990/1571401018183389256)을 직접 확인했으며 [대책 구분 API](MEASURE_TRACKING_API.md)에 반영했다. 시트의 과거 진행률을 현재 구현률로 사용하지 않는다.
 
 | 요구사항/계획 | 현재 백엔드 | 남은 조건 |
 |---|---|---|
 | 다경 No.2 대화형 현장·작업 입력 | 원문만 분류하는 미리보기 API 추가, 확인 후 기존 저장 계약 사용 | 프론트 담당자의 새 API 연결·사용성 평가 |
 | 검색·추가 질문·선택·위험성평가 생성/저장 | E5 어댑터·중복 통합·근거 연결·사용자 입력 분리·버전 저장 구현 | 현재 PC에 원본 검색 자료가 없어 운영 검색 비활성. 합성 자료 연결 시험과 원본 검증을 구분 |
 | 목록·필터·상태·Excel/CSV | 저장 버전 기준 조회/출력 구현 | 실제 사용자가 확인한 내용·역할로 확인 필요 |
+| 11/15 현재 조치 목록·대책 채택/이행 구분 | 위험항목별 현재 조치 목록, 대책별 사용자 이행 기록, 버전 보존·출력 구현 | 새 화면 연결·실제 현장 이행 확인은 미완료. 작업 간 공통 조치 마스터는 아님 |
 | 사용자별 입력·알림 | 승인된 Tailscale 팀원 식별·개인 알림함·SSE·TBM 임시입력 구현 | 실제 팀원 기기·화면 연결. OS 푸시 도입 확정 아님 |
 | 다경 No.9 TBM 대화 입력 | 작업·날씨 등 원문 분류, 명시한 연·월·일만 달력 확인 후 ISO 날짜 후보 반환 | 날짜 후보는 opt-in. 프론트 담당자의 원문 확인·적용 연결 필요 |
 | 작업계획 No.73/74 TBM 입력/LLM 내용 변경 | 원문·참조 이력, 검토용 생성→명시 저장→버전 PPTX 구현 | 새 화면 연결, 전문가의 내용 검토 |

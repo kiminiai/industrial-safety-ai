@@ -11,6 +11,7 @@ import zipfile
 from xml.etree.ElementTree import Element, SubElement, tostring
 from .assessment_checks import check_assessment
 from .errors import DomainError
+from .measure_tracking import measure_text
 
 MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 TEMPLATE_VERSION = 'assessment-review-table-v1'
@@ -121,7 +122,7 @@ def build_assessment_xlsx(document: dict) -> bytes:
         for risk in task.get('risk_items', []):
             rows.append([task['name'], task.get('description'), task.get('conditions'), risk['hazard'],
                          risk.get('current_measures'), risk.get('current_risk_level'),
-                         '\n'.join(m['text'] for m in risk.get('measures', [])), risk.get('expected_risk_level'),
+                         '\n'.join(measure_text(m) for m in risk.get('measures', [])), risk.get('expected_risk_level'),
                          risk.get('assignee_name'), risk.get('assignee_department'), risk.get('due_date'),
                          risk.get('completed_date'), risk.get('catalog_id')])
     check_rows = [['문서 ID', document['assessment_id'], '버전', document['version']],

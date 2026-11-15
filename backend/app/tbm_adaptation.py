@@ -70,7 +70,8 @@ def render_sections(doc, actions):
             ref = next((r for r in doc['references'] if r['kind'] == 'assessment_revision'), None)
             if ref is None:
                 raise DomainError('TBM_ASSESSMENT_REQUIRED', '위험·조치 묶음에는 연결된 저장 평가표가 필요합니다.', 422)
-            lines = [f"작업: {task['name']}\n위험요인: {risk['hazard']}\n현재 조치: {risk.get('current_measures') or '미입력 · 현장 확인 필요'}"
+            from .measure_tracking import has_tracking, tbm_risk_text
+            lines = [tbm_risk_text(task, risk) if has_tracking(risk) else f"작업: {task['name']}\n위험요인: {risk['hazard']}\n현재 조치: {risk.get('current_measures') or '미입력 · 현장 확인 필요'}"
                      for task in ref['data'].get('tasks', []) for risk in task.get('risk_items', [])]
             if not lines:
                 raise DomainError('TBM_ASSESSMENT_REQUIRED', '선택한 평가표에 위험요인이 없습니다.', 422)

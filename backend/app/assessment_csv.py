@@ -3,6 +3,7 @@ import csv
 import io
 from .assessment_export import HEADERS, NOTICE
 from .errors import DomainError
+from .measure_tracking import measure_text
 
 MIME_TYPE = 'text/csv'
 
@@ -29,7 +30,7 @@ def build_assessment_csv(document):
         for risk in task.get('risk_items', []):
             values = [task['name'], task.get('description'), task.get('conditions'), risk['hazard'],
                       risk.get('current_measures'), risk.get('current_risk_level'),
-                      '\n'.join(m['text'] for m in risk.get('measures', [])), risk.get('expected_risk_level'),
+                      '\n'.join(measure_text(m) for m in risk.get('measures', [])), risk.get('expected_risk_level'),
                       risk.get('assignee_name'), risk.get('assignee_department'), risk.get('due_date'),
                       risk.get('completed_date'), risk.get('catalog_id')]
             writer.writerow([safe_cell(v) for v in prefix + values])

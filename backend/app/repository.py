@@ -11,6 +11,7 @@ from .db import Database, now, insert_if_absent
 from .errors import DomainError
 from .models import AssessmentInput, AssessmentUpdate, SiteInput
 from . import tables as t
+from .measure_tracking import request_document, prepared_payload, attach_submitted, attach_snapshot
 
 NOTICE = '작성 지원용 기록입니다. 저장은 안전성 확인·법적 적합·최종 승인을 뜻하지 않습니다.'
 
@@ -112,11 +113,15 @@ class Repository:
 
     @staticmethod
     def _read(c, assessment_id):
-        row=c.execute(select(t.assessments,t.sites.c.name.label('site_name'),t.sites.c.location.label('site_location'))
+        row=c.execute(select(t.assessments,t.sites.c.name.label('site_name'),t.sites.c.location.label('site_location'),
+            t.assessment_revisions.c.snapshot_json.label('_measure_snapshot'))
             .join(t.sites,t.assessments.c.site_id == t.sites.c.site_id)
+            .outerjoin(t.assessment_revisions, and_(t.assessment_revisions.c.assessment_id == t.assessments.c.assessment_id,
+                t.assessment_revisions.c.version == t.assessments.c.version))
             .where(t.assessments.c.assessment_id == assessment_id)).fetchone()
         if row is None: raise DomainError('NOT_FOUND','평가표를 찾지 못했습니다.',404)
         result=dict(row)
+        snapshot=result.pop('_measure_snapshot')
         tasks=[dict(r) for r in c.execute(select(t.assessment_tasks)
             .where(t.assessment_tasks.c.assessment_id == assessment_id)
             .order_by(t.assessment_tasks.c.display_order,t.assessment_tasks.c.task_id))]
@@ -136,7 +141,7 @@ class Repository:
             risk['measures']=measures[risk['risk_item_id']]; risks[risk['task_id']].append(risk)
         for task in tasks: task['risk_items']=risks[task['task_id']]
         result['tasks']=tasks; result['notice']=NOTICE
-        return result
+        return attach_snapshot(result,json.loads(snapshot)) if snapshot else result
 
     @staticmethod
     def _references(c, payload, old):
@@ -182,7 +187,7 @@ class Repository:
             else: c.execute(insert(t.assessment_tasks).values(task_id=tid,**values))
             for ri,risk in enumerate(task.risk_items):
                 rid=risk.risk_item_id or new_id('risk')
-                values=risk.model_dump(mode='json',exclude={'risk_item_id','measures'})
+                values=risk.model_dump(mode='json',exclude={'risk_item_id','measures','current_measure_items'})
                 values.update(task_id=tid,version=version,display_order=ri)
                 if rid in old_risks: c.execute(update(t.risk_items).where(t.risk_items.c.risk_item_id == rid).values(**values))
                 else: c.execute(insert(t.risk_items).values(risk_item_id=rid,**values))
@@ -192,7 +197,7 @@ class Repository:
 
     def save(self, payload: AssessmentInput, key: str, assessment_id=None):
         scope='create' if assessment_id is None else 'update:'+assessment_id
-        digest=hashlib.sha256(dump(payload.model_dump(mode='json')).encode()).hexdigest()
+        digest=hashlib.sha256(dump(request_document(payload)).encode()).hexdigest()
         with self.db.session(write=True) as c:
             # Reserve (scope,key) in the same transaction as the assessment write.
             # A concurrent replay waits on MySQL's UNIQUE key rather than duplicating.
@@ -212,6 +217,7 @@ class Repository:
                     raise DomainError('VERSION_CONFLICT','다른 수정이 먼저 저장됐습니다. 최신 평가표를 확인하세요.',409)
                 old=self._read(c,assessment_id)
             self._references(c,payload,old)
+            payload=prepared_payload(payload,old)
             version=old['version']+1 if old else 1
             stamp=now()
             values={k:v for k,v in payload.model_dump(mode='json').items() if k not in ('tasks','expected_version')}
@@ -224,7 +230,7 @@ class Repository:
                 assessment_id=new_id('assessment')
                 c.execute(insert(t.assessments).values(assessment_id=assessment_id,created_at=stamp,**values))
             self._replace_children(c,assessment_id,payload,version,old)
-            result=self._read(c,assessment_id)
+            result=attach_submitted(self._read(c,assessment_id),payload)
             c.execute(insert(t.assessment_revisions).values(assessment_id=assessment_id,version=version,
                 snapshot_json=dump(result),created_at=stamp))
             c.execute(update(t.idempotency_keys).where(t.idempotency_keys.c.scope == scope,t.idempotency_keys.c.key == key)

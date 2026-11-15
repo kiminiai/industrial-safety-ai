@@ -1,6 +1,7 @@
 """Versioned, extractive education drafts; no LLM or inferred site facts."""
 import hashlib
 from .errors import DomainError
+from .measure_tracking import has_tracking, tbm_risk_text
 from .tbm_models import (checked_text, canonical, NOTICE, EducationSection,
                          EducationContent, EducationRequest, EducationEdit)
 
@@ -41,7 +42,7 @@ def build_content(document):
             lines = []
             for task in data.get('tasks', []):
                 for risk in task.get('risk_items', []):
-                    lines.append(str(risk.get('hazard', '')))
+                    lines.append(tbm_risk_text(task, risk) if has_tracking(risk) else str(risk.get('hazard', '')))
             text = '\n'.join(lines) or '참조 평가표에 위험요인이 없습니다. 진행자가 확인하세요.'
         else:
             text = data.get('text')
