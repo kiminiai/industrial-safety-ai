@@ -57,4 +57,4 @@ Excel/CSV는 기존 열을 유지하면서 개선대책 문장에 입력된 상�
 
 별도 실제 MySQL에서 합성 평가표 v1→목록 수정 v2→명시 이행 기록 v3, 중복 요청·오래된 버전 충돌, 이력 보존, Excel/CSV를 확인했다. 실제 로컬 모델의 TBM 이해 확인 질문 추가 요청 후 PPTX 8장→9장, 이전 8장 재출력, 새 MySQL DB 백업 복원 후 9장을 확인했다. 운영 DB는 이 시험 동안 변하지 않았다. 증거: 작업 공간 `output/measure-tracking-1115/stage/verification.json` 및 같은 폴더의 출력 파일. 실제 기업 원본 검색이나 현장 이행의 정확성 검증은 아니다.
 
-팀 HTTPS 배포 결과는 인계서의 최신 항목을 따른다. 새 API를 프론트 화면에 연결하는 작업은 수행하지 않았다.
+팀 HTTPS 백엔드·게이트웨이 `95523b1`에서도 새 API의 평가표 v1/v2/v3·상태 분리·중복 요청·충돌·Excel/CSV·실제 모델 구성 변경·PPTX 8장/9장·과거 8장 재출력을 확인했다. 기존 Chrome 화면의 직접 입력 저장·TBM 변경·8장/10장 PPTX도 통과했다. 기존 19개 업무 테이블 행·접근 DB·프론트 체크아웃과 제공 파일은 보존됐다. 새 API를 프론트 화면에 연결하는 작업은 수행하지 않았다. `output/measure-tracking-1115/https/verification.json`과 `deployment-verification.json`이 실행 증거이며 자세한 인계는 [최신 인계서](INTEGRATION_HANDOFF_20261111.md)를 따른다.
