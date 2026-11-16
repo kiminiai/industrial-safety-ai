@@ -115,6 +115,19 @@ async function main() {
       expect(results.search_identity.engine).toBe('e5');
       await expect(page.getByRole('heading',{name:modern?'추천 위험요인':/^위험요인 검색 결과/})).toBeVisible();
       const source = results.items[0];
+      const bundle=source.evidence_bundle;
+      expect(bundle.approved).toBe(false);expect(bundle.human_review_required).toBe(true);
+      expect(bundle.draft).toEqual({current_measure:null,additional_measure:null,llm_suggestion:null});
+      const documents=new Map(source.supporting_documents.map(d=>[d.document_id,d]));
+      for(const [field,original] of [['current_measure_candidates','current_measure'],['additional_measure_candidates','additional_measure']]){
+        for(const measure of bundle[field]){
+          const doc=documents.get(measure.document_id);
+          expect(measure.text).toBe(doc.metadata[original]);
+          expect(measure.source_records).toEqual(doc.source_records);
+          expect(measure.citation_chunk_id).toBe(doc.citation_chunk_id);
+        }
+      }
+      report.analyst_evidence_bundle_verified=true;
       expect(source?.citation_chunk_id).toEqual(expect.any(String));
       expect(source.citation_chunk_id).toBeTruthy();
       expect(source.evidence.chunk_id).toBe(source.citation_chunk_id);

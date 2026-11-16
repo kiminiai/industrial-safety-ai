@@ -6,6 +6,7 @@ from .candidate_api import digest
 from .e5_search import AnalysisE5Search
 from .errors import DomainError
 from .search_service import retrieve
+from .retrieval_evidence import build_evidence,ANALYST_COMMIT,EVIDENCE_BLOB
 
 CONTRACT_VERSION='risk-candidates-v1'
 class RiskCandidateRequest(BaseModel):
@@ -64,12 +65,14 @@ def risk_candidates(repo,search,request):
         if not representative['metadata'].get('additional_measure'):
             item['review_flags'].append('REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING')
         items.append(item)
+        item['evidence_bundle']=build_evidence(request.query,group,docs)
     body={'contract_version':CONTRACT_VERSION,'result_stage':'risk_candidate_recommendation',
           'query':request.query,'search_identity':identity,'search_fingerprint':fingerprint,
           'items':items,'state':'results' if items else 'no_results',
           'counts':{'raw_retrieved_documents':len(raw['items']),'unique_risks_in_pool':len(groups),
                     'returned_candidates':len(items),'raw_pool_k':20,'candidate_top_k':5},
           'review_status':'needs_human_review',
+          'evidence_processing':{'contract':'retrieval-evidence-v1','analysis_commit':ANALYST_COMMIT,'module_blob':EVIDENCE_BLOB},
           'review_flags':(['FEWER_THAN_FIVE_CANDIDATES'] if len(items)<5 else []) +
                          (['RAW_POOL_DOMINATED_BY_DUPLICATE_RISKS'] if len(raw['items'])>=5 and len(groups)<5 else []),
           'selection':{'excluded_candidate_ids':request.excluded_candidate_ids,
