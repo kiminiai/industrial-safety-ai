@@ -8,6 +8,16 @@ const {execFileSync}=require('node:child_process');
  await fs.mkdir(out,{recursive:true});
  try{
   const page=await browser.newPage();page.setDefaultTimeout(20000);
+  if(process.argv[5]==='--resume-reopen'){
+   Object.assign(report,JSON.parse(await fs.readFile(path.join(out,'verification.json'),'utf8')));
+   if(report.saved_risk_count!==5||report.excel_all_five_verified!==true)throw Error('Only resume a completed save/export check');
+   await page.goto(origin+'/?measurement=verification');
+   const run=await(await page.request.get(origin+'/api/v1/drafts/'+report.run_id)).json();
+   const title=run.work_text.split('\n')[0];
+   await page.goto(origin+'/assessments');await page.getByRole('button',{name:title,exact:true}).click();
+   await expect(page.getByLabel('위험요인 선택',{exact:true}).locator('option')).toHaveCount(5);
+   report.reopened_risk_count=5;report.completed=true;report.resumed_reopen_assertion=true;return;
+  }
   await page.goto(origin+'/?measurement=verification');await page.getByRole('button',{name:'작성 시작',exact:true}).click();
   await page.locator('.chat-site-area .site-toggle').click();
   const title='다중위험 시험 '+randomUUID().slice(0,8);
@@ -64,7 +74,7 @@ const {execFileSync}=require('node:child_process');
    {input:JSON.stringify(saved.tasks[0].risk_items.map(r=>r.hazard)),encoding:'utf8'});
   report.excel_all_five_verified=true;
   await page.reload();await page.getByRole('button',{name:title,exact:true}).click();
-  expect(await page.getByLabel('위험요인 선택',{exact:true}).locator('option').count()).toBe(5);
+  await expect(page.getByLabel('위험요인 선택',{exact:true}).locator('option')).toHaveCount(5);
   report.reopened_risk_count=5;
   report.completed=true;
  }finally{await fs.writeFile(path.join(out,'verification.json'),JSON.stringify(report,null,2));await browser.close();console.log(JSON.stringify(report));}
