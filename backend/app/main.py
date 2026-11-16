@@ -280,6 +280,11 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     def draft_quality_review(run_id:str,response:Response):
         response.headers['Cache-Control']='no-store'
         return review_packet(repo.draft_run(run_id))
+    @api.get('/drafts/{run_id}/source-measures')
+    def draft_source_measures(run_id:str,response:Response):
+        from .source_measure_review import source_measures
+        response.headers['Cache-Control']='no-store'
+        return source_measures(repo,repo.draft_run(run_id))
     @api.get('/drafts/{run_id}/review.csv')
     def draft_quality_review_csv(run_id:str):
         payload=review_csv(review_packet(repo.draft_run(run_id)))

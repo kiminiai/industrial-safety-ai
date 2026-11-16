@@ -176,6 +176,18 @@ async function main() {
       report.search_engine='e5';
       report.saved_draft_id=selection.runId;
       report.selected_citation_verified=true;
+      const sources=await get('/api/v1/drafts/'+selection.runId+'/source-measures');
+      expect(sources.model_called).toBe(false);
+      expect(sources.assessment_modified).toBe(false);
+      expect(sources.items.map(row=>row.evidence.chunk_id)).toEqual(savedDraft.evidence.map(e=>e.chunk_id));
+      for(const row of sources.items){
+        if(row.catalog_id){
+          const original=await get('/api/v1/hazards/'+row.catalog_id);
+          expect(row.source_current_measures).toBe(original.current_measures);
+          expect(row.source_additional_measures).toBe(original.additional_measures);
+        }
+      }
+      report.source_measure_fields_verified=true;
     }
     if(modern) {
       report.stage='excel';

@@ -5,6 +5,38 @@ import pytest
 from test_provider_security import generation_client, request_for
 
 
+def test_source_measures_are_exact_separate_read_only_fields(generation_client):
+    client,provider=generation_client
+    run=client.post('/api/v1/drafts',json=request_for(client)).json()
+    calls=provider.calls;before=client.get('/api/v1/assessments').json()
+    response=client.get('/api/v1/drafts/'+run['run_id']+'/source-measures')
+    assert response.status_code==200,response.text
+    packet=response.json();assert packet['model_called'] is packet['assessment_modified'] is False
+    assert packet['safety_assessed'] is packet['semantic_grounding_verified'] is False
+    repo=client.app.state.repository
+    expected=repo.source_measure_items([e['chunk_id'] for e in run['evidence']])
+    assert len(packet['items'])==len(run['evidence'])
+    for row in packet['items']:
+        original=expected[row['evidence']['chunk_id']]
+        assert row['source_current_measures']==original['current_measures']
+        assert row['source_additional_measures']==original['additional_measures']
+    assert provider.calls==calls and client.get('/api/v1/assessments').json()==before
+    assert client.get('/api/v1/drafts/'+run['run_id']).json()['data']==run['data']
+
+
+def test_source_measures_reject_snapshot_mismatch_and_unauthorized_access(generation_client,monkeypatch):
+    client,provider=generation_client
+    run=client.post('/api/v1/drafts',json=request_for(client)).json()
+    url='/api/v1/drafts/'+run['run_id']+'/source-measures'
+    assert client.get(url,headers={'X-Project-Key':'wrong'}).status_code==401
+    repo=client.app.state.repository;original=repo.chunks
+    monkeypatch.setattr(repo,'draft_run',lambda _:run)
+    def changed(ids):
+        rows=original(ids);rows[0]['text']='changed source';return rows
+    monkeypatch.setattr(repo,'chunks',changed)
+    assert client.get(url).status_code==409
+
+
 @pytest.mark.parametrize('empty',[False,True])
 def test_review_has_exact_generated_proposals_and_only_cited_evidence(generation_client,empty):
     client,provider=generation_client

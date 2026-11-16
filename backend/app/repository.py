@@ -106,6 +106,16 @@ class Repository:
 
     def chunk(self, chunk_id): return self.chunks([chunk_id])[0]
 
+    def source_measure_items(self, chunk_ids):
+        ids=list(dict.fromkeys(chunk_ids))
+        if not ids:return {}
+        if len(ids)>10:raise DomainError('TOO_MANY_SOURCES','초안 근거 수를 확인해 주세요.',422)
+        with self.db.session() as c:
+            return {r['chunk_id']:dict(r) for r in c.execute(select(
+                t.hazard_catalog.c.chunk_id,t.hazard_catalog.c.catalog_id,t.hazard_catalog.c.work_step,
+                t.hazard_catalog.c.hazard,t.hazard_catalog.c.current_measures,t.hazard_catalog.c.additional_measures)
+                .where(t.hazard_catalog.c.chunk_id.in_(ids)))}
+
     def summary(self):
         with self.db.session() as c:
             return {n:count(c,t.metadata.tables[n]) for n in
