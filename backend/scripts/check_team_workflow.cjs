@@ -55,7 +55,7 @@ async function main() {
     }
     async function download(doc) {
       const waiting = page.waitForEvent('download');
-      await button('PPTX 다운로드').click();
+      await page.getByRole('button',{name:/^(↓ )?PPTX 다운로드$/}).click();
       const file = await waiting;
       const name = 'tbm-education-v'+doc.version+'.pptx';
       expect(file.suggestedFilename()).toBe(name);
@@ -178,9 +178,11 @@ async function main() {
     await page.goto(url.origin+'/tbm');
     await label('현장').selectOption(site.site_id);
     await label('자료 제목').fill(title+' 교육');
+    const wizard=await page.locator('.tbm-wizard-form').count()>0;
+    if(wizard)await page.getByRole('button',{name:/^다음 단계/}).click();
     await label('당일 작업 내용').fill('배포시험용 작업 전 대화');
     await label('참고할 저장 평가표').selectOption(assessment.assessment_id);
-    const tbm = await submit('TBM 준비 정보 저장','POST','/api/v1/tbm/preparations',201);
+    const tbm = await submit(wizard?'교육자료 준비하기 →':'TBM 준비 정보 저장','POST','/api/v1/tbm/preparations',201);
     report.tbm_id=tbm.tbm_id;
     const route='/api/v1/tbm/preparations/'+tbm.tbm_id;
     const initial = await submit('교육자료 템플릿 구성','POST',route+'/education',200);
