@@ -90,6 +90,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     if os.environ.get('TEAM_IDENTITY_ENABLED')=='1' and (not team_identity_secret or len(team_identity_secret)<32):
         raise RuntimeError('Configure a private gateway identity secret')
     access_enabled=os.environ.get('AUTH_API_ENABLED','0')
+    password_flag=os.environ.get('PASSWORD_LOGIN_ENABLED','0')
+    if password_flag not in ('0','1'):raise RuntimeError('PASSWORD_LOGIN_ENABLED must be 0 or 1')
+    password_login_enabled=password_flag=='1'
     enforcement=os.environ.get('AUTH_ENFORCEMENT_ENABLED','0')
     if access_enabled not in ('0','1') or enforcement not in ('0','1'):
         raise RuntimeError('Authentication flags must be 0 or 1')
@@ -142,8 +145,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             raise DomainError('UNAUTHORIZED','프로젝트 접근 키가 필요합니다.',401)
         if enforce_user_auth and request.url.path not in ('/api/v1/auth/login','/api/v1/capabilities'):
             if team_identity_secret:
-                from .team_identity import identify
-                actor=identify(request,access_store,team_identity_secret)
+                from .team_identity import resolve_actor
+                actor=resolve_actor(request,access_store,team_identity_secret,password_login_enabled)
             else:actor=access_store.authenticate(request.headers.get('authorization'))
             if request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin':
                 raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 권한이 필요합니다.',403)
@@ -187,12 +190,13 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return {'status':'ready'}
 
     api=APIRouter(prefix='/api/v1',dependencies=[Depends(guard)])
-    install_access_routes(api,repo,access_store,team_identity_secret=team_identity_secret)
+    install_access_routes(api,repo,access_store,team_identity_secret=team_identity_secret,password_login_enabled=password_login_enabled)
     @api.get('/capabilities')
     def capabilities():
         return {'backend_commit':startup_commit,
                 'user_access':{'configured':access_store is not None,'workflow_enforced':bool(enforce_user_auth),
-                    'identity_mode':'tailscale' if team_identity_secret else 'password',
+                    'identity_mode':('tailscale_or_password' if password_login_enabled else 'tailscale') if team_identity_secret else 'password',
+                    'password_login_enabled':password_login_enabled or not bool(team_identity_secret),
                     'roles':['admin','worker'],'notifications':'in_app_and_sse' if access_store is not None else 'disabled',
                     'browser_os_push':False,'workspace_url':'/api/v1/workspace' if access_store is not None else None,
                     'connection_contract':'workspace-v1' if access_store is not None else None},

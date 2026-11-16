@@ -131,7 +131,7 @@ class AccessStore:
             c.execute(insert(users).values(**row))
         return self.public(row)
 
-    def login(self,username,password):
+    def login(self,username,password,expected_role=None):
         stamp=int(self.clock());key=hashlib.sha256(username.encode()).hexdigest()
         # Serialize failed attempts across API workers using the account row.
         from .db import insert_if_absent,Session
@@ -143,7 +143,7 @@ class AccessStore:
             if failures>=5:raise DomainError('LOGIN_RATE_LIMITED','잠시 후 다시 로그인해 주세요.',429)
             row=c.execute(select(users).where(users.c.username==username)).mappings().first()
             valid=password_matches(password,row['password_hash'] if row else self.dummy)
-            if not row or not valid or not row['active']:
+            if not row or not valid or not row['active'] or (expected_role is not None and row['role']!=expected_role):
                 c.execute(update(attempts).where(attempts.c.account_hash==key).values(window_start=start,failures=failures+1))
                 failed=True
             else:

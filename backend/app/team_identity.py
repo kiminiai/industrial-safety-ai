@@ -7,6 +7,13 @@ from .errors import DomainError
 from .access_store import users
 
 
+def resolve_actor(request,store,secret=None,password_login_enabled=False):
+    authorization=request.headers.get('authorization')
+    if secret and not (password_login_enabled and authorization is not None):
+        return identify(request,store,secret)
+    return store.authenticate(authorization)
+
+
 def assertion(login,secret,stamp=None):
     stamp=str(int(time.time()) if stamp is None else stamp)
     login=login.casefold()

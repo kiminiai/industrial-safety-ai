@@ -24,3 +24,14 @@ test('handoff client preserves extended current controls and implementation meta
  assert.deepEqual(risk.current_measure_items,['a']);assert.equal(risk.measures[0].implementation.note,'keep');
  risk.measures[0].implementation.note='changed';assert.equal(detail.tasks[0].risk_items[0].measures[0].implementation.note,'keep');
 });
+
+test('login bootstraps without an existing session, subsequent logout uses the session',async()=>{
+ const calls=[];let token=null;
+ const api=createRiskApi({baseUrl:'http://127.0.0.1:8000',getProjectKey:()=> 'synthetic-project-key-only-123456789',
+  getAccessToken:()=>token,fetchImpl:async(url,options)=>{calls.push({url,options});return new Response('{}');}});
+ await api.capabilities();await api.login({username:'worker',password:'synthetic-only',role:'worker'});
+ assert.equal(calls[1].options.headers.Authorization,undefined);
+ assert.equal(JSON.parse(calls[1].options.body).role,'worker');
+ token='synthetic_session_token_123456';await api.logout();
+ assert.equal(calls[2].options.headers.Authorization,'Bearer '+token);
+});

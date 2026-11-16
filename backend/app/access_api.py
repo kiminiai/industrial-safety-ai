@@ -20,6 +20,7 @@ class Login(StrictModel):
     model_config=ConfigDict(str_strip_whitespace=False)
     username:str=Field(min_length=1,max_length=100,pattern=r'^[A-Za-z0-9_.@-]+$')
     password:str=Field(min_length=1,max_length=256)
+    role:Literal['admin','worker']|None=None
 
 
 class NewUser(Login):
@@ -41,16 +42,14 @@ class UserAccessUpdate(StrictModel):
     expected_active:bool=Field(strict=True)
 
 
-def install_access_routes(api,repo,store,*,team_identity_secret=None):
+def install_access_routes(api,repo,store,*,team_identity_secret=None,password_login_enabled=False):
     def available():
         if store is None:raise DomainError('AUTH_NOT_CONFIGURED','사용자 인증 API가 설정되지 않았습니다.',503)
         return store
 
     def actor(request:Request,authorization:str|None=Header(None)):
-        if team_identity_secret:
-            from .team_identity import identify
-            return identify(request,available(),team_identity_secret)
-        return available().authenticate(authorization)
+        from .team_identity import resolve_actor
+        return resolve_actor(request,available(),team_identity_secret,password_login_enabled)
 
     def admin(user=Depends(actor)):
         if user['role']!='admin':raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
@@ -66,8 +65,8 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
 
     @api.post('/auth/login')
     def login(data:Login,response:Response):
-        if team_identity_secret:raise DomainError('PASSWORD_LOGIN_DISABLED','별도 로그인은 사용하지 않습니다.',404)
-        private(response);return available().login(data.username.lower(),data.password)
+        if team_identity_secret and not password_login_enabled:raise DomainError('PASSWORD_LOGIN_DISABLED','별도 로그인은 사용하지 않습니다.',404)
+        private(response);return available().login(data.username.lower(),data.password,data.role)
 
     @api.get('/auth/me')
     def me(response:Response,user=Depends(actor)):
@@ -97,12 +96,12 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
 
     @api.post('/auth/logout')
     def logout(request:Request,response:Response,user=Depends(actor)):
-        if team_identity_secret:raise DomainError('PASSWORD_LOGIN_DISABLED','Tailscale 접속을 사용합니다.',404)
+        if team_identity_secret and not password_login_enabled:raise DomainError('PASSWORD_LOGIN_DISABLED','Tailscale 접속을 사용합니다.',404)
         available().logout(request.headers.get('authorization'));private(response);return {'logged_out':True}
 
     @api.post('/admin/users',status_code=201)
     def create_user(data:NewUser,response:Response,user=Depends(admin)):
-        if team_identity_secret:raise DomainError('PASSWORD_LOGIN_DISABLED','팀 구성원은 서버에서 설정합니다.',404)
+        if team_identity_secret and not password_login_enabled:raise DomainError('PASSWORD_LOGIN_DISABLED','팀 구성원은 서버에서 설정합니다.',404)
         private(response);return available().create_user(data.username.lower(),data.password,data.display_name,data.role)
 
     @api.get('/admin/users')
@@ -206,7 +205,7 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
             current=available()
             # The gateway assertion authenticates stream establishment; ongoing access
             # checks use the stored active user, not the expiring assertion timestamp.
-            if team_identity_secret:
+            if team_identity_secret and not (password_login_enabled and request.headers.get('authorization') is not None):
                 with current.engine.connect() as c:
                     active=c.execute(select(users.c.active).where(users.c.user_id==user['user_id'])).scalar()
                 if active!=1:raise DomainError('AUTH_REQUIRED','접속 권한이 변경됐습니다.',401)

@@ -29,7 +29,7 @@ def inspect_access(private_path,team_path,*,transport=None,store_factory=AccessS
                 except (httpx.HTTPError,ValueError):return None,{}
             status,caps=fetch(team['api_origin']+'/api/v1/capabilities',headers={'X-Project-Key':private['api_key']})
             mode=caps.get('user_access',{}) if isinstance(caps,dict) else {}
-            checks['tailscale_identity_mode']='ok' if status==200 and mode.get('configured') is True and mode.get('identity_mode')=='tailscale' else 'mismatch'
+            checks['tailscale_identity_mode']='ok' if status==200 and mode.get('configured') is True and mode.get('identity_mode') in ('tailscale','tailscale_or_password') else 'mismatch'
             checks['legacy_workflow_preserved']='ok' if mode.get('workflow_enforced') is False else 'mismatch'
             status,me=fetch(team['public_origin']+'/api/v1/auth/me')
             valid=status==200 and isinstance(me,dict) and me.get('role') in ('admin','worker')

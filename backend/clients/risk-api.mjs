@@ -77,7 +77,7 @@ export function createRiskApi({baseUrl,getProjectKey,getAccessToken,sameOriginPr
   integer(timeoutMs,1,300000);
   if (sameOriginProxy && base.origin !== globalThis.location?.origin) throw new TypeError('The proxy must be on this origin.');
   if (typeof fetchImpl!=='function'||(!sameOriginProxy && typeof getProjectKey!=='function')) throw new TypeError('fetch and temporary key provider required.');
-  async function request(method,path,{query,body,requestKey,signal,authenticated=true,binary=false}={}) {
+  async function request(method,path,{query,body,requestKey,signal,authenticated=true,userAuthenticated=true,binary=false}={}) {
     const url=new URL(path,base);
     for (const [k,v] of Object.entries(query??{})) if (v!==null&&v!==undefined) url.searchParams.set(k,String(v));
     const headers={Accept:binary?binary.mimeType:'application/json'};
@@ -86,7 +86,7 @@ export function createRiskApi({baseUrl,getProjectKey,getAccessToken,sameOriginPr
       if (typeof token!=='string'||token.length<32||! /^[\x21-\x7e]+$/.test(token)) throw new RiskApiError('개발용 접근 키를 확인하세요.',{code:'PROJECT_KEY_REQUIRED'});
       headers['X-Project-Key']=token;
     }
-    if (authenticated && getAccessToken) {
+    if (authenticated && userAuthenticated && getAccessToken) {
       const session=await getAccessToken();
       if(typeof session!=='string'||! /^[A-Za-z0-9_-]{16,256}$/.test(session))throw new RiskApiError('사용자 접속을 다시 확인하세요.',{code:'AUTH_REQUIRED'});
       headers.Authorization='Bearer '+session;
@@ -128,7 +128,9 @@ export function createRiskApi({baseUrl,getProjectKey,getAccessToken,sameOriginPr
   return Object.freeze({
     health:(o={})=>request('GET','/health',{...o,authenticated:false}),
     ready:(o={})=>request('GET','/ready',{...o,authenticated:false}),
-    capabilities:(o={})=>request('GET',`${p}/capabilities`,o),
+    capabilities:(o={})=>request('GET',`${p}/capabilities`,{...o,userAuthenticated:false}),
+    login:(v,o={})=>request('POST',`${p}/auth/login`,{...o,body:object(v),userAuthenticated:false}),
+    logout:(o={})=>request('POST',`${p}/auth/logout`,o),
     workspace:(o={})=>request('GET',`${p}/workspace`,o),
     currentUser:(o={})=>request('GET',`${p}/auth/me`,o),
     adminOverview:(o={})=>request('GET',`${p}/admin/overview`,o),
