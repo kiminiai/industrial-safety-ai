@@ -11,3 +11,9 @@
 앱 화면 연결에 남은 작업은 workspace 기준 메뉴 표시, 관리자 집계/미완료 목록, 수신자 선택·명시 전송, 개인 알림 패널·읽음·EventSource 연결이다. 백엔드만 수정하라는 범위를 지키기 위해 이 화면 작업은 하지 않았다. OS 푸시·외부 메신저 전송도 없다.
 
 합성 계정 시험에서 역할 거절, 집계·목록 건수, 개인 알림 수신, 읽음 재시도, 다른 수신자 접근 거절, SSE 재연결 및 게이트웨이 헤더 전달을 검증한다. 실서버 시험은 현재 사용자의 읽기 전용 연결과 기존 위험성평가/TBM 화면 흐름을 확인하며 팀원에게 알림을 발송하지 않는다.
+
+## 백엔드 제공 연결 클라이언트
+
+`backend/clients/risk-api.mjs`에 workspace/currentUser/adminOverview/listIncompleteAssessments/listReminderRecipients/sendReminder/listNotifications/markNotificationRead/measureReview 메서드를 제공한다. 기존 createRiskApi의 sameOriginProxy 사용 방식을 유지한다. 게이트웨이에서는 Tailscale 본인 식별을 사용하며 임의 역할을 보내지 않는다. 별도 비공개 개발 환경에서만 선택적인 getAccessToken 함수로 메모리의 사용자 토큰을 제공할 수 있다. 토큰을 URL이나 파일에 저장하지 않는다.
+
+capabilities.user_access.workspace_url로 진입 API를 찾을 수 있다. 수신자 목록에도 total/limit/offset을 제공해 50명 이후 누락을 피한다. 클라이언트의 assessmentUpdatePayload는 현재 조치 목록·대책 이행 기록을 깊은 복사로 보존한다. 프론트 소스에 이 파일을 복사하거나 기존 클라이언트를 교체하는 작업은 수행하지 않았다.

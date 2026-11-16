@@ -112,7 +112,8 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
             rows=c.execute(select(users).where(users.c.role==role,users.c.active==1)
                 .order_by(users.c.username).limit(limit).offset(offset)).mappings()
             result=[available().public(row) for row in rows]
-        private(response);return {'items':result}
+            total=c.execute(select(func.count()).select_from(users).where(users.c.role==role,users.c.active==1)).scalar()
+        private(response);return {'items':result,'total':total,'limit':limit,'offset':offset}
 
     @api.put('/admin/users/{user_id}')
     def change_access(user_id:str,data:UserAccessUpdate,response:Response,user=Depends(admin)):

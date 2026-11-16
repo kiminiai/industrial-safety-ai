@@ -59,6 +59,8 @@ def test_workspace_overview_counts_are_role_protected_and_not_safety_verdicts(ac
     overview=client.get('/api/v1/admin/overview',headers=auth(tokens)).json()
     assert overview['assessment_counts']=={'draft':1,'saved':1}
     assert overview['active_worker_count']==2
+    recipients=client.get('/api/v1/admin/users?limit=1',headers=auth(tokens)).json()
+    assert recipients['total']==2 and len(recipients['items'])==1
     assert overview['state_meaning']=='document_state_only_not_safety_or_approval'
     page=client.get('/api/v1/admin/assessments/incomplete?limit=1&offset=1',headers=auth(tokens)).json()
     assert page['items']==[] and page['total']==1

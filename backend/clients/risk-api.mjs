@@ -51,10 +51,10 @@ export function assessmentUpdatePayload(detail,changes={}) {
   if (Object.keys(changes).some(k=>!fields.includes(k))) throw new TypeError('Unsupported assessment change.');
   if (!Array.isArray(detail.tasks) || detail.tasks.some(t=>!Array.isArray(t.risk_items)||t.risk_items.some(r=>!Array.isArray(r.measures)))) throw new TypeError('Complete detail required; missing lists must not become deletions.');
   const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o[k]!==undefined).map(k=>[k,o[k]]));
-  const risks=['risk_item_id','catalog_id','origin_run_id','hazard','current_measures','current_risk_level','expected_risk_level','assignee_name','assignee_department','due_date','completed_date'];
+  const risks=['risk_item_id','catalog_id','origin_run_id','hazard','current_measures','current_measure_items','current_risk_level','expected_risk_level','assignee_name','assignee_department','due_date','completed_date'];
   return {...pick(detail,fields),expected_version:detail.version,
     tasks:detail.tasks.map(t=>({...pick(t,['task_id','name','description','conditions']),
-      risk_items:t.risk_items.map(r=>({...pick(r,risks),measures:r.measures.map(m=>({text:m.text}))}))})),...structuredClone(changes)};
+      risk_items:t.risk_items.map(r=>({...structuredClone(pick(r,risks)),measures:r.measures.map(m=>structuredClone(pick(m,['text','implementation'])))}))})),...structuredClone(changes)};
 }
 /** Use the exact previous query/version and accumulate only human-rejected candidates. */
 export function riskCandidateExclusionRequest(snapshot,rejectedIds) {
@@ -71,7 +71,7 @@ export function riskCandidateExclusionRequest(snapshot,rejectedIds) {
   return {query:snapshot.query,expected_search_fingerprint:snapshot.search_fingerprint,excluded_candidate_ids:excluded};
 }
 /** baseUrl is a server root. Temporary team key is not production user authentication. */
-export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeoutMs=45000,fetchImpl=globalThis.fetch}={}) {
+export function createRiskApi({baseUrl,getProjectKey,getAccessToken,sameOriginProxy=false,timeoutMs=45000,fetchImpl=globalThis.fetch}={}) {
   const base=new URL(baseUrl),local=['localhost','127.0.0.1','[::1]'].includes(base.hostname);
   if (!['http:','https:'].includes(base.protocol)||(base.protocol==='http:'&&!local)||base.username||base.password||base.search||base.hash||base.pathname!=='/') throw new TypeError('Use HTTPS root or HTTP loopback; no credentials in URL.');
   integer(timeoutMs,1,300000);
@@ -85,6 +85,11 @@ export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeo
       const token=await getProjectKey();
       if (typeof token!=='string'||token.length<32||! /^[\x21-\x7e]+$/.test(token)) throw new RiskApiError('개발용 접근 키를 확인하세요.',{code:'PROJECT_KEY_REQUIRED'});
       headers['X-Project-Key']=token;
+    }
+    if (authenticated && getAccessToken) {
+      const session=await getAccessToken();
+      if(typeof session!=='string'||! /^[A-Za-z0-9_-]{16,256}$/.test(session))throw new RiskApiError('사용자 접속을 다시 확인하세요.',{code:'AUTH_REQUIRED'});
+      headers.Authorization='Bearer '+session;
     }
     if (requestKey!==undefined) headers['Idempotency-Key']=key(requestKey);
     let encoded;
@@ -124,6 +129,15 @@ export function createRiskApi({baseUrl,getProjectKey,sameOriginProxy=false,timeo
     health:(o={})=>request('GET','/health',{...o,authenticated:false}),
     ready:(o={})=>request('GET','/ready',{...o,authenticated:false}),
     capabilities:(o={})=>request('GET',`${p}/capabilities`,o),
+    workspace:(o={})=>request('GET',`${p}/workspace`,o),
+    currentUser:(o={})=>request('GET',`${p}/auth/me`,o),
+    adminOverview:(o={})=>request('GET',`${p}/admin/overview`,o),
+    listIncompleteAssessments:(q={},o={})=>request('GET',`${p}/admin/assessments/incomplete`,{...o,query:page(q)}),
+    listReminderRecipients:(q={},o={})=>request('GET',`${p}/admin/users`,{...o,query:page({...q,role:'worker'})}),
+    sendReminder:(v,k,o={})=>request('POST',`${p}/notifications/reminders`,{...o,body:object(v),requestKey:key(k)}),
+    listNotifications:(q={},o={})=>request('GET',`${p}/notifications`,{...o,query:page(q)}),
+    markNotificationRead:(i,o={})=>request('PUT',`${p}/notifications/${id(i)}/read`,o),
+    measureReview:(i,version,o={})=>request('GET',`${p}/assessments/${id(i)}/measure-review`,{...o,query:version===undefined?{}:{version:integer(version,1,2147483647)}}),
     summary:(o={})=>request('GET',`${p}/data/summary`,o),
     listSites:(q={},o={})=>request('GET',`${p}/sites`,{...o,query:page(q)}),
     createSite:(v,o={})=>request('POST',`${p}/sites`,{...o,body:object(v)}),
