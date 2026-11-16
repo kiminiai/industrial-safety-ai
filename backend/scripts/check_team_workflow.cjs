@@ -27,6 +27,15 @@ async function main() {
     report.stage='browser_start';
     browser = await chromium.launch({channel:'chrome',headless:true});
     const page = await browser.newPage({acceptDownloads:true});
+    const stepEvents=[],stepErrors=[];
+    // One simulated telemetry network failure must not block the business flow.
+    await page.route('**/api/v1/telemetry/events',route=>route.abort(),{times:1});
+    page.on('response',async response=>{
+      if(new URL(response.url()).pathname==='/api/v1/telemetry/events') {
+        if(response.ok())stepEvents.push(response.request().postDataJSON());
+        else stepErrors.push(response.status());
+      }
+    });
     page.setDefaultTimeout(20000);
     const get = async route => {
       const response = await page.request.get(url.origin+route,{maxRedirects:0});
@@ -59,7 +68,7 @@ async function main() {
               sha256:createHash('sha256').update(await fs.readFile(saved)).digest('hex')};
     }
     report.stage='connection';
-    const response = await page.goto(url.origin,{timeout:15000});
+    const response = await page.goto(url.origin+'/?measurement=verification',{timeout:15000});
     expect(response.status()).toBe(200);
     expect(new URL(page.url()).origin).toBe(url.origin);
     if (team) expect(await response.headerValue('x-team-request-id')).toBeTruthy();
@@ -73,30 +82,38 @@ async function main() {
     report.backend_commit=caps.backend_commit || null;
     report.stage='assessment';
     await button('작성 시작').click();
-    await label('새 현장명').fill(title);
+    await expect(page.locator('textarea').first()).toBeVisible();
+    const modern=await page.locator('.chat-site-area .site-toggle').count()>0;
+    if(modern)await page.locator('.chat-site-area .site-toggle').click();
+    await (modern?page.getByPlaceholder('새 현장명',{exact:true}):label('새 현장명')).fill(title);
     const site = await submit('현장 등록','POST','/api/v1/sites',201);
-    await expect(label('현장')).toHaveValue(site.site_id);
-    await label('작업명').fill(title);
-    await label('작업 내용').fill('물류 창고에서 수동 운반 대차로 물품을 운반합니다. 작업자 충돌과 물품 낙하를 확인하는 시험입니다.');
+    if(modern) {
+      await expect(page.locator('.chat-site-area .site-toggle')).toContainText(title);
+      await page.locator('.chat-input-area textarea').fill('작업명: '+title+'\n작업 내용: 물류 창고에서 수동 운반 대차로 물품을 운반합니다. 작업자 충돌과 물품 낙하를 확인하는 시험입니다.\n작업조건: 작업자와 대차가 같은 통로를 이용합니다.');
+    } else {
+      await expect(label('현장')).toHaveValue(site.site_id);
+      await label('작업명').fill(title);
+      await label('작업 내용').fill('물류 창고에서 수동 운반 대차로 물품을 운반합니다. 작업자 충돌과 물품 낙하를 확인하는 시험입니다.');
+    }
     async function selectDraft() {
       report.stage='search';
-      const results = await submit('위험요인 검색','POST','/api/v1/search/risk-candidates',200);
+      const results = await submit(modern?'전송':'위험요인 검색','POST','/api/v1/search/risk-candidates',200);
       expect(results.search_identity.engine).toBe('e5');
-      await expect(page.getByRole('heading',{name:/^위험요인 검색 결과/})).toBeVisible();
+      await expect(page.getByRole('heading',{name:modern?'추천 위험요인':/^위험요인 검색 결과/})).toBeVisible();
       const source = results.items[0];
       expect(source?.citation_chunk_id).toEqual(expect.any(String));
       expect(source.citation_chunk_id).toBeTruthy();
       expect(source.evidence.chunk_id).toBe(source.citation_chunk_id);
-      await label('후보 1 대표 근거 선택').check();
+      await (modern?page.locator('.api-candidate-group input[type="checkbox"]').first():label('후보 1 대표 근거 선택')).check();
       report.stage='draft';
       const draft = await submit('선택한 근거로 AI 초안 생성','POST','/api/v1/drafts',200);
       const candidate = draft.data.candidates[0];
       expect(candidate?.citation_chunk_ids).toEqual([source.citation_chunk_id]);
-      const draftSection = page.locator('section').filter({
-        has: page.getByRole('heading',{name:'초안에서 사용할 위험요인 선택',exact:true})
+      const draftSection = page.locator(modern?'.hazard-recommendations':'section').filter({
+        has: page.getByRole('heading',{name:modern?'AI 위험성평가 초안':'초안에서 사용할 위험요인 선택',exact:true})
       });
       await draftSection.getByRole('checkbox').first().check();
-      const review = await submit('선택한 초안 검토·작성','POST','/api/v1/drafts/'+draft.run_id+'/assessment-preview',200);
+      const review = await submit(modern?'선택한 위험요인으로 평가표 작성':'선택한 초안 검토·작성','POST','/api/v1/drafts/'+draft.run_id+'/assessment-preview',200);
       expect(review.review.items[0].citation_chunk_ids).toEqual([source.citation_chunk_id]);
       return {hazard:candidate.hazard, runId:draft.run_id, citationId:source.citation_chunk_id};
     }
@@ -108,13 +125,27 @@ async function main() {
     } else {
       selection = await selectDraft();
     }
+    if(modern)await button('다음 단계').click();
     await expect(label('현재 안전보건조치')).toHaveValue('');
     await label('현재 안전보건조치').fill('시험 입력 · 통행로 구분');
+    if(modern) {
+      await button('이전 단계').click();await button('다음 단계').click();
+      await expect(label('현재 안전보건조치')).toHaveValue('시험 입력 · 통행로 구분');
+    }
     report.stage='save_assessment';
     await button('최종 검토').click();
     await label('저장 상태').selectOption('saved');
     await button('입력 누락 확인').click();
     await page.getByLabel('확인사항을 검토했습니다.').check();
+    if(modern) {
+      await page.route(url.origin+'/api/v1/assessments',route=>route.fulfill({status:503,
+        headers:{'Content-Type':'application/json','X-Team-Request-ID':'synthetic-save-failure'},
+        body:JSON.stringify({error:{code:'SYNTHETIC_SAVE_FAILURE',message:'합성 저장 실패 시험'}})}),{times:1});
+      await submit('서버에 저장','POST','/api/v1/assessments',503);
+      await expect(page.getByRole('alert')).toContainText('합성 저장 실패 시험');
+      expect(stepEvents.some(e=>e.flow_id==='assessment'&&e.event_type==='flow_complete')).toBe(false);
+      report.simulated_save_failure_preserved_input=true;
+    }
     const assessment = await submit('서버에 저장','POST','/api/v1/assessments',201);
     expect(assessment.title).toBe(title);
     report.assessment_id=assessment.assessment_id;
@@ -131,6 +162,17 @@ async function main() {
       report.search_engine='e5';
       report.saved_draft_id=selection.runId;
       report.selected_citation_verified=true;
+    }
+    if(modern) {
+      report.stage='excel';
+      const row=page.getByRole('row').filter({hasText:title});
+      const waiting=page.waitForEvent('download');
+      await row.getByRole('button',{name:'Excel',exact:true}).click();
+      const file=await waiting,saved=path.join(output,'assessment.xlsx');await file.saveAs(saved);
+      const checked=execFileSync(process.env.SAFEMATE_TEST_PYTHON||'python',['-X','utf8','-c',
+        'import sys,json,openpyxl; w=openpyxl.load_workbook(sys.argv[1],read_only=True); values=[str(v) for s in w for row in s.values for v in row if v is not None]; expected=json.load(sys.stdin); assert all(any(v in cell for cell in values) for v in expected); print("verified")',saved],
+        {input:JSON.stringify([title,risk.hazard,risk.current_measures]),encoding:'utf8'});
+      expect(checked.trim()).toBe('verified');report.excel_content_verified=true;
     }
     report.stage='tbm';
     await page.goto(url.origin+'/tbm');
@@ -158,6 +200,29 @@ async function main() {
     expect((await get(route+'/revisions/'+initial.version)).education).toEqual(initial.education);
     expect((await get(route)).education).toEqual(changed.education);
     report.exports.push(await download(changed));
+    if(modern) {
+      report.stage='telemetry';
+      await expect.poll(()=>stepEvents.some(e=>e.flow_id==='tbm'&&e.event_type==='flow_complete'),{timeout:15000}).toBe(true);
+      const attempts=[...new Set(stepEvents.map(e=>e.attempt_id))];
+      const stamp=Math.floor(Date.now()/1000),recorded=[];
+      for(const flow of ['assessment','tbm']) {
+        let after=0;
+        do {
+          const result=await get('/api/v1/admin/telemetry/events?from_ts='+(stamp-3600)+'&to_ts='+(stamp+60)+'&limit=1000&flow_version='+flow+'-v1-verification&after='+after);
+          recorded.push(...result.items.filter(e=>attempts.includes(e.attempt_id)));after=result.next_after;
+        }while(after!==null);
+      }
+      expect(stepErrors).toEqual([]);
+      for(const flow of ['assessment','tbm']) {
+        expect([...new Set(recorded.filter(e=>e.flow_id===flow&&e.event_type==='step_enter').map(e=>e.step_id))]).toEqual(expect.arrayContaining(['a','b','c','d']));
+        expect(recorded.some(e=>e.flow_id===flow&&e.step_id==='d'&&e.event_type==='flow_complete')).toBe(true);
+      }
+      expect(recorded.some(e=>e.step_id==='excel'&&e.event_type==='step_complete')).toBe(true);
+      expect(recorded.some(e=>e.event_type==='error'&&e.error_code==='SYNTHETIC_SAVE_FAILURE')).toBe(true);
+      expect(recorded.every(e=>e.active_ms<=e.elapsed_ms&&e.wait_ms<=e.elapsed_ms)).toBe(true);
+      report.telemetry={browser_to_database_verified:true,events:recorded.length,groups:'verification',
+        ui_versions:[...new Set(recorded.map(e=>e.ui_version))],automatic_customer_dropout_inference:false};
+    }
     report.stage='complete';
     report.completed=true;
   } finally {
