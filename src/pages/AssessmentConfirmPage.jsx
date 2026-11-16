@@ -4,6 +4,7 @@ import {telemetry} from '../telemetry';
 import {getApi,errorMessage} from '../api/connection';
 import {newRequestKey} from '../api/risk-api.mjs';
 import '../styles/confirm.css';
+import {measureStatuses} from '../components/MeasureEditor';
 export default function AssessmentConfirmPage(){
  const {state}=useLocation(),navigate=useNavigate(),pending=useRef(null);
  const [mode,setMode]=useState(state?.payload?.document_state||'draft'),[checks,setChecks]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[ack,setAck]=useState(false);
@@ -20,7 +21,7 @@ export default function AssessmentConfirmPage(){
  navigate('/assessments',{state:{savedId:saved.assessment_id,message:'서버에 저장했습니다. 버전 '+saved.version}});
  }catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
  return <div className="assessment-confirm-page"><h2>최종 검토 및 저장</h2><div className="confirm-work-name"><strong>{payload.title}</strong></div>
- {payload.tasks.map((t,ti)=><section key={ti}><h3>{t.name}</h3><p>{t.description}</p>{t.risk_items.map((r,ri)=><article className="confirm-hazard-card" key={ri}><strong>{r.hazard}</strong><p>현재 조치: {r.current_measures||'미입력'}</p><p>현재 수준: {r.current_risk_level||'미입력'} / 개선 후: {r.expected_risk_level||'미입력'}</p><p>추가 대책: {r.measures.map(m=>m.text).join(' / ')||'미입력'}</p><p>담당: {r.assignee_name||'미입력'} · 예정일: {r.due_date||'미입력'}</p></article>)}</section>)}
+ {payload.tasks.map((t,ti)=><section key={ti}><h3>{t.name}</h3><p>{t.description}</p>{t.risk_items.map((r,ri)=><article className="confirm-hazard-card" key={ri}><strong>{r.hazard}</strong><p>현재 조치: {r.current_measures||'미입력'}</p><p>현재 수준: {r.current_risk_level||'미입력'} / 개선 후: {r.expected_risk_level||'미입력'}</p><p>채택한 추가 대책:</p><ul>{r.measures.map((m,i)=><li key={i}>{m.text} · {measureStatuses[m.implementation?.status||'unconfirmed']}{m.implementation?.status==='implemented'&&<> · 확인자: {m.implementation.confirmed_by||'미입력'} · 확인일: {m.implementation.confirmed_on||'미입력'}</>}{m.implementation?.note&&<> · 메모: {m.implementation.note}</>}</li>)}</ul><p>담당: {r.assignee_name||'미입력'} · 예정일: {r.due_date||'미입력'}</p></article>)}</section>)}
  <label className="api-fields">저장 상태<select aria-label="저장 상태" disabled={busy} value={mode} onChange={e=>{setMode(e.target.value);setChecks(null);setAck(false);}}><option value="draft">작성중 (임시 저장)</option><option value="saved">저장본 (파일 출력 가능)</option></select></label>
  <p className="api-notice">저장은 제출·승인이나 안전조치 완료를 뜻하지 않습니다.</p>
  {error&&<p role="alert" className="api-notice api-error">{error}</p>}

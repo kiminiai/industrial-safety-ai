@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {telemetry} from '../telemetry';
 import { useLocation, useNavigate } from 'react-router-dom';
 import '../styles/draft.css';
+import MeasureEditor from '../components/MeasureEditor';
 
 export default function AssessmentDraftPage() {
     const navigate = useNavigate();
@@ -14,7 +15,6 @@ export default function AssessmentDraftPage() {
     const [review, setReview] = useState(state?.review);
     const [taskIndex, setTaskIndex] = useState(0);
     const [riskIndex, setRiskIndex] = useState(0);
-    const [measureText, setMeasureText] = useState({});
     const [step, setStep] = useState(1);
     useEffect(()=>{if(payload)telemetry.enter('assessment','c');},[!!payload]);
 
@@ -69,7 +69,6 @@ export default function AssessmentDraftPage() {
         }
 
         setRiskIndex(0);
-        setMeasureText({});
     }
 
     function add() {
@@ -315,44 +314,11 @@ export default function AssessmentDraftPage() {
                                 )}
 
                             <div className="api-fields">
-                                <label>
-                                    현재 안전보건조치
-                                    <textarea
-                                        aria-label="현재 안전보건조치"
-                                        value={risk.current_measures || ''}
-                                        onChange={e =>
-                                            edit('current_measures', e.target.value || null)
-                                        }
-                                        maxLength={10000}
-                                        placeholder="현재 현장에서 시행 중인 안전보건조치를 입력해 주세요."
-                                    />
-                                </label>
-
-                                <label>
-                                    추가 위험 감소 대책
-                                    <textarea
-                                        aria-label="추가 위험 감소 대책"
-                                        value={
-                                            measureText[taskIndex + ':' + riskIndex] ??
-                                            (risk.measures || []).map(m => m.text).join('\n')
-                                        }
-                                        onChange={e => {
-                                            setMeasureText({
-                                                ...measureText,
-                                                [taskIndex + ':' + riskIndex]: e.target.value
-                                            });
-
-                                            edit(
-                                                'measures',
-                                                e.target.value
-                                                    .split('\n')
-                                                    .filter(s => s.trim())
-                                                    .map(text => ({ text }))
-                                            );
-                                        }}
-                                        placeholder="한 줄에 한 대책씩 입력해 주세요."
-                                    />
-                                </label>
+                                <MeasureEditor key={taskIndex+':'+riskIndex} risk={risk} onChange={patch=>setPayload(previous=>{
+                                    const next=structuredClone(previous);
+                                    Object.assign(next.tasks[taskIndex].risk_items[riskIndex],patch);
+                                    return next;
+                                })}/>
 
                                 <label>
                                     현재 위험성 수준
