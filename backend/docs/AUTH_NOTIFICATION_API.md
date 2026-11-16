@@ -1,6 +1,6 @@
 # 백엔드 권한·알림 API 초기 설계 · 2026-11-13
 
-> 후속 결정: 별도 로그인 기능을 사용하지 않는다. 아래 비밀번호 방식은 현재 서버에 사용하지 않는 초기 설계다. 현재 적용 방식과 프론트 연결은 [TAILSCALE_NOTIFICATION_HANDOFF.md](TAILSCALE_NOTIFICATION_HANDOFF.md)를 따른다. 운영 비밀번호 계정을 만들거나 로그인 UI를 추가하지 않는다.
+> 최신 결정(2026-11-17): 사용자가 `worker`·`admin` 로그인 DB 구성을 요청했다. 로그인 화면은 프론트 담당이며 최신 백엔드 규격은 [ROLE_LOGIN.md](ROLE_LOGIN.md), 집 PC 적용 결과는 [HOME_ROLE_LOGIN_20261117.md](HOME_ROLE_LOGIN_20261117.md)를 따른다. 아래 내용 중 로그인 미사용·미배포 상태는 당시 기록이다.
 
 ## 요구사항과 구현 범위
 

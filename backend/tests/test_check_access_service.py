@@ -6,8 +6,9 @@ from scripts.check_access_service import inspect_access
 
 
 @pytest.mark.parametrize('role',['admin','worker'])
+@pytest.mark.parametrize('enforced',[False,True])
 @pytest.mark.parametrize('failure',[None,'mode','identity','summary','contract','network'])
-def test_read_only_checks_detect_failures_and_never_return_private_details(tmp_path,role,failure):
+def test_read_only_checks_detect_failures_and_never_return_private_details(tmp_path,role,enforced,failure):
     store=AccessStore('sqlite:///'+str(tmp_path/'access.sqlite'),test=True);store.initialize()
     user=store.create_user('private@example.test','synthetic-private-password','비공개 표시명',role)
     private=tmp_path/'private.json';private.write_text(json.dumps({'auth_database_url':'unused','api_key':'private-project-secret'}))
@@ -19,7 +20,7 @@ def test_read_only_checks_detect_failures_and_never_return_private_details(tmp_p
         if failure=='network':raise httpx.ConnectError('private-server-error')
         path=request.url.path
         if path.endswith('/capabilities'):
-            return httpx.Response(200,json={'user_access':{'configured':True,'identity_mode':'password' if failure=='mode' else 'tailscale','workflow_enforced':False}})
+            return httpx.Response(200,json={'user_access':{'configured':True,'identity_mode':'password' if failure=='mode' else 'tailscale_or_password' if enforced else 'tailscale','workflow_enforced':enforced}})
         if path.endswith('/auth/me'):return httpx.Response(200,json={**user,'username':'forged' if failure=='identity' else user['username']})
         if path.endswith('/notifications'):return httpx.Response(200,json={'items':[],'unread_count':0})
         if path.endswith('/summary'):

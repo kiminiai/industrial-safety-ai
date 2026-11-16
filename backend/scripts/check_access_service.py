@@ -30,7 +30,9 @@ def inspect_access(private_path,team_path,*,transport=None,store_factory=AccessS
             status,caps=fetch(team['api_origin']+'/api/v1/capabilities',headers={'X-Project-Key':private['api_key']})
             mode=caps.get('user_access',{}) if isinstance(caps,dict) else {}
             checks['tailscale_identity_mode']='ok' if status==200 and mode.get('configured') is True and mode.get('identity_mode') in ('tailscale','tailscale_or_password') else 'mismatch'
-            checks['legacy_workflow_preserved']='ok' if mode.get('workflow_enforced') is False else 'mismatch'
+            # Enforced per-user checks still accept signed Tailnet identity in hybrid mode.
+            checks['legacy_workflow_preserved']='ok' if (mode.get('identity_mode') in ('tailscale','tailscale_or_password')
+                and mode.get('password_login_required') is not True and type(mode.get('workflow_enforced')) is bool) else 'mismatch'
             status,me=fetch(team['public_origin']+'/api/v1/auth/me')
             valid=status==200 and isinstance(me,dict) and me.get('role') in ('admin','worker')
             checks['https_identity']='ok' if valid else 'unavailable'

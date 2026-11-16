@@ -7,8 +7,10 @@ from .errors import DomainError
 from .access_store import users
 
 
-def resolve_actor(request,store,secret=None,password_login_enabled=False):
+def resolve_actor(request,store,secret=None,password_login_enabled=False,password_login_required=False):
     authorization=request.headers.get('authorization')
+    if password_login_required:
+        return store.authenticate(authorization)
     if secret and not (password_login_enabled and authorization is not None):
         return identify(request,store,secret)
     return store.authenticate(authorization)

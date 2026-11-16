@@ -41,6 +41,7 @@ def start(runtime, *, rebuild=False):
     env['WORK_INPUT_ASSISTANT_ENABLED'] = '1' if paths.get('work_input_assistant_enabled') else '0'
     env['WORK_INPUT_MODEL'] = paths.get('work_input_model', '')
     env['PASSWORD_LOGIN_ENABLED']='1' if paths.get('password_login_enabled') else '0'
+    env['PASSWORD_LOGIN_REQUIRED']='1' if paths.get('password_login_required') else '0'
     if paths.get('access_enabled'):
         private=json.loads((runtime/'private-config.json').read_text(encoding='utf-8-sig'))
         env.update(AUTH_API_ENABLED='1',AUTH_DATABASE_URL=private['auth_database_url'],

@@ -93,6 +93,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     password_flag=os.environ.get('PASSWORD_LOGIN_ENABLED','0')
     if password_flag not in ('0','1'):raise RuntimeError('PASSWORD_LOGIN_ENABLED must be 0 or 1')
     password_login_enabled=password_flag=='1'
+    required_flag=os.environ.get('PASSWORD_LOGIN_REQUIRED','0')
+    if required_flag not in ('0','1'):raise RuntimeError('PASSWORD_LOGIN_REQUIRED must be 0 or 1')
+    password_login_required=required_flag=='1'
     enforcement=os.environ.get('AUTH_ENFORCEMENT_ENABLED','0')
     if access_enabled not in ('0','1') or enforcement not in ('0','1'):
         raise RuntimeError('Authentication flags must be 0 or 1')
@@ -101,6 +104,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         access_store=AccessStore(os.environ['AUTH_DATABASE_URL'])
     if enforce_user_auth is None:enforce_user_auth=enforcement=='1'
     if enforce_user_auth and access_store is None:raise RuntimeError('User authentication must be configured first')
+    if password_login_required and not (password_login_enabled and enforce_user_auth and access_store is not None):
+        raise RuntimeError('Required password login needs enabled login and enforced user authentication')
     if access_store is not None and access_store.engine.url==db.engine.url:
         raise RuntimeError('Use a separate account/notification database')
     if draft_provider is None: draft_provider=local_model_from_env()
@@ -146,7 +151,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         if enforce_user_auth and request.url.path not in ('/api/v1/auth/login','/api/v1/capabilities'):
             if team_identity_secret:
                 from .team_identity import resolve_actor
-                actor=resolve_actor(request,access_store,team_identity_secret,password_login_enabled)
+                actor=resolve_actor(request,access_store,team_identity_secret,password_login_enabled,password_login_required)
             else:actor=access_store.authenticate(request.headers.get('authorization'))
             if request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin':
                 raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 권한이 필요합니다.',403)
@@ -191,13 +196,17 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return {'status':'ready'}
 
     api=APIRouter(prefix='/api/v1',dependencies=[Depends(guard)])
-    install_access_routes(api,repo,access_store,team_identity_secret=team_identity_secret,password_login_enabled=password_login_enabled)
+    install_access_routes(api,repo,access_store,team_identity_secret=team_identity_secret,password_login_enabled=password_login_enabled,
+                          password_login_required=password_login_required,enforce_user_auth=enforce_user_auth)
     @api.get('/capabilities')
     def capabilities():
         return {'backend_commit':startup_commit,
                 'user_access':{'configured':access_store is not None,'workflow_enforced':bool(enforce_user_auth),
-                    'identity_mode':('tailscale_or_password' if password_login_enabled else 'tailscale') if team_identity_secret else 'password',
+                    'identity_mode':('password' if password_login_required else ('tailscale_or_password' if password_login_enabled else 'tailscale')) if team_identity_secret else 'password',
                     'password_login_enabled':password_login_enabled or not bool(team_identity_secret),
+                    'password_login_required':password_login_required,
+                    'login_url':'/api/v1/auth/login','current_user_url':'/api/v1/auth/me','logout_url':'/api/v1/auth/logout',
+                    'session_lifetime_seconds':28800,
                     'roles':['admin','worker'],'notifications':'in_app_and_sse' if access_store is not None else 'disabled',
                     'browser_os_push':False,'workspace_url':'/api/v1/workspace' if access_store is not None else None,
                     'connection_contract':'workspace-v1' if access_store is not None else None},

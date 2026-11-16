@@ -42,14 +42,15 @@ class UserAccessUpdate(StrictModel):
     expected_active:bool=Field(strict=True)
 
 
-def install_access_routes(api,repo,store,*,team_identity_secret=None,password_login_enabled=False):
+def install_access_routes(api,repo,store,*,team_identity_secret=None,password_login_enabled=False,
+                          password_login_required=False,enforce_user_auth=False):
     def available():
         if store is None:raise DomainError('AUTH_NOT_CONFIGURED','사용자 인증 API가 설정되지 않았습니다.',503)
         return store
 
     def actor(request:Request,authorization:str|None=Header(None)):
         from .team_identity import resolve_actor
-        return resolve_actor(request,available(),team_identity_secret,password_login_enabled)
+        return resolve_actor(request,available(),team_identity_secret,password_login_enabled,password_login_required)
 
     def admin(user=Depends(actor)):
         if user['role']!='admin':raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
@@ -77,6 +78,10 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
         """Role-aware entry contract; authorization remains on every protected route."""
         private(response)
         return {'contract':'workspace-v1','user':user,
+                'permissions':{'assessment_export':not enforce_user_auth or user['role']=='admin',
+                    'admin_overview':user['role']=='admin','manage_users':user['role']=='admin',
+                    'send_reminders':user['role']=='admin','telemetry_export':user['role']=='admin'},
+                'permissions_scope':'role_authorization_only_check_capabilities_for_features',
                 'administrator':{'available':user['role']=='admin','overview_url':'/api/v1/admin/overview' if user['role']=='admin' else None},
                 'notifications':{'inbox_url':'/api/v1/notifications','events_url':'/api/v1/notifications/events',
                                  'delivery':'in_app_and_sse','external_push':False}}
