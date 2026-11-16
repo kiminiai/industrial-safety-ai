@@ -68,6 +68,8 @@ def start(runtime, *, rebuild=False):
         model_env = {**os.environ, 'OLLAMA_HOST':cfg.url('llm'), 'OLLAMA_MODELS':paths['ollama_models']}
         model = launch('ollama', [paths['ollama_executable'],'serve'], runtime, model_env)
         wait_for_service('Ollama', lambda: listening(cfg.ports['llm']), model)
+    if not listening(cfg.ports['llm']) and cfg.llm_backend == 'openai':
+        start_python_model(cfg, paths, backend, launch, wait_for_service, ready_status)
     wait_for_service('Store DB and model', lambda: dependencies_ready(cfg))
 
     if rebuild or not (cfg.frontend/'dist/index.html').is_file():
@@ -102,6 +104,22 @@ def start(runtime, *, rebuild=False):
                 or response.json().get('error', {}).get('code') != 'TEAM_ACCESS_DENIED'):
             raise RuntimeError('The configured gateway port did not return the expected private gateway response.')
     print('Team gateway ready on loopback. Verify the actual team HTTPS origin.')
+
+
+def start_python_model(cfg, paths, backend, launch, wait, ready):
+    """Resume the explicitly configured offline Python model after a reboot."""
+    if cfg.ports['llm'] != 8001:
+        raise ValueError('The Python development model binds loopback port 8001.')
+    python = Path(paths.get('model_python', ''))
+    model_path = Path(paths.get('model_path', ''))
+    script = backend / 'scripts/local_model_server.py'
+    if not python.is_file() or not script.is_file() or not model_path.is_dir():
+        raise ValueError('Configure the installed model Python and local model directory.')
+    environment = {**os.environ, 'PYTHONPATH': '', 'PYTHONUTF8': '1',
+                   'LOCAL_MODEL_PATH': str(model_path.resolve()),
+                   'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1'}
+    model = launch('model-python', [str(python.resolve()), str(script)], backend, environment)
+    wait('Python local model', lambda: ready(8001, '/health', 'ok'), model)
 
 
 def dependencies_ready(cfg):

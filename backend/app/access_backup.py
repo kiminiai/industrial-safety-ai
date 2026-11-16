@@ -26,11 +26,12 @@ def validate(data):
     if data['sha256']!=digest({k:v for k,v in data.items() if k!='sha256'}):raise ValueError('Backup checksum differs')
     tables=data['tables']
     expected=set(metadata.tables)
-    if not isinstance(tables,dict) or set(tables) not in (expected,expected-{'service_tbm_input_drafts'}):
+    optional={'service_tbm_input_drafts','service_step_events'}
+    if not isinstance(tables,dict) or not expected-optional <= set(tables) <= expected:
         raise ValueError('Backup tables differ')
-    # Earlier v2 backups predate unfinished input storage; preserve compatibility
-    # after verifying their original checksum, without inventing unfinished inputs.
-    tables={**tables,'service_tbm_input_drafts':tables.get('service_tbm_input_drafts',[])}
+    # Older v2 backups predate drafts/events. Verify their original checksum,
+    # then restore absent optional tables as empty rather than inventing history.
+    tables={**tables,**{name:tables.get(name,[]) for name in optional}}
     for table in metadata.sorted_tables:
         rows=tables[table.name]
         if not isinstance(rows,list):raise ValueError('Invalid rows')

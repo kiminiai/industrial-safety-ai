@@ -38,6 +38,22 @@ visits=Table('service_page_visits',metadata,
     Column('outcome',String(20),nullable=False),Column('received_at',Integer,nullable=False),
     Column('updated_at',Integer,nullable=False),Column('payload_hash',String(64),nullable=False))
 Index('ix_service_page_visits_received',visits.c.received_at)
+events=Table('service_step_events',metadata,
+    Column('sequence',Integer,primary_key=True,autoincrement=True),
+    Column('user_id',String(64),ForeignKey(users.c.user_id),nullable=False),
+    Column('event_id',String(64),nullable=False),Column('session_id',String(64),nullable=False),
+    Column('attempt_id',String(64),nullable=False),Column('flow_id',String(20),nullable=False),
+    Column('flow_version',String(64),nullable=False),Column('ui_version',String(64),nullable=False),
+    Column('step_id',String(80),nullable=False),Column('step_visit_id',String(64),nullable=False),
+    Column('event_index',Integer,nullable=False),Column('event_type',String(20),nullable=False),
+    Column('occurred_at',Integer,nullable=False),Column('elapsed_ms',Integer,nullable=False),
+    Column('active_ms',Integer,nullable=False),Column('outcome',String(20),nullable=False),
+    Column('wait_ms',Integer,nullable=False),Column('request_id',String(64)),Column('error_code',String(64)),
+    Column('received_at',Integer,nullable=False),Column('payload_hash',String(64),nullable=False),
+    UniqueConstraint('user_id','event_id',name='uq_step_event_delivery'),
+    UniqueConstraint('user_id','attempt_id','event_index',name='uq_step_event_order'))
+Index('ix_step_events_received',events.c.received_at,events.c.sequence)
+Index('ix_step_events_attempt',events.c.user_id,events.c.attempt_id)
 input_drafts=Table('service_tbm_input_drafts',metadata,
     Column('user_id',String(64),ForeignKey(users.c.user_id),primary_key=True),
     Column('draft_id',String(64),primary_key=True),Column('version',Integer,nullable=False),

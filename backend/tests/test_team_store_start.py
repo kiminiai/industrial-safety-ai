@@ -67,3 +67,38 @@ def test_uncommitted_backend_is_rejected_before_launch_or_network(installation, 
     monkeypatch.setattr(httpx, 'Client', lambda **kw: pytest.fail('Must reject local source before network access'))
     with pytest.raises(RuntimeError, match='Commit the reviewed backend'):
         start_team_store.start(runtime)
+
+
+def test_python_model_restart_preserves_offline_boundary_and_waits_for_health(tmp_path):
+    python = tmp_path / 'python.exe'
+    python.write_bytes(b'test placeholder')
+    model = tmp_path / 'model'
+    model.mkdir()
+    backend = Path(start_team_store.__file__).resolve().parents[1]
+    launched, waited = [], []
+    child = object()
+    def launch(*args):
+        launched.append(args)
+        return child
+    def wait(name, check, process):
+        assert process is child
+        waited.append((name, check()))
+    start_team_store.start_python_model(SimpleNamespace(ports={'llm': 8001}),
+        {'model_python': str(python), 'model_path': str(model)}, backend,
+        launch, wait, lambda port, route, status: (port, route, status))
+    assert len(launched) == 1
+    name, command, directory, env = launched[0]
+    assert name == 'model-python' and directory == backend
+    assert command == [str(python.resolve()), str(backend / 'scripts/local_model_server.py')]
+    assert env['LOCAL_MODEL_PATH'] == str(model.resolve())
+    assert env['HF_HUB_OFFLINE'] == env['TRANSFORMERS_OFFLINE'] == '1'
+    assert env['PYTHONPATH'] == ''
+    assert waited == [('Python local model', (8001, '/health', 'ok'))]
+
+
+@pytest.mark.parametrize('port', [8001, 8002])
+def test_missing_or_incompatible_python_model_does_not_spawn(tmp_path, port):
+    with pytest.raises(ValueError):
+        start_team_store.start_python_model(SimpleNamespace(ports={'llm': port}), {},
+            tmp_path, lambda *args: pytest.fail('Must not launch unconfigured model'),
+            lambda *args: pytest.fail('Must not wait for missing model'), lambda *args: False)

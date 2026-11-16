@@ -59,6 +59,8 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
     def private(response):response.headers['Cache-Control']='no-store'
     from .visit_api import install_visit_routes
     install_visit_routes(api,available,actor,admin)
+    from .step_events import install_step_event_routes
+    install_step_event_routes(api,available,actor,admin)
     from .tbm_input_drafts import install_input_drafts
     install_input_drafts(api,available,actor)
 

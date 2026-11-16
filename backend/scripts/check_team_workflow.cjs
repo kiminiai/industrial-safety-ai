@@ -92,7 +92,9 @@ async function main() {
       const draft = await submit('선택한 근거로 AI 초안 생성','POST','/api/v1/drafts',200);
       const candidate = draft.data.candidates[0];
       expect(candidate?.citation_chunk_ids).toEqual([source.citation_chunk_id]);
-      const draftSection = page.getByRole('heading',{name:'초안에서 사용할 위험요인 선택'}).locator('..');
+      const draftSection = page.locator('section').filter({
+        has: page.getByRole('heading',{name:'초안에서 사용할 위험요인 선택',exact:true})
+      });
       await draftSection.getByRole('checkbox').first().check();
       const review = await submit('선택한 초안 검토·작성','POST','/api/v1/drafts/'+draft.run_id+'/assessment-preview',200);
       expect(review.review.items[0].citation_chunk_ids).toEqual([source.citation_chunk_id]);
