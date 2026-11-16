@@ -77,7 +77,8 @@ def write_backup(db,config_path):
             'contains_private_data':True,'uploaded':False,'restore_tested':False}
 
 
-def verify_backup(path):
+def load_verified_backup(path):
+    """Return the exact bytes-derived snapshot whose manifest was checked."""
     path = Path(path)
     manifest_path = path.with_suffix('.manifest.json')
     if (path.is_symlink() or manifest_path.is_symlink() or not path.is_file()
@@ -94,8 +95,12 @@ def verify_backup(path):
     counts = inspect_backup(backup)
     if counts!=manifest.get('table_counts') or backup['format']!=manifest.get('backup_format'):
         raise ValueError('Manifest does not describe the backup.')
-    return {'verified':True,'checks':['file_sha256','table_hashes','row_schema','source_provenance'],
+    return backup, {'verified':True,'checks':['file_sha256','table_hashes','row_schema','source_provenance'],
             'table_counts':counts,'database_accessed':False,'restore_tested':False}
+
+
+def verify_backup(path):
+    return load_verified_backup(path)[1]
 
 
 def inspect_team(config_path,team_path,*,transport=None):
