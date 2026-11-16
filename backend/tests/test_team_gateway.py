@@ -61,7 +61,9 @@ def test_api_calls_inject_only_server_key_and_preserve_download_contract(tmp_pat
         return httpx.Response(200,content=b'PK-synthetic-workbook',headers={
             'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'Content-Disposition':'attachment; filename="synthetic.xlsx"',
-            'X-Request-ID':'synthetic-request','Access-Control-Allow-Origin':'*','Set-Cookie':'unexpected=1'})
+            'X-Request-ID':'synthetic-request','X-Next-After':'502',
+            'X-Measurement':'client-reported-cumulative','X-Time-Basis':'server-receipt-utc',
+            'Access-Control-Allow-Origin':'*','Set-Cookie':'unexpected=1'})
     app=gateway.make_gateway(settings(tmp_path),transport=httpx.MockTransport(api))
     with TestClient(app,client=('127.0.0.1',1234)) as client:
         assert client.post('/api/v1/assessments',headers=headers(),json={}).status_code==403
@@ -70,6 +72,9 @@ def test_api_calls_inject_only_server_key_and_preserve_download_contract(tmp_pat
         assert response.status_code==200 and response.content==b'PK-synthetic-workbook'
         assert 'synthetic.xlsx' in response.headers['content-disposition']
         assert response.headers['x-request-id']=='synthetic-request'
+        assert response.headers['x-next-after']=='502'
+        assert response.headers['x-measurement']=='client-reported-cumulative'
+        assert response.headers['x-time-basis']=='server-receipt-utc'
         assert 'set-cookie' not in response.headers and 'access-control-allow-origin' not in response.headers
         assert response.headers['x-frame-options']=='DENY' and response.headers['cache-control']=='no-store'
         assert KEY not in response.text and len(seen)==1
