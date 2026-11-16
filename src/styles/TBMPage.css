@@ -1179,3 +1179,255 @@
     font-weight: 500;
     line-height: 1.4;
 }
+
+
+/* ==============================
+   TBM AI 대화형 입력
+================================ */
+
+.tbm-assistant {
+    width: 100%;
+    padding: 24px 22px;
+    border: 1px solid #dce6f3;
+    border-radius: 12px;
+    background: #f8faff;
+    box-sizing: border-box;
+}
+
+/* 상단 제목 */
+
+.tbm-assistant-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 10px;
+}
+
+.tbm-assistant-header h3 {
+    margin: 0 0 5px;
+    color: #26364d;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.tbm-assistant-header p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* 입력 영역 */
+
+.tbm-assistant-label {
+    display: block;
+    margin-bottom: 0;
+    color: #34445a;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 10px;
+}
+
+.tbm-assistant-textarea {
+    display: block;
+    width: 100%;
+    min-height: 115px;
+    margin-top: 9px;
+    padding: 13px 14px;
+    border: 1px solid #d8e0eb;
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    resize: vertical;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tbm-assistant-textarea::placeholder {
+    color: #a0aaba;
+}
+
+.tbm-assistant-textarea:focus {
+    border-color: #5488d8;
+    box-shadow: 0 0 0 3px rgba(84, 136, 216, 0.12);
+}
+
+.tbm-assistant-textarea:disabled {
+    background: #f1f3f6;
+    cursor: not-allowed;
+}
+
+.tbm-assistant-hint {
+    display: block;
+    margin-top: 7px;
+    color: #8793a5;
+    font-size: 11px;
+    font-weight: 400;
+    padding: 0 4px;
+}
+
+/* 입력 버튼 영역 */
+
+.tbm-assistant-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 13px;
+    padding: 10px;
+}
+
+.tbm-assistant-count {
+    color: #9aa5b4;
+    font-size: 11px;
+    font-weight: 400;
+    padding: 10px;
+}
+
+.tbm-assistant-submit {
+    min-height: 38px;
+    padding: 0 17px;
+    border: none;
+    border-radius: 7px;
+    background: var(--navy);
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.tbm-assistant-submit:hover:not(:disabled) {
+    background: #ebf2fd;
+}
+
+.tbm-assistant-submit:disabled {
+    background: #b9c8dc;
+    cursor: not-allowed;
+}
+
+/* 오류 메시지 */
+
+.tbm-assistant-error {
+    margin: 12px 0 0;
+    color: #dc4b4b;
+    font-size: 12px;
+}
+
+/* AI 제안 결과 */
+
+.tbm-assistant-result {
+    margin-top: 20px;
+    padding: 16px;
+    border: 1px solid #dce6f3;
+    border-radius: 9px;
+    background: #fff;
+}
+
+.tbm-assistant-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    color: #34445a;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.tbm-assistant-result-badge {
+    padding: 4px 8px;
+    border-radius: 5px;
+    background: #edf4ff;
+    color: #3978cf;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.tbm-assistant-reply {
+    margin: 0 0 14px;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 제안 항목 */
+
+.tbm-assistant-proposals {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.tbm-assistant-proposal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid #e5eaf1;
+    border-radius: 8px;
+    background: #fbfcfe;
+}
+
+.tbm-assistant-proposal-content {
+    min-width: 0;
+    flex: 1;
+}
+
+.tbm-assistant-proposal-content strong {
+    display: block;
+    margin-bottom: 5px;
+    color: #34445a;
+    font-size: 12px;
+}
+
+.tbm-assistant-proposal-content p {
+    margin: 0;
+    color: #718096;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.tbm-assistant-apply {
+    flex-shrink: 0;
+    padding: 7px 11px;
+    border: 1px solid #cbdcf3;
+    border-radius: 6px;
+    background: #fff;
+    color: #3978cf;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.tbm-assistant-apply:hover:not(:disabled) {
+    background: #edf4ff;
+}
+
+.tbm-assistant-apply:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 모바일 대응 */
+
+@media (max-width: 480px) {
+    .tbm-assistant {
+        padding: 15px;
+    }
+
+    .tbm-assistant-proposal {
+        align-items: flex-start;
+    }
+
+    .tbm-assistant-apply {
+        padding: 7px 9px;
+    }
+}
