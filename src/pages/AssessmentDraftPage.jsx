@@ -1,21 +1,20 @@
-
-import { useEffect, useState } from 'react';
+import {useEffect,useState} from 'react';
 import {telemetry} from '../telemetry';
-import { useLocation, useNavigate } from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import '../styles/draft.css';
 import MeasureEditor from '../components/MeasureEditor';
 
 export default function AssessmentDraftPage() {
     const navigate = useNavigate();
-    const { state } = useLocation();
+    const {state} = useLocation();
 
     const [payload, setPayload] = useState(() =>
         state?.payload ? structuredClone(state.payload) : null
     );
     const [review, setReview] = useState(state?.review);
-    const [taskIndex, setTaskIndex] = useState(0);
-    const [riskIndex, setRiskIndex] = useState(0);
-    const [step, setStep] = useState(1);
+    const [taskIndex, setTaskIndex] = useState(()=>state?.draftTaskIndex??0);
+    const [riskIndex, setRiskIndex] = useState(()=>state?.draftRiskIndex??0);
+    const [step, setStep] = useState(()=>state?.draftStep??1);
     useEffect(()=>{if(payload)telemetry.enter('assessment','c');},[!!payload]);
 
     if (!payload) {
@@ -62,7 +61,7 @@ export default function AssessmentDraftPage() {
                     .filter(item => item.risk_index !== riskIndex)
                     .map(item =>
                         item.risk_index > riskIndex
-                            ? { ...item, risk_index: item.risk_index - 1 }
+                            ? {...item, risk_index: item.risk_index - 1}
                             : item
                     )
             });
@@ -114,7 +113,7 @@ export default function AssessmentDraftPage() {
                     </div>
                 </div>
 
-                <div className="assessment-step-line" />
+                <div className="assessment-step-line"/>
 
                 <div className={`assessment-step ${step === 2 ? 'active' : ''}`}>
                     <span>2</span>
@@ -320,6 +319,7 @@ export default function AssessmentDraftPage() {
                                     return next;
                                 })}/>
 
+
                                 <label>
                                     현재 위험성 수준
                                     <select
@@ -408,7 +408,7 @@ export default function AssessmentDraftPage() {
                             className="primary-action"
                             onClick={() =>
                                 navigate('/assessment/confirm', {
-                                    state: { ...state, review, payload }
+                                    state: {...state, review, payload}
                                 })
                             }
                         >
