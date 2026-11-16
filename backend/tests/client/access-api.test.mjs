@@ -5,7 +5,8 @@ const methods=[['workspace',[],'GET','workspace'],['currentUser',[],'GET','auth/
  ['adminOverview',[],'GET','admin/overview'],['listIncompleteAssessments',[],'GET','admin/assessments/incomplete'],
  ['listReminderRecipients',[],'GET','admin/users'],['listNotifications',[],'GET','notifications'],
  ['sendReminder',[{assessment_id:'a',expected_version:1,recipient_ids:['w']},'reminder-key-001'],'POST','notifications/reminders'],
- ['markNotificationRead',['ntf_1'],'PUT','notifications/ntf_1/read'],['measureReview',['a',2],'GET','assessments/a/measure-review']];
+ ['markNotificationRead',['ntf_1'],'PUT','notifications/ntf_1/read'],['measureReview',['a',2],'GET','assessments/a/measure-review'],
+ ['sendEventBatch',[[{event_id:'test'}]],'POST','telemetry/events/batch']];
 for(const [name,args,method,route] of methods)test('access client '+name,async()=>{
  const calls=[];
  const api=createRiskApi({baseUrl:'http://127.0.0.1:8000',getProjectKey:()=> 'synthetic-project-key-only-123456789',

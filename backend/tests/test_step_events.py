@@ -27,6 +27,8 @@ def query(access, route='/api/v1/admin/telemetry/events', who='admin', **changes
 
 
 def test_event_retries_conflicts_and_attempt_identity(access):
+    stamp=int(access[1].clock())
+    access[1].clock=lambda:stamp
     assert send(access).status_code == 200
     assert send(access).json()['duplicate'] is True
     for changes in [dict(active_ms=1, elapsed_ms=1),

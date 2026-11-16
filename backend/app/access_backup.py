@@ -26,7 +26,7 @@ def validate(data):
     if data['sha256']!=digest({k:v for k,v in data.items() if k!='sha256'}):raise ValueError('Backup checksum differs')
     tables=data['tables']
     expected=set(metadata.tables)
-    optional={'service_tbm_input_drafts','service_step_events'}
+    optional={'service_tbm_input_drafts','service_step_events','service_event_context'}
     if not isinstance(tables,dict) or not expected-optional <= set(tables) <= expected:
         raise ValueError('Backup tables differ')
     # Older v2 backups predate drafts/events. Verify their original checksum,

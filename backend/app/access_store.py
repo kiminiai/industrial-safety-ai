@@ -7,7 +7,7 @@ import secrets
 import re
 import time
 from sqlalchemy import (MetaData,Table,Column,String,Integer,Text,ForeignKey,CheckConstraint,
-                        UniqueConstraint,Index,create_engine,select,insert,update,inspect)
+                        UniqueConstraint,ForeignKeyConstraint,Index,create_engine,select,insert,update,inspect)
 from sqlalchemy.engine import make_url
 from .errors import DomainError
 
@@ -54,6 +54,10 @@ events=Table('service_step_events',metadata,
     UniqueConstraint('user_id','attempt_id','event_index',name='uq_step_event_order'))
 Index('ix_step_events_received',events.c.received_at,events.c.sequence)
 Index('ix_step_events_attempt',events.c.user_id,events.c.attempt_id)
+event_context=Table('service_event_context',metadata,
+    Column('user_id',String(64),primary_key=True),Column('event_id',String(64),primary_key=True),
+    Column('page_id',String(64)),Column('target',String(64)),
+    ForeignKeyConstraint(['user_id','event_id'],['service_step_events.user_id','service_step_events.event_id']))
 input_drafts=Table('service_tbm_input_drafts',metadata,
     Column('user_id',String(64),ForeignKey(users.c.user_id),primary_key=True),
     Column('draft_id',String(64),primary_key=True),Column('version',Integer,nullable=False),

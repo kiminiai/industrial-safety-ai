@@ -157,6 +157,7 @@ export function createRiskApi({baseUrl,getProjectKey,getAccessToken,sameOriginPr
     draftFromSelection:(q,selected,k,o={})=>request('POST',`${p}/drafts`,{...o,body:draftRequestFromSelection(q,selected),requestKey:key(k)}),
     getDraft:(i,o={})=>request('GET',`${p}/drafts/${id(i)}`,o),
     sourceMeasures:(i,o={})=>request('GET',`${p}/drafts/${id(i)}/source-measures`,o),
+    sendEventBatch:(items,o={})=>{if(!Array.isArray(items)||items.length<1||items.length>100)throw new TypeError('Send 1–100 events.');return request('POST',`${p}/telemetry/events/batch`,{...o,body:{events:items}});},
     listObservations:(i,v,q={},o={})=>request('GET',`${p}/assessments/${id(i)}/revisions/${integer(v,1,2147483647)}/observations`,{...o,query:page(q)}),
     saveObservation:(i,v,oid,data,o={})=>request('PUT',`${p}/assessments/${id(i)}/revisions/${integer(v,1,2147483647)}/observations/${id(oid)}`,{...o,body:object(data)}),
     downloadObservations:(protocol,scenario,o={})=>request('GET',`${p}/field-observations/export.csv`,{...o,query:{protocol,scenario},binary:{mimeType:'text/csv',fileName:'field-observations.csv'}}),
