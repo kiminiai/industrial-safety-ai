@@ -21,6 +21,8 @@ GET /api/v1/auth/me는 현재 로그인 사용자, POST /api/v1/auth/logout은 �
 
 `backend/clients/risk-api.mjs`의 `login/currentUser/logout/workspace`와 `getAccessToken` 콜백을 사용할 수 있다. 계정·역할 데이터는 서버 DB에 있으며 프론트 `.env`의 ID/암호 비교로 대체하지 않는다. 새 로그인 화면·브라우저 토큰 저장 방식은 프론트 담당 범위다.
 
+필수 로그인 모드에서는 로그인 전 `/capabilities`를 읽고, 로그인 성공 후 `/ready`·업무 API를 호출한다. 기존 통합 화면의 시작 시 `capabilities()+ready()` 병렬 호출은 로그인 연결 시 순서 조정이 필요하다. 최신 프론트 연결 여부와 실제 두 역할 출력 시험 결과는 [11/17 후속 검증 인계](ROLE_WORKFLOW_VERIFICATION_20261117.md)에 기록했다.
+
 | 기능 | worker | admin |
 |---|---|---|
 | E5 검색, 평가표 작성·저장·조회 | 허용 | 허용 |
