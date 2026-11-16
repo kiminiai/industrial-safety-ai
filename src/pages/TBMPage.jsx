@@ -552,6 +552,8 @@ export default function TBMPage() {
                         </div>
                     </div>
 
+                    {features.conversational_input && <TbmMessageInput key={doc?.tbm_id || 'new'} disabled={busy}
+                        values={Object.fromEntries(Object.keys(fieldLabels).map(k=>[k,form[k]]))} onApply={field}/>}
                     <form onSubmit={saveInput} noValidate>
                         <fieldset disabled={busy} className="tbm-fieldset">
 
@@ -818,6 +820,9 @@ export default function TBMPage() {
                     {/* 교육자료 생성 후 */}
                     {doc.education && (
                         <>
+                            {features.request_adaptation && !formDirty && !edits &&
+                                <TbmFormatRequest key={doc.tbm_id+':'+doc.version} doc={doc} busy={busy} operation={operation}
+                                    onSave={p=>saveSections(p.expected_version,p.context_sha256,p.sections)}/>}
                             <div className="tbm-education-heading">
                                 <div>
                                     <h3>TBM 교육자료 검토</h3>
