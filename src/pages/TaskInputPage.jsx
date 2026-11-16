@@ -1,6 +1,5 @@
-
-import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import {useEffect, useRef, useState} from "react";
+import {useNavigate} from "react-router-dom";
 
 import {
     getApi,
@@ -8,7 +7,7 @@ import {
     capabilities,
 } from "../api/connection";
 
-import { newRequestKey } from "../api/risk-api.mjs";
+import {newRequestKey} from "../api/risk-api.mjs";
 import SiteEditor from "../components/SiteEditor";
 
 import "../styles/pages.css";
@@ -65,7 +64,7 @@ export default function TaskInputPage() {
         let live = true;
 
         getApi()
-            .listSites({ limit: 100 })
+            .listSites({limit: 100})
             .then((r) => {
                 if (live) {
                     setSites(r.items || []);
@@ -204,7 +203,7 @@ export default function TaskInputPage() {
             .join("\n");
 
         const next = capabilities()?.risk_candidates?.enabled
-            ? await getApi().searchRiskCandidates({ query })
+            ? await getApi().searchRiskCandidates({query})
             : await getApi().search(query, 5);
 
         if (!Array.isArray(next?.items)) {
@@ -631,11 +630,13 @@ export default function TaskInputPage() {
                         </div>
 
                         {/* AI 초안 생성 */}
+
                         <button
                             type="button"
                             className="gen-button"
                             disabled={
                                 busy ||
+                                !!draft ||
                                 !selected.length ||
                                 !capabilities()?.model_connected
                             }
@@ -643,8 +644,11 @@ export default function TaskInputPage() {
                         >
                             {busy
                                 ? "AI 초안 생성 중..."
-                                : "선택한 근거로 AI 초안 생성"}
+                                : draft
+                                    ? "AI 초안 생성 완료"
+                                    : "선택한 근거로 AI 초안 생성"}
                         </button>
+
 
                         {!capabilities()?.model_connected && (
                             <p className="api-notice">
@@ -718,12 +722,12 @@ export default function TaskInputPage() {
                 {/* 로딩 메시지 */}
                 {busy && (
                     <div className="chat-message assistant chat-loading">
-                        <span className="loading-dot" />
+                        <span className="loading-dot"/>
                         처리 중입니다. 잠시만 기다려 주세요.
                     </div>
                 )}
 
-                <div ref={messagesEndRef} />
+                <div ref={messagesEndRef}/>
             </div>
 
             {/* 오류 메시지 */}

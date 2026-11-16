@@ -16,13 +16,7 @@ function HomePage() {
       <p className="page-description">
         SafeMate 산업 안전 관리 서비스입니다.
       </p>
-
-      <div className="home-banner">
-        <h2>오늘도 안전한 현장을 만들어 보세요.</h2>
-        <p>AI 기반 위험성 평가를 시작할 수 있습니다.</p>
-      </div>
-
-      {/* 백엔드 연결 상태 */}
+        {/* 백엔드 연결 상태 */}
       <p className="api-notice">
         {c?.storage === "mysql" ? "MySQL 연결" : "시험용 저장소 연결"}
         {" · "}
@@ -30,6 +24,11 @@ function HomePage() {
         {" · "}
         {c?.model_connected ? "로컬 모델 설정됨" : "모델 미연결"}
       </p>
+
+      <div className="home-banner">
+        <h2>오늘도 안전한 현장을 만들어 보세요.</h2>
+        <p>AI 기반 위험성 평가를 시작할 수 있습니다.</p>
+      </div>
 
       {/* 주요 기능 */}
       <div className="home-actions">

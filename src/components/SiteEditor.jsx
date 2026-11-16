@@ -26,26 +26,70 @@ export default function SiteEditor({site, onSaved, disabled}) {
         }
     }
 
-    if (!open) return <button
-        className="site-edit-button"
-        type="button"
-        disabled={disabled}
-        onClick={() => {
-            setName(site.name);
-            setLocation(site.location || '');
-            setError('');
-            setOpen(true);
-        }}
-    >
-        선택한 현장 수정
-    </button>;
-    return <fieldset className="api-fields" disabled={busy || disabled}>
-        <label>현장명 수정<input maxLength={300} value={name} onChange={e => setName(e.target.value)}/></label>
-        <label>현장 위치<input maxLength={500} value={location} onChange={e => setLocation(e.target.value)}/></label>
-        <div className="api-actions">
-            <button type="button" disabled={!name.trim()} onClick={save}>현장 변경 저장</button>
-            <button type="button" onClick={() => setOpen(false)}>취소</button>
+
+    if (!open) {
+        return (
+            <div className="site-editor">
+                <button
+                    className="site-editor-button"
+                    type="button"
+                    disabled={disabled}
+                    onClick={() => {
+                        setName(site.name);
+                        setLocation(site.location || '');
+                        setError('');
+                        setOpen(true);
+                    }}
+                >
+                    선택한 현장 수정
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <div className="site-editor">
+            <div className="site-editor-fields">
+                <label>
+                    현장명 수정
+                    <input
+                        type="text"
+                        maxLength={300}
+                        value={name}
+                        onChange={e => setName(e.target.value)}
+                    />
+                </label>
+
+                <label>
+                    현장 위치
+                    <input
+                        type="text"
+                        maxLength={500}
+                        value={location}
+                        onChange={e => setLocation(e.target.value)}
+                    />
+                </label>
+            </div>
+
+            <div className="site-editor-actions">
+                <button
+                    type="button"
+                    disabled={!name.trim() || busy || disabled}
+                    onClick={save}
+                >
+                    {busy ? '저장 중...' : '현장 변경 저장'}
+                </button>
+
+                <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setOpen(false)}
+                >
+                    취소
+                </button>
+            </div>
+
+            {error && <p role="alert">{error}</p>}
         </div>
-        {error && <p role="alert">{error}</p>}
-    </fieldset>;
+    );
 }
