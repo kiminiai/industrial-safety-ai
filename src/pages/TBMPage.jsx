@@ -1,3 +1,4 @@
+
 import {useEffect, useRef, useState} from 'react';
 import {
     getApi,
@@ -76,6 +77,7 @@ export default function TBMPage() {
     const [error, setError] = useState('');
 
     const [expandedFields, setExpandedFields] = useState([]);
+    const [validationErrors, setValidationErrors] = useState({});
 
     const pending = useRef(null);
 
@@ -137,11 +139,33 @@ export default function TBMPage() {
         };
     }, [form.site_id]);
 
+    // 입력값 변경
     function field(name, value) {
         setForm(prev => ({
             ...prev,
             [name]: value
         }));
+
+        // 해당 항목에 입력하면 오류 문구 제거
+        setValidationErrors(prev => ({
+            ...prev,
+            [name]: ''
+        }));
+    }
+
+    // 필수 입력값 확인
+    function validateFields(fields) {
+        const errors = {};
+
+        fields.forEach(([name, label]) => {
+            if (!String(form[name] || '').trim()) {
+                errors[name] = `${label}을(를) 입력해 주세요.`;
+            }
+        });
+
+        setValidationErrors(errors);
+
+        return Object.keys(errors).length === 0;
     }
 
     // 중복 요청 방지 키
@@ -165,6 +189,7 @@ export default function TBMPage() {
         setSections(structuredClone(d.education?.sections || []));
         setStep(3);
         setExpandedFields([]);
+        setValidationErrors({});
         pending.current = null;
     }
 
@@ -187,6 +212,15 @@ export default function TBMPage() {
     // STEP 01 → STEP 02
     function goNext(e) {
         e.preventDefault();
+
+        const valid = validateFields([
+            ['site_id', '현장'],
+            ['title', '자료 제목'],
+            ['work_date', '작업일']
+        ]);
+
+        if (!valid) return;
+
         setError('');
         setStep(2);
     }
@@ -194,6 +228,14 @@ export default function TBMPage() {
     // STEP 02 → 서버 저장 → STEP 03
     function saveInput(e) {
         e.preventDefault();
+
+        const valid = validateFields([
+            ['work_text', '당일 작업 내용']
+        ]);
+
+        if (!valid) return;
+
+        setValidationErrors({});
 
         if (edits && !window.confirm(
             '교육자료의 미저장 문구를 닫고 준비 정보를 저장할까요?'
@@ -278,6 +320,7 @@ export default function TBMPage() {
         setSections([]);
         setForm(emptyForm(form.site_id));
         setExpandedFields([]);
+        setValidationErrors({});
         setStep(1);
         setError('');
         pending.current = null;
@@ -310,7 +353,6 @@ export default function TBMPage() {
                     <p>작업 정보를 입력하고 현장 교육자료를 준비합니다.</p>
                 </div>
             </div>
-
 
             {/* 단계 진행 표시 */}
             <div className="assessment-step-indicator tbm-step-indicator">
@@ -345,7 +387,6 @@ export default function TBMPage() {
 
             </div>
 
-
             {/* 오류 메시지 */}
             {error && (
                 <p role="alert" className="api-notice api-error">
@@ -365,7 +406,11 @@ export default function TBMPage() {
                         </div>
                     </div>
 
-                    <form className="tbm-wizard-form" onSubmit={goNext}>
+                    <form
+                        className="tbm-wizard-form"
+                        onSubmit={goNext}
+                        noValidate
+                    >
                         <fieldset disabled={busy} className="tbm-fieldset">
 
                             <div className="tbm-form-group">
@@ -377,11 +422,18 @@ export default function TBMPage() {
                                 <select
                                     required
                                     value={form.site_id}
-                                    onChange={e => setForm(v => ({
-                                        ...v,
-                                        site_id: e.target.value,
-                                        assessment_reference: null
-                                    }))}
+                                    onChange={e => {
+                                        setForm(v => ({
+                                            ...v,
+                                            site_id: e.target.value,
+                                            assessment_reference: null
+                                        }));
+
+                                        setValidationErrors(prev => ({
+                                            ...prev,
+                                            site_id: ''
+                                        }));
+                                    }}
                                 >
                                     <option value="">
                                         현장을 선택해 주세요.
@@ -396,6 +448,12 @@ export default function TBMPage() {
                                         </option>
                                     ))}
                                 </select>
+
+                                {validationErrors.site_id && (
+                                    <small className="tbm-validation-error">
+                                        {validationErrors.site_id}
+                                    </small>
+                                )}
                             </div>
 
                             <div className="tbm-form-group">
@@ -411,6 +469,12 @@ export default function TBMPage() {
                                     value={form.title}
                                     onChange={e => field('title', e.target.value)}
                                 />
+
+                                {validationErrors.title && (
+                                    <small className="tbm-validation-error">
+                                        {validationErrors.title}
+                                    </small>
+                                )}
                             </div>
 
                             <div className="tbm-form-row">
@@ -429,6 +493,12 @@ export default function TBMPage() {
                                             e.target.value
                                         )}
                                     />
+
+                                    {validationErrors.work_date && (
+                                        <small className="tbm-validation-error">
+                                            {validationErrors.work_date}
+                                        </small>
+                                    )}
                                 </div>
 
                                 <div className="tbm-form-group">
@@ -476,8 +546,9 @@ export default function TBMPage() {
                         </div>
                     </div>
 
-                    <form onSubmit={saveInput}>
+                    <form onSubmit={saveInput} noValidate>
                         <fieldset disabled={busy} className="tbm-fieldset">
+
                             {/* 당일 작업 내용 */}
                             <div className="tbm-form-group tbm-work-text">
                                 <label>
@@ -502,6 +573,12 @@ export default function TBMPage() {
                                         e.target.value
                                     )}
                                 />
+
+                                {validationErrors.work_text && (
+                                    <small className="tbm-validation-error">
+                                        {validationErrors.work_text}
+                                    </small>
+                                )}
                             </div>
 
                             {/* 추가 작업 정보 */}
@@ -594,8 +671,8 @@ export default function TBMPage() {
                                                 value={form.assessment_reference.assessment_id}
                                             >
                                                 기존 참조 · 버전 {
-                                                form.assessment_reference.version
-                                            }
+                                                    form.assessment_reference.version
+                                                }
                                             </option>
                                         )}
 
@@ -612,8 +689,8 @@ export default function TBMPage() {
                                 {form.assessment_reference && (
                                     <small>
                                         연결된 버전 {
-                                        form.assessment_reference.version
-                                    }
+                                            form.assessment_reference.version
+                                        }
                                     </small>
                                 )}
                             </div>
@@ -627,6 +704,7 @@ export default function TBMPage() {
                                 disabled={busy}
                                 onClick={() => {
                                     setError('');
+                                    setValidationErrors({});
                                     setStep(1);
                                 }}
                             >
@@ -761,7 +839,9 @@ export default function TBMPage() {
                                         key={i}
                                     >
                                         <div className="tbm-section-card-title">
-                                            <span>SECTION {String(i + 1).padStart(2, '0')}</span>
+                                            <span>
+                                                SECTION {String(i + 1).padStart(2, '0')}
+                                            </span>
                                             <h4>{s.title}</h4>
                                         </div>
 

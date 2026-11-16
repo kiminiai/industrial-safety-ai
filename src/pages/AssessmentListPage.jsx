@@ -155,7 +155,11 @@ function AssessmentListPage() {
             {/* 페이지 제목 */}
             <div className="assessment-list-header">
                 <FolderOpen size={22} />
-                <h2>평가표 목록</h2>
+
+                <div className ="assessment-list-title">
+                    <h2>평가표 목록</h2>
+                    <p>저장된 평가표 조회</p>
+                </div>
             </div>
 
             {state?.message && (
@@ -163,11 +167,6 @@ function AssessmentListPage() {
                     {state.message}
                 </p>
             )}
-
-            <p className="api-notice">
-                서버에 저장된 평가표를 조회합니다.
-                저장본은 제출·승인·현장 조치 완료를 의미하지 않습니다.
-            </p>
 
             {/* 검색 및 필터 */}
             <div className="assessment-filter-area">
