@@ -1,20 +1,23 @@
-
-import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import {useState} from 'react';
+import {useLocation, useNavigate} from 'react-router-dom';
 import '../styles/draft.css';
 
 export default function AssessmentDraftPage() {
     const navigate = useNavigate();
-    const { state } = useLocation();
+    const {state} = useLocation();
 
     const [payload, setPayload] = useState(() =>
         state?.payload ? structuredClone(state.payload) : null
     );
     const [review, setReview] = useState(state?.review);
-    const [taskIndex, setTaskIndex] = useState(0);
-    const [riskIndex, setRiskIndex] = useState(0);
+    const [taskIndex, setTaskIndex] = useState(
+        () => state?.draftTaskIndex ?? 0);
+
+    const [riskIndex, setRiskIndex] = useState(
+        () => state?.draftRiskIndex ?? 0);
+    const [step, setStep] = useState(
+        () => state?.draftStep ?? 1);
     const [measureText, setMeasureText] = useState({});
-    const [step, setStep] = useState(1);
 
     if (!payload) {
         return (
@@ -60,7 +63,7 @@ export default function AssessmentDraftPage() {
                     .filter(item => item.risk_index !== riskIndex)
                     .map(item =>
                         item.risk_index > riskIndex
-                            ? { ...item, risk_index: item.risk_index - 1 }
+                            ? {...item, risk_index: item.risk_index - 1}
                             : item
                     )
             });
@@ -113,7 +116,7 @@ export default function AssessmentDraftPage() {
                     </div>
                 </div>
 
-                <div className="assessment-step-line" />
+                <div className="assessment-step-line"/>
 
                 <div className={`assessment-step ${step === 2 ? 'active' : ''}`}>
                     <span>2</span>
@@ -345,7 +348,7 @@ export default function AssessmentDraftPage() {
                                                 e.target.value
                                                     .split('\n')
                                                     .filter(s => s.trim())
-                                                    .map(text => ({ text }))
+                                                    .map(text => ({text}))
                                             );
                                         }}
                                         placeholder="한 줄에 한 대책씩 입력해 주세요."
@@ -440,7 +443,7 @@ export default function AssessmentDraftPage() {
                             className="primary-action"
                             onClick={() =>
                                 navigate('/assessment/confirm', {
-                                    state: { ...state, review, payload }
+                                    state: {...state, review, payload}
                                 })
                             }
                         >

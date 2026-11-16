@@ -1,74 +1,166 @@
 
-/* ==============================
-   최종 확인 및 수정 페이지
-================================ */
-
 .assessment-confirm-page {
     display: flex;
     flex-direction: column;
     gap: 16px;
     width: 100%;
     min-height: 100%;
-    padding: 18px 14px 30px;
+    padding: 20px 16px 32px;
     background: #f8faff;
+    box-sizing: border-box;
 }
 
-/* 페이지 제목 */
-.assessment-confirm-page > h2 {
+.confirm-heading h2 {
     margin: 0;
     color: var(--navy);
     font-size: 19px;
     font-weight: 800;
 }
 
-/* 작업명 영역 */
-.confirm-work-name {
+.confirm-heading p,
+.confirm-section-heading p {
+    margin: 6px 0 0;
+    color: #8190a8;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 평가표 정보 */
+.confirm-info-card {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    padding: 0 14px;
-    border: 1px solid var(--blue-border);
-    border-radius: 10px;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #e5eaf3;
+    border-radius: 12px;
     background: white;
 }
 
-.confirm-work-name span {
-    flex-shrink: 0;
-    padding-right: 12px;
-    border-right: 1px solid var(--blue-border);
-    color: var(--text-sub);
+.confirm-info-card label,
+.confirm-save-label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: #344563;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.confirm-info-card input,
+.confirm-save-label select {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #dce3ef;
+    border-radius: 8px;
+    outline: none;
+    color: var(--text);
+    background: white;
+    font-family: inherit;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+.confirm-info-card input:focus,
+.confirm-save-label select:focus {
+    border-color: var(--blue);
+}
+
+.confirm-info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 12px;
+    border-top: 1px solid #edf0f5;
     font-size: 12px;
 }
 
-.confirm-work-name strong {
-    flex: 1;
-    color: var(--navy);
-    font-size: 13px;
-    font-weight: 600;
+.confirm-info-row span {
+    color: #8290a5;
 }
 
-/* 위험요인 제목 */
-.assessment-confirm-page > h3 {
-    margin: 2px 0 -7px;
+.confirm-info-row strong {
+    color: #344563;
+}
+
+/* 섹션 제목 */
+.confirm-section-heading h3,
+.confirm-save-section h3 {
+    margin: 0;
     color: var(--navy);
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 800;
+}
+
+/* 작업 영역 */
+.confirm-task-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid #e5eaf3;
+    border-radius: 12px;
+    background: #f3f6fc;
+}
+
+.confirm-task-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.confirm-task-label {
+    color: #8290a5;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.confirm-task-header h4 {
+    margin: 4px 0 0;
+    color: var(--navy);
+    font-size: 14px;
+}
+
+.confirm-count {
+    flex-shrink: 0;
+    padding: 5px 9px;
+    border-radius: 20px;
+    color: #526789;
+    background: #e8eef9;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.confirm-task-description {
+    margin: 0;
+    color: #71809a;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.confirm-empty {
+    padding: 18px 12px;
+    border: 1px dashed #cbd5e4;
+    border-radius: 9px;
+    color: #8290a5;
+    background: white;
+    text-align: center;
+    font-size: 12px;
 }
 
 /* 위험요인 카드 */
 .confirm-hazard-card {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 13px;
     padding: 15px;
-    border: 1px solid #e1e8fa;
-    border-radius: 12px;
+    border: 1px solid #e1e8f4;
+    border-radius: 10px;
     background: white;
-    box-shadow: 0 3px 12px rgba(40, 75, 140, 0.04);
+    box-shadow: none;
 }
 
-/* 카드 상단 */
 .confirm-hazard-header {
     display: flex;
     align-items: flex-start;
@@ -76,106 +168,11 @@
     gap: 10px;
 }
 
-.confirm-hazard-header strong {
-    flex: 1;
-    color: var(--navy);
-    font-size: 14px;
-    line-height: 1.6;
-    font-weight: 700;
-}
-
-/* 연필 수정 버튼 */
-.edit-button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border: 1px solid #e1e8fa;
-    border-radius: 50%;
-    color: #71809f;
-    background: white;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.edit-button:hover {
-    border-color: var(--blue);
-    color: var(--blue);
-    background: var(--blue-light);
-}
-
-/* 위험요인 상세 내용 */
-.confirm-hazard-card p {
-    display: grid;
-    grid-template-columns: 100px 1fr;
-    gap: 5px;
-    margin: 0;
-    color: var(--text-sub);
-    font-size: 12px;
-    line-height: 1.7;
-    word-break: keep-all;
-}
-
-/* 하단 버튼 */
-.confirm-actions {
-    display: flex;
-    gap: 10px;
-    width: 100%;
-    margin-top: 5px;
-}
-
-.confirm-actions button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 1;
-    min-height: 48px;
-    padding: 10px;
-    border: 1px solid var(--blue-border);
-    border-radius: 10px;
-    color: var(--blue);
-    background: white;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: 0.2s;
-}
-
-.confirm-actions button:last-child {
-    border-color: var(--navy);
-    color: white;
-    background: var(--navy);
-    box-shadow: 0 3px 8px rgba(25, 56, 117, 0.12);
-}
-
-.confirm-actions button:hover {
-    filter: brightness(1.08);
-}
-
-/* 작은 모바일 화면 */
-@media (max-width: 360px) {
-    .assessment-confirm-page {
-        padding: 15px 10px 24px;
-        gap: 14px;
-    }
-
-    .confirm-hazard-card {
-        padding: 12px;
-    }
-
-    .confirm-hazard-card p {
-        grid-template-columns: 85px 1fr;
-        font-size: 11px;
-    }
-}
-
 .confirm-hazard-title {
     display: flex;
     align-items: flex-start;
-    gap: 10px;
-    flex: 1;
+    gap: 9px;
+    min-width: 0;
 }
 
 .hazard-number {
@@ -183,43 +180,456 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
+    width: 23px;
+    height: 23px;
+    border-radius: 7px;
     color: white;
-    background: var(--blue);
+    background: var(--navy);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 800;
 }
 
-.confirm-work-name input {
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 10px;
-    font-size: 14px;
+.confirm-hazard-title strong {
+    padding-top: 2px;
+    color: #344563;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
 }
 
 .hazard-actions {
     display: flex;
     align-items: center;
+    gap: 5px;
+
+}
+
+.edit-button,
+.delete-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 29px;
+    height: 29px;
+    border: 1px solid #e1e8f4;
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+}
+
+/* 수정 버튼: 원형 */
+.edit-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid #dce3ef;
+    border-radius: 50%;
+    color: #526789;
+    background: white;
+    font-size: 16px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.edit-button:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: #f3f6fd;
+}
+
+/* 삭제 버튼: X만 표시 */
+.delete-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    color: #a0aabd;
+    background: transparent;
+    font-size: 23px;
+    font-weight: 300;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.delete-button:hover {
+    color: #e05252;
+}
+
+.edit-button:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+}
+
+.delete-button:hover {
+    border-color: #e9baba;
+    background: #fff7f7;
+}
+
+.confirm-hazard-content {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding-top: 12px;
+    border-top: 1px solid #edf0f5;
+}
+
+.confirm-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.confirm-detail span,
+.confirm-risk-level span {
+    color: #8a97aa;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.confirm-detail p {
+    margin: 0;
+    color: #526174;
+    font-size: 12px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.confirm-risk-level {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+}
+
+.confirm-risk-level > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #f5f7fb;
+}
+
+.confirm-risk-level strong {
+    color: var(--navy);
+    font-size: 13px;
+}
+
+.confirm-edit-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 0 0;
+    border: none;
+    border-top: 1px solid #edf0f5;
+    color: var(--blue);
+    background: transparent;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.confirm-edit-link span {
+    font-size: 16px;
+}
+
+/* 위험요인 추가 */
+.add-hazard-button {
+    width: 100%;
+    min-height: 43px;
+    padding: 10px;
+    border: 1px dashed #aebed8;
+    border-radius: 9px;
+    color: #526789;
+    background: white;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.add-hazard-button:hover:not(:disabled) {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: #f7f9ff;
+}
+
+/* 저장 설정 */
+.confirm-save-section {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 16px;
+    border: 1px solid #e5eaf3;
+    border-radius: 11px;
+    background: white;
+}
+
+.confirm-save-notice {
+    margin: 0;
+    color: #8290a5;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* 입력 확인 */
+.confirm-check-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid #e5eaf3;
+    border-radius: 10px;
+    background: white;
+}
+
+.confirm-check-section h3 {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    color: var(--navy);
+    font-size: 13px;
+}
+
+.confirm-check-section h3 span {
+    color: #526789;
+    font-size: 12px;
+}
+
+.confirm-check-section ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-left: 18px;
+    color: #526174;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.confirm-check-section li small {
+    margin-left: 5px;
+    color: #929eb0;
+}
+
+.confirm-check-section > p {
+    margin: 0;
+    color: #71809a;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.confirm-ack {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #edf0f5;
+    color: #526174;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.confirm-ack input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--blue);
+}
+
+.confirm-error {
+    padding: 12px;
+    border: 1px solid #f0cccc;
+    border-radius: 8px;
+    color: #c34c4c;
+    background: #fff7f7;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 하단 버튼 */
+.confirm-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 0 30px;
+}
+
+.confirm-actions button {
+    flex: 1;
+    min-width: 0;
+    min-height: 45px;
+    padding: 10px 8px;
+    border: 1px solid #dce3ef;
+    border-radius: 9px;
+    color: #52627c;
+    background: white;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.confirm-actions .confirm-save-button {
+    border-color: var(--navy);
+    color: white;
+    background: var(--navy);
+}
+
+.confirm-actions button:disabled,
+.add-hazard-button:disabled,
+.hazard-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 360px) {
+    .assessment-confirm-page {
+        gap: 13px;
+        padding: 16px 11px 25px;
+    }
+
+    .confirm-task-section {
+        padding: 12px;
+    }
+
+    .confirm-hazard-card {
+        padding: 12px;
+    }
+
+    .confirm-actions {
+        gap: 6px;
+    }
+
+    .confirm-actions button {
+        font-size: 10px;
+    }
+}
+
+
+.confirm-warning-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.warning-modal-description {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.warning-modal-count {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px;
+    border-radius: 9px;
+    background: #f5f7fc;
+    color: #526174;
+    font-size: 12px;
+}
+
+.warning-modal-count strong {
+    color: var(--navy);
+    font-size: 14px;
+}
+
+.warning-modal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 220px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.warning-modal-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 11px;
+    border: 1px solid #e8edf5;
+    border-radius: 8px;
+}
+
+.warning-modal-list li span {
+    color: #526174;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.warning-modal-list li small {
+    color: #929eb0;
+    font-size: 10px;
+}
+
+.warning-modal-notice {
+    margin: 0;
+    color: #8290a5;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+/* 모달 내부 확인 체크박스 */
+.confirm-ack {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 0;
+    border-top: 1px solid #edf0f5;
+    color: #526174;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.confirm-ack input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--blue);
+    cursor: pointer;
+}
+
+.warning-modal-actions {
+    display: flex;
     gap: 8px;
 }
 
-.delete-button {
-    border: none;
-    background: transparent;
-    color: #e05252;
-    font-size: 18px;
+.warning-modal-actions button {
+    flex: 1;
+    min-height: 43px;
+    border: 1px solid #dce3ef;
+    border-radius: 8px;
+    color: #52627c;
+    background: white;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
     cursor: pointer;
 }
 
-.add-hazard-button {
-    width: 100%;
-    padding: 14px;
-    margin-top: 12px;
-    border: 1px dashed #aaa;
-    border-radius: 10px;
-    background: white;
-    cursor: pointer;
-    font-size: 14px;
+.warning-modal-actions .warning-modal-save {
+    border-color: var(--navy);
+    color: white;
+    background: var(--navy);
 }
+
+.warning-modal-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
