@@ -1,0 +1,13 @@
+{
+  "collected_at": "2026-11-16T23:40:12.695941+00:00",
+  "source_url": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf",
+  "raw_sha256": "9e05b727218b4139aef52931d0d27ac3f662944094a1633d8ab1b0324516e69d",
+  "raw_pages": 115,
+  "raw_stays_local": "raw/nlic-warehouse.pdf",
+  "quoted_words": 25,
+  "quoted_passages": 3,
+  "linked_topic_resources": 21,
+  "external_images_reused": false,
+  "license_conclusion": "원문 전체의 자유 재배포를 확인한 것이 아님. 짧은 본문 인용과 원문 링크로 제한.",
+  "coverage_note": "확인한 공식 매뉴얼의 물류 주제별 연결 목록. 세상 모든 TBM 자료를 수집했다는 뜻이 아님."
+}

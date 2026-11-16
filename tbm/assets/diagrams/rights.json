@@ -1,0 +1,59 @@
+{
+  "asset_type": "original vector explanatory diagrams",
+  "creator": "AI-assisted project code; not a real scene photograph",
+  "third_party_images_used": false,
+  "third_party_icons_or_logos_used": false,
+  "usage": "프로젝트에서 직접 작성한 도식. 외부 사진·아이콘을 복제하지 않음. 현장 적용성은 별도 검토.",
+  "text_source": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156775997",
+  "text_reuse": "각 text_source의 텍스트 인용 근거와 사용 범위는 자료 수집 명세에 기록. 외부 사진·도해를 복제하지 않음.",
+  "assets": [
+    {
+      "file": "forklift_loading.png",
+      "source_svg": "forklift_loading.svg",
+      "reference_page": "4쪽",
+      "text_source": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156775997"
+    },
+    {
+      "file": "forklift_dispatch.png",
+      "source_svg": "forklift_dispatch.svg",
+      "reference_page": "4쪽",
+      "text_source": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156775997"
+    },
+    {
+      "file": "conveyor_running.png",
+      "source_svg": "conveyor_running.svg",
+      "reference_page": "8쪽",
+      "text_source": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156775997"
+    },
+    {
+      "file": "conveyor_cleaning.png",
+      "source_svg": "conveyor_cleaning.svg",
+      "reference_page": "8쪽",
+      "text_source": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156775997"
+    },
+    {
+      "file": "crane_lifting.png",
+      "source_svg": "crane_lifting.svg",
+      "reference_page": "6쪽",
+      "text_source": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156775997"
+    },
+    {
+      "file": "handcart_transport.png",
+      "source_svg": "handcart_transport.svg",
+      "reference_page": "제3·13조",
+      "text_source": "https://www.moel.go.kr/info/lawinfo/instruction/view.do?bbs_seq=20200100734"
+    },
+    {
+      "file": "manual_carry.png",
+      "source_svg": "manual_carry.svg",
+      "reference_page": "제666조",
+      "text_source": "https://law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1016700461"
+    },
+    {
+      "file": "rolltainer_loading.png",
+      "source_svg": "rolltainer_loading.svg",
+      "reference_page": "47~49쪽",
+      "text_source": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf#page=49"
+    }
+  ]
+}

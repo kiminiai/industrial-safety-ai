@@ -1,0 +1,21 @@
+{
+  "acquired_at": "2026-11-16T15:38:58.781179+00:00",
+  "sources": [
+    {
+      "source": "https://www.moel.go.kr/common/downloadFile.do?file_seq=20200101160&bbs_seq=20200100734&bbs_id=19&file_ext=hwp",
+      "file": "moel-2020-26.hwp",
+      "sha256": "347698e2ce75440ee05a736183ba797c0798f817a2630d0480d38af83a892d03",
+      "verified": "HWP signature + article headings",
+      "scope": "인력운반·손수레 관련 제3~13조; 현장 및 현행 규정 대조 필요"
+    },
+    {
+      "source": "https://law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1016700461",
+      "file": "manual-lifting-law.html",
+      "sha256": "e96c9e1055329c91f166745bfa717c5655f6f27c748077376f247cb92e3e22c6",
+      "scope": "공식 페이지가 제시한 2025-09-01 시행본의 중량물 인력 취급 조문. 현행성 법률 판정 아님"
+    }
+  ],
+  "existing_official_documents": 3,
+  "passages": 21,
+  "rights": "법령·고시 본문 및 텍스트 허용 기존 자료만 적재; 외부 사진·도해 제외"
+}

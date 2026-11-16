@@ -41,7 +41,8 @@ async def guess_equipment(provider,answer,definitions):
 
 def equipment_tags(work):
     tags=set()
-    for tag,pattern in {'지게차':'지게차|forklift|포크리프트','컨베이어':'컨베이어|컨베어|conveyor','크레인':'크레인|crane'}.items():
+    for tag,pattern in {'지게차':'지게차|forklift|포크리프트','컨베이어':'컨베이어|컨베어|conveyor','크레인':'크레인|crane',
+                        '롤테이너':'롤테이너|롤케이지|롤박스|rolltainer|roll cage'}.items():
         for match in re.finditer(pattern,work,re.I):
             tail=work[match.end():match.end()+35]
             before=work[max(0,match.start()-20):match.start()]
@@ -80,7 +81,11 @@ async def make_question(provider,field,description,answers):
     for _ in range(2):
         raw=await provider.json_chat(prompt,context,schema)
         question=Question.model_validate_json(raw).question.strip().replace('？','?')
+        known_text=(description+' '+ ' '.join(row['answer'] for row in answers)).casefold()
+        invented_latin=any(word.casefold() not in known_text and word.upper() not in ('AI','TBM')
+                           for word in re.findall(r'[A-Za-z]{2,}',question))
         if (re.search('[가-힣]',question) and re.search(anchors[field],question) and question.endswith('?')
+                and not invented_latin
                 and not re.search('해야|권장|알려드',question)
                 and all(question!=row['question'] for row in answers)):
             return question,'llm_generated'

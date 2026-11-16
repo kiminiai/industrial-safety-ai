@@ -1,0 +1,36 @@
+{
+  "indexed": {
+    "official_documents": 6,
+    "passages": 24,
+    "manifests": [
+      "acquisition.json",
+      "rolltainer-acquisition.json"
+    ]
+  },
+  "linked_not_indexed": [
+    {
+      "title": "대한산업안전협회 인력운반 및 보조운반 장비의 작업안전",
+      "url": "https://www.safety.or.kr/safety/cmmn/file/fileDown.do?atchFileId=MFILE_000000000021942&fileSn=23133",
+      "status": "link_only",
+      "reason": "외부 저작물 재사용 범위 확인 전 원문 생성 근거에 넣지 않음"
+    },
+    {
+      "title": "산업안전보건연구원 마트노동자 근골격계질환 예방 가이드 연구",
+      "url": "https://kosha.or.kr/oshri/publication/researchReportSearch.do?articleNo=419783&mode=view",
+      "status": "link_only",
+      "reason": "원문·이용조건 검토 필요"
+    },
+    {
+      "title": "기존 팀 서비스 공개자료 API",
+      "url": "http://127.0.0.1:8000/api/v1/public-sources/chunks?purpose=tbm",
+      "status": "not_connected",
+      "reason": "읽기 요청에 TEAM_IDENTITY_REQUIRED 반환. 신원 검사를 우회하지 않았음"
+    },
+    {
+      "title": "기존 팀 서비스 TBM-01 보관 원본",
+      "status": "archive_not_indexed",
+      "reason": "기존 verification.json에서 reuse_review=pending, logistics_applicability=pending 확인. 승인된 사용 근거로 간주하지 않음"
+    }
+  ],
+  "logistics_resource_links": 21
+}

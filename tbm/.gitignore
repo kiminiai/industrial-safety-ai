@@ -1,0 +1,7 @@
+tests/.runtime/
+__pycache__/
+# Original downloads stay local; do not republish PDF images or unreviewed raw files.
+data/knowledge/raw/
+data/knowledge/*.pdf
+data/knowledge/*.hwp
+data/knowledge/*.html

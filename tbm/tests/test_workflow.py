@@ -14,6 +14,16 @@ from tbm_reference_mvp.service import create_app
 class Provider:
     model = 'test-only'
     async def json_chat(self, *args):
+        if args[1].get('task')=='select_tbm_actions':
+            return json.dumps({'action_ids':[next(iter(args[1]['actions']))]})
+        if args[1].get('task')=='compose_tbm_lesson':
+            ref=args[1]['sources'][0]
+            return json.dumps({'cards':[{'stage':'작업 전 점검','scenario':'작업 전 점검이 누락되면 사고 위험이 있습니다.',
+                'check':'작업 시작 전에 원문 점검사항을 확인합니다.','method':ref['safe_actions'][0],
+                'question':'오늘 작업에서 해당 점검사항을 확인했습니까?','reference_id':ref['id']}],
+                'missing_information':[]})
+        if args[1].get('task')=='audit_tbm_lesson':
+            return json.dumps({'checks':[{'card_index':i,'supported':True,'reason':'Synthetic test fixture only'} for i,_ in enumerate(args[1]['cards'])]})
         if 'available_reference_topics' in args[1]:
             return json.dumps({'candidate':'지게차','quote':args[1]['description']})
         if 'missing_condition' in args[1]:
@@ -153,10 +163,10 @@ class Workflow(unittest.TestCase):
         data={**self.data,'work_text':turn['work_text'],'intake_id':turn['turn_id'],'reference_ids':['overview']}
         preview=self.post('preview',data).json()
         self.assertEqual(preview['mode'],'general_tbm_only')
-        self.assertIn('기본 TBM 진행안',preview['review_text'])
+        self.assertFalse(preview['education_ready'])
         saved=self.post('documents',{**self.save,**data,'preview_id':preview['preview_id'],'review_text':preview['review_text']}).json()
         self.assertEqual(saved['source_mode'],'general_tbm_only')
-        self.assertEqual(self.client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1').status_code,200)
+        self.assertEqual(self.client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1').status_code,422)
 
     def test_equipment_variants_and_negated_equipment(self):
         from tbm_reference_mvp.intake import equipment_tags
