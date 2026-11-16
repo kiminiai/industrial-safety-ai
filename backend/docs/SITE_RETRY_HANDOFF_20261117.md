@@ -38,3 +38,25 @@ await api.createSite(reviewedSite, {requestKey});
 - 기존 로그인 인계에서 `/ready`를 필수 로그인 대상으로 잘못 설명한 부분을 정정. `/ready`는 상태 확인 경로로 로그인 전에 접근 가능하며 `/api/v1/workspace`, `/api/v1/sites` 등 업무 경로가 보호 대상이다. 이 경계를 포함한 로그인 모드 시험 11개를 다시 통과했다(위 62개 중 해당 묶음 재실행).
 
 `scripts/check_role_login.py`의 실제 역할별 검증에도 현장 등록 재전송·입력 충돌 검사를 추가했다. 새 코드 적용 후 수행한 서버 검증 결과는 아래에 별도로 기록한다. 기능 시험은 검색 품질·현장 안전성 검증이 아니다.
+
+## 실제 팀 서버 적용·검증 완료
+
+팀 HTTPS https://desktop-qtp7f26.tailf0cb1c.ts.net 에 실행 코드 `e9e3575bc61e735d256eb8fe1733e99a5a2d9c5a`를 백엔드 전용 배포로 적용했다. 업무 DB와 로그인 DB를 먼저 비공개 백업하고 기존 프론트 파일 해시가 동일함을 확인했다. 로그인 필수 모드는 변경하지 않았다.
+
+- admin·worker 각각 같은 현장 등록 재전송 시 같은 문서 응답, 다른 내용의 재전송은 409 확인.
+- 각 역할로 실제 E5 → 로컬 모델 초안 → 평가표 저장·재조회 → TBM 변경 → v2 9장/v3 11장 PPTX 본문·출처·버전 대조 통과.
+- worker 관리자 접근·Excel/CSV 403, admin 출력 내용 대조, 폐기 토큰 401 통과.
+- 기존 저장소 Chrome 시험도 실제 팀 주소에서 통과. 키 없는 기존 현장 등록, 저장 실패 후 입력 보존·재시도, Excel, TBM 변경, v2 8장/v3 10장 PPTX까지 확인.
+- 시험용 현장·평가표·TBM 각각 3건 추가. 재전송으로 추가 생성하지 않았으며 기존 자료를 삭제하지 않았다. 팀원 알림 발송 없음.
+
+서버 비공개 증거:
+
+- `login-checks/site-retry-1117/verification.json`, `role-workflow/admin/`, `role-workflow/worker/`
+- `deploy-verifications/verification-boQkxF/verification.json` 및 실제 Chrome 다운로드
+- 적용 전 업무/계정 백업: 서버 `backups/` 폴더
+
+## WBS 갱신
+
+백엔드 담당 4개 행(21·33·46·81)의 상태·근거 링크를 갱신했다. 진행률과 일정·서식은 변경하지 않았다. 수정 전후 112개 셀을 대조하고 실제 Google Sheets 화면에서 새 현황과 저장 상태를 확인했다. 작업 공간 `output/site-idempotency-1117/wbs-verification.json`에 검증 결과를 보관했다.
+
+남은 범위: 프론트 현장 등록의 요청 키 보존 연결과 실제 로그인 화면 연결. 현장 등록 재시도 API의 완료를 화면 연결 완료로 표현하지 않는다. 최종 문서 커밋과 실제 실행 코드 커밋은 구분한다.
