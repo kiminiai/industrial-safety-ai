@@ -157,7 +157,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
 
     @app.exception_handler(DomainError)
     async def domain_error(request,exc):
-        return JSONResponse(status_code=exc.status,content={'error':{'code':exc.code,'message':exc.message}})
+        return JSONResponse(status_code=exc.status,headers={'Retry-After':'5'} if exc.code=='MODEL_BUSY' else {},
+                            content={'error':{'code':exc.code,'message':exc.message}})
     @app.exception_handler(RequestValidationError)
     async def validation_error(request,exc):
         return JSONResponse(status_code=422,content={'error':{'code':'VALIDATION_ERROR','message':'입력 형식을 확인하세요.',

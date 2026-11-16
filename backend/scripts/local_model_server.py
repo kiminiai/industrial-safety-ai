@@ -63,7 +63,7 @@ def chat(request:Chat):
         except (ValueError,KeyError,TypeError):raise HTTPException(422,'Invalid source context')
         messages=[m.model_dump() for m in request.messages]
         if task == 'draft':
-            messages[0]['content']+='\nFor this CPU development server, return compact JSON with at most one candidate. Use only the given citation IDs. Do not emit markdown. If evidence is insufficient, return {"candidates":[]}.'
+            messages[0]['content']+='\nReturn compact JSON. Do not collapse distinct selected hazards into one because of a candidate-count limit. Use only the given citation IDs. Do not emit markdown or invent measures. If evidence is insufficient, return {"candidates":[]}.'
         elif task == 'tbm_format':
             messages[0]['content']+='\nReturn only a JSON object with the requested actions. No markdown.'
         else:

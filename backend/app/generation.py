@@ -15,6 +15,7 @@ from .models import GeneratedDraft
 from .public_corpus import ensure_source_purpose
 from .repository import dump, new_id
 from . import tables as t
+from .draft_selection import preserve_selection,SOURCE_LABEL
 
 class DraftService:
     def __init__(self, repository, provider=None, timeout_seconds=30):
@@ -28,7 +29,10 @@ class DraftService:
 
     @staticmethod
     def _response(run_id, data, evidence):
+        reference_indexes=[i for i,c in enumerate(data['candidates']) if c['hazard'].startswith(SOURCE_LABEL)]
         return {'run_id':run_id,'status':'draft','data':data,'evidence':evidence,
+                'selection_coverage':{'source_reference_candidate_indexes':reference_indexes,
+                    'source_reference_count':len(reference_indexes),'automatic_safety_verdict':False},
                 'notice':'AI 참고 초안입니다. 현장 적합성과 조치 이행 여부는 사람이 확인해야 합니다.'}
 
     def _lookup_request(self, key, digest):
@@ -123,6 +127,8 @@ class DraftService:
                 cited={cid for item in result.candidates for cid in item.citation_chunk_ids}
                 if not cited <= {e['chunk_id'] for e in evidence}:
                     raise DomainError('INVALID_CITATION','실제 전달하지 않은 근거를 AI가 인용했습니다.',502)
+                result=await self._io(preserve_selection,self.repository,result,evidence)
+                cited={cid for item in result.candidates for cid in item.citation_chunk_ids}
                 await self._io(self._succeed,run_id,result,cited,start)
                 return self._response(run_id,result.model_dump(),evidence)
             except asyncio.CancelledError:
