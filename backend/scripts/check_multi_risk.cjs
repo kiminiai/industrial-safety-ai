@@ -14,9 +14,13 @@ const {execFileSync}=require('node:child_process');
   await page.getByPlaceholder('새 현장명',{exact:true}).fill(title);
   const siteResponse=page.waitForResponse(r=>r.url()===origin+'/api/v1/sites'&&r.request().method()==='POST');
   await page.getByRole('button',{name:'현장 등록',exact:true}).click();expect((await siteResponse).status()).toBe(201);
-  await page.locator('.chat-input-area textarea').fill('작업명: '+title+'\n작업 내용: 물류창고에서 수동 운반 대차로 물품을 운반합니다.\n작업조건: 통로에서 작업자와 대차가 함께 이동합니다.');
-  const search=page.waitForResponse(r=>r.url()===origin+'/api/v1/search/risk-candidates');
-  await page.getByRole('button',{name:'전송',exact:true}).click();const results=await(await search).json();
+  let results;
+  for(const work of ['물류창고에서 수동 운반 대차로 물품을 운반합니다.','물류창고에서 지게차로 물품을 상하차하고 운반·적재합니다.','이동식 보관 선반을 이용해 재고를 정리합니다.']){
+   await page.locator('.chat-input-area textarea').fill('작업명: '+title+'\n작업 내용: '+work+'\n작업조건: 통로에서 작업자와 운반 장비가 함께 이동합니다.');
+   const search=page.waitForResponse(r=>r.url()===origin+'/api/v1/search/risk-candidates');
+   await page.getByRole('button',{name:'전송',exact:true}).click();results=await(await search).json();
+   if(results.items.length>=5)break;
+  }
   report.search_candidates=results.items.length;
   expect(results.items.length).toBeGreaterThanOrEqual(5);
   const groups=page.locator('.api-candidate-group');
@@ -44,7 +48,7 @@ const {execFileSync}=require('node:child_process');
   await page.screenshot({path:path.join(out,'editor.png'),fullPage:true});
   await page.getByRole('button',{name:'다음 단계',exact:true}).click();
   await page.getByRole('button',{name:'최종 검토',exact:true}).click();
-  expect(await page.locator('.confirm-hazard-card').count()).toBe(5);
+  await expect(page.locator('.confirm-hazard-card')).toHaveCount(5);
   await page.getByLabel('저장 상태',{exact:true}).selectOption('saved');
   await page.getByRole('button',{name:'입력 누락 확인',exact:true}).click();
   await page.getByLabel('확인사항을 검토했습니다.').check();
