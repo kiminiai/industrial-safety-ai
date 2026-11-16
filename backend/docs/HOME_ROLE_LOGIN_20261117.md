@@ -39,3 +39,7 @@
 증거: 작업 공간 `output/role-login-1117/deployment-verification.json`, 서버 비공개 `login-checks/role-verification.json` 및 `role-workflow/`, 실제 Chrome `deploy-verifications/verification-WmPxeJ/verification.json`. 계정·업무 백업은 서버 비공개 폴더에 보관했다.
 
 남은 범위: 프론트 로그인 화면·세션 처리 연결, 연결 후 로그인 필수 모드 전환과 팀원별 공동 시험. 사용자별 평가표 소유권 분리·고객사 다중 격리·제출/승인 흐름은 이번 두 역할 로그인 구축과 별도다.
+
+## WBS 반영
+
+공유 WBS의 백엔드 10개 행(21·23·60·61·74·76·81·82·89·92) 상태·근거 링크를 갱신했다. 로그인 항목 Z76은 DB/계정 구성·인증/역할 API·실제 HTTPS 검증 3단계 완료로 `=3/4`를 기록하고, 프론트 연결 후 필수 모드 전환·공동 검증은 남은 단계로 구분했다. 다른 담당자 행·일정·달력 수식·시각 서식은 유지했다. 수정 후 2,184개 셀 대조 및 Google Sheets 화면 검수를 완료했다. 작업 공간의 `output/role-login-1117/wbs-change.json`, `wbs-verification.json`에 기록했다.
