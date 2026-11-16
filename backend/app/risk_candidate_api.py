@@ -59,16 +59,23 @@ def risk_candidates(repo,search,request):
             supporting_documents=docs,group_source_ids=copy.deepcopy(group['source_ids']),
             group_source_records=list(records.values()),group_source_count=len(records),
             current_measures_verified=False,relevance=None,condition_alignment='unreviewed')
-        item['review_flags']=['CONDITION_ALIGNMENT_UNREVIEWED']
-        if not representative['metadata'].get('current_measure'):
-            item['review_flags'].append('REPRESENTATIVE_CURRENT_MEASURE_MISSING')
-        if not representative['metadata'].get('additional_measure'):
-            item['review_flags'].append('REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING')
-        items.append(item)
         item['evidence_bundle']=build_evidence(request.query,group,docs)
+        evidence=item['evidence_bundle']
+        reference=next(d for d in evidence['reference_documents']
+                       if d['document_id']==representative['document_id'])
+        item['review_flags']=['CONDITION_ALIGNMENT_UNREVIEWED']
+        # Use the pinned analyst's missing-value interpretation, preserving raw metadata.
+        for field in ('current_measure','additional_measure'):
+            if reference[field] is None:
+                item['review_flags'].append('REPRESENTATIVE_'+field.upper()+'_MISSING')
+            if evidence[field+'_evidence_status']=='not_found_in_pool':
+                item['review_flags'].append(field.upper()+'_NOT_FOUND_IN_POOL')
+        items.append(item)
     body={'contract_version':CONTRACT_VERSION,'result_stage':'risk_candidate_recommendation',
           'query':request.query,'search_identity':identity,'search_fingerprint':fingerprint,
           'items':items,'state':'results' if items else 'no_results',
+          'no_results_reason':(None if items else 'no_retrieved_documents' if not raw['items'] else
+                               'all_candidates_excluded' if groups and not eligible else 'no_candidate_groups'),
           'counts':{'raw_retrieved_documents':len(raw['items']),'unique_risks_in_pool':len(groups),
                     'returned_candidates':len(items),'raw_pool_k':20,'candidate_top_k':5},
           'review_status':'needs_human_review',
