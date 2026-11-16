@@ -20,6 +20,7 @@ from sqlalchemy.dialects.mysql import LONGTEXT
 from app.tbm_assistant import LABELS, Suggestions
 from app.tbm_export import build_tbm_pptx, MIME_TYPE
 from .model import TBMModel
+from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,VERSION as INTAKE_VERSION
 
 PROMPT_VERSION = 'tbm-reference-condition-v1'
 PROMPT = ('Classify the Korean message into TBM fields. Return compact JSON only. '
@@ -42,6 +43,7 @@ class Preview(Search):
     work_date: date
     reference_ids: list[str] = Field(min_length=1, max_length=5)
     conditions_confirmed: bool
+    intake_id: str | None=Field(default=None,min_length=36,max_length=36)
 
 class Save(Preview):
     reviewed: bool
@@ -70,6 +72,8 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         Column('snapshot', Text().with_variant(LONGTEXT(), 'mysql'), nullable=False))
     prepared_table = Table('tbm_mvp_previews', metadata, Column('id', String(36), primary_key=True),
         Column('snapshot', Text().with_variant(LONGTEXT(), 'mysql'), nullable=False))
+    intake_table=Table('tbm_mvp_intakes',metadata,Column('id',String(36),primary_key=True),
+        Column('snapshot',Text().with_variant(LONGTEXT(),'mysql'),nullable=False))
     metadata.create_all(engine)
     sources = json.loads(Path(corpus_path or os.environ['TBM_MVP_CORPUS']).read_text(encoding='utf-8'))
     catalog = {row['id']: row for row in sources}
@@ -78,6 +82,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             raise ValueError('Source text hash mismatch')
     provider = provider or TBMModel()
     api = FastAPI(title='TBM 공식자료 검토 MVP', version='0.1.0')
+    runtime_code_sha256=hashlib.sha256(Path(__file__).read_bytes()+Path(__file__).with_name('intake.py').read_bytes()).hexdigest()
     token = secrets.token_urlsafe(32)
     team_host=(team_host or os.environ.get('TBM_TEAM_HOST','')).strip().lower()
     team_users=set(team_users or filter(None,os.environ.get('TBM_TEAM_USERS','').lower().split(',')))
@@ -116,7 +121,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         return result
 
     def matches(work):
-        return {tag for tag in ('지게차', '컨베이어', '크레인') if tag in work}
+        return equipment_tags(work)
 
     def selected(data):
         if not data.conditions_confirmed:
@@ -127,12 +132,24 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         rows = []
         for ref in data.reference_ids:
             row = catalog.get(ref)
-            if row is None or row['tag'] not in tags or row['kind'] != '자율점검':
-                raise HTTPException(422, '작업에 맞는 자율점검 근거를 선택해 주세요. 일반 안내만으로 초안을 생성하지 않습니다.')
+            specific=row is not None and row['tag'] in tags and row['kind']=='자율점검'
+            general=row is not None and row['tag']=='TBM' and row['kind']=='진행기준'
+            if not specific and not general:
+                raise HTTPException(422, '검증한 작업별 점검표 또는 일반 TBM 진행 근거를 선택해 주세요.')
             rows.append(row)
         return rows
 
+    def load_intake(intake_id):
+        with engine.connect() as conn:
+            raw=conn.execute(select(intake_table.c.snapshot).where(intake_table.c.id==intake_id)).scalar_one_or_none()
+        if raw is None:raise HTTPException(404,'작업조건 대화를 찾을 수 없습니다. 다시 시작해 주세요.')
+        return json.loads(raw)
+
     def draft(data):
+        if data.intake_id:
+            intake=load_intake(data.intake_id)
+            if intake['status']!='ready' or intake['work_text']!=data.work_text:
+                raise HTTPException(409,'추가 질문의 답변과 작업조건이 다릅니다. 변경한 조건으로 다시 확인해 주세요.')
         refs = selected(data)
         return dict(mode='official_extractive', model_generated=False,
             notice='공식 원문 발췌 초안입니다. 현장 적용성은 검토자가 확인해야 하며 교육 실시·조치 완료 기록이 아닙니다.',
@@ -143,6 +160,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         with engine.connect() as conn:
             conn.execute(select(docs.c.id).limit(1))
         return dict(token=token, database=engine.dialect.name, documents=len({r['document_id'] for r in sources}), passages=len(sources), model=provider.model, prompt_version=PROMPT_VERSION,
+            intake_prompt_version=INTAKE_VERSION,runtime_code_sha256=runtime_code_sha256,
             generation_mode='공식 원문 + 근거 연결 LLM 제안 + 사용자 편집', meeting_completed=False)
 
     @api.post('/api/conditions')
@@ -157,13 +175,60 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             raise HTTPException(502, '모델 분류 실패. 원문을 작업조건 칸에 직접 확인·입력할 수 있습니다.') from exc
         return dict(proposals=valid, model=provider.model, prompt_version=PROMPT_VERSION, requires_confirmation=True)
 
+    @api.post('/api/intake')
+    async def intake(data:IntakeRequest):
+        ask_equipment_name=False
+        if data.message is not None:
+            if data.turn_id is not None or data.answer is not None:raise HTTPException(422,'시작 입력과 답변은 구분해 주세요.')
+            description=data.message
+            answers=[]
+            inference=None
+        else:
+            if data.turn_id is None or data.answer is None:raise HTTPException(422,'답변할 질문과 답변을 입력해 주세요.')
+            previous=load_intake(data.turn_id)
+            if previous['status']!='asking':raise HTTPException(409,'이미 확인이 끝난 대화입니다.')
+            description=previous['description']
+            answers=[*previous['answers'],{'field':previous['field'],'question':previous['question'],
+                'answer':data.answer,'question_origin':previous.get('question_origin')}]
+            inference=previous.get('equipment_inference')
+            if previous['field']=='equipment_confirmation' and inference:
+                affirmative=bool(re.search('^(네|예|맞|yes|맞습니다)',data.answer,re.I)) or inference['candidate'] in equipment_tags(data.answer)
+                negative=bool(re.search(r'아니|않|아닙|^no\b',data.answer,re.I))
+                inference={**inference,'confirmed':affirmative and not negative}
+            elif previous['field']=='equipment':
+                definitions={row['tag']:row.get('equipment_definition') for row in sources if row['kind']=='자율점검'}
+                try:inference=await guess_equipment(provider,data.answer,definitions)
+                except Exception:inference=None
+                ask_equipment_name=inference is None and needs_equipment_name(data.answer)
+        field=missing_field(description,answers)
+        if ask_equipment_name:field='equipment_name'
+        question=None
+        question_origin=None
+        if inference and 'confirmed' not in inference:
+            field='equipment_confirmation'
+            question=f"설명하신 장비가 ‘{inference['candidate']}’일 가능성이 있습니다. 실제 사용하는 장비가 {inference['candidate']} 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?"
+            question_origin='llm_hypothesis_confirmation'
+        elif field:
+            try:question,question_origin=await make_question(provider,field,description,answers)
+            except Exception as exc:raise HTTPException(502,'추가 질문 생성에 실패했습니다. 답변은 보존되며 다시 시도할 수 있습니다.') from exc
+        text=confirmed_text(description,answers).strip()
+        if inference and inference.get('confirmed'):text+='\n사용자가 확인한 장비명: '+inference['candidate']
+        value={'description':description,'answers':answers,'field':field,'question':question,
+            'status':'asking' if field else 'ready','work_text':text,
+            'model':provider.model,'prompt_version':INTAKE_VERSION,'requires_confirmation':True,
+            'question_origin':question_origin,'equipment_inference':inference}
+        turn_id=str(uuid.uuid4())
+        with engine.begin() as conn:conn.execute(insert(intake_table).values(id=turn_id,snapshot=json.dumps(value,ensure_ascii=False)))
+        return {**value,'turn_id':turn_id}
+
     @api.post('/api/search')
     def search(data: Search):
         tags = matches(data.work_text)
         rows = [r for r in sources if r['tag'] in tags]
-        return dict(method='reviewed_official_tag_match_v1', results=rows,
-            general_guides=[r for r in sources if r['tag'] == 'TBM'],
-            insufficient=not any(r['kind'] == '자율점검' for r in rows),
+        specific=any(r['kind']=='자율점검' for r in rows)
+        return dict(method='reviewed_official_tag_match_v1', results=[{**r,'selectable':r['kind']=='자율점검'} for r in rows],
+            general_guides=[{**r,'selectable':not specific} for r in sources if r['tag']=='TBM' and r['kind']=='진행기준'],
+            insufficient=not specific,coverage='equipment_checklist' if specific else 'general_tbm_only',
             notice='일치 점수는 안전 적합성 평가가 아닙니다. 현재 자료는 지게차·크레인·컨베이어 중심입니다.')
 
     @api.post('/api/preview')
@@ -171,6 +236,9 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         content=draft(data)
         items={}
         for row in content['references']:
+            if row['kind']=='진행기준':
+                items[row['id']+'-overview']={'reference_id':row['id'],'quote':row['text']}
+                continue
             starts=list(re.finditer(r'(?m)^\s*(\d+)\.\s',row['text']))
             for index,match in enumerate(starts):
                 end=starts[index+1].start() if index+1<len(starts) else len(row['text'])
@@ -205,12 +273,20 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             raise HTTPException(502,'모델 초안의 형식·정확한 인용을 확인하지 못했습니다. 검증되지 않은 초안을 저장하지 않습니다.') from exc
         proposals=[{'item_id':item_id,**items[item_id]} for item_id in generated.item_ids]
         proposal_text='\n\n'.join(f"[{p['reference_id']}] AI 선택 · 공식 원문 점검 질문\n{p['quote']}" for p in proposals)
+        general_only=all(r['kind']=='진행기준' for r in content['references'])
+        if general_only:
+            proposal_text=('기본 TBM 진행안 · 작업별 위험요인·대책 자료는 아직 확보하지 못했습니다.\n\n'
+                '1. 오늘 작업내용·조건 공유\n'+data.work_text+'\n\n'
+                '2. 현장 위험요인 확인\n[참여 작업자와 담당자가 작업 전 확인·기입할 사항]\n\n'
+                '3. 안전한 작업방법 논의·공유\n[기존 위험성평가와 실제 작업조건을 대조하여 담당자가 확인·기입할 사항]\n\n'
+                '4. 참여자 질문·미확인 사항 정리\n[논의할 사항을 기록하세요. 교육 실시·조치 완료를 자동 확정하지 않습니다.]\n\n'
+                '공식 진행 근거\n'+proposal_text)
         preview_id=str(uuid.uuid4())
-        prepared={'context':fingerprint(data.model_dump(mode='json')),'proposals':proposals,'model':provider.model}
+        prepared={'context':fingerprint(data.model_dump(mode='json',exclude_none=True)),'proposals':proposals,'model':provider.model}
         with engine.begin() as conn:
             conn.execute(insert(prepared_table).values(id=preview_id,snapshot=json.dumps(prepared,ensure_ascii=False)))
-        return {**content,'preview_id':preview_id,'model_generated':True,'mode':'grounded_llm_questions',
-            'review_text':proposal_text,'notice':'AI가 작업에 맞춰 선택한 공식 원문 질문입니다. 문장을 새로 생성하지 않으며, 현장 적합성을 검토·수정한 뒤 저장해 주세요.'}
+        return {**content,'preview_id':preview_id,'model_generated':True,'mode':'general_tbm_only' if general_only else 'grounded_llm_questions',
+            'review_text':proposal_text,'notice':'작업별 대책자료가 없어 일반 TBM 진행안으로 준비했습니다. 위험요인·안전대책은 현장에서 별도 검토·기입해 주세요.' if general_only else 'AI가 작업에 맞춰 선택한 공식 원문 질문입니다. 현장 적합성을 검토·수정한 뒤 저장해 주세요.'}
 
     @api.post('/api/documents')
     def save(data: Save):
@@ -219,7 +295,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             raw_prepared=conn.execute(select(prepared_table.c.snapshot).where(prepared_table.c.id==data.preview_id)).scalar_one_or_none()
         prepared=json.loads(raw_prepared) if raw_prepared else None
         context=Preview(**{k:v for k,v in data.model_dump().items() if k in Preview.model_fields})
-        if not prepared or prepared['context']!=fingerprint(context.model_dump(mode='json')):
+        if not prepared or prepared['context']!=fingerprint(context.model_dump(mode='json',exclude_none=True)):
             raise HTTPException(409,'초안 준비 이후 조건·근거가 바뀌었습니다. 초안을 다시 준비해 주세요.')
         if not data.reviewed:
             raise HTTPException(422, '원문과 현장 적용성을 검토한 뒤 저장해 주세요.')
@@ -254,9 +330,10 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
                         {'title':'검토한 TBM 교육 내용', 'text':data.review_text, 'kind':'review_note', 'reference_ids':data.reference_ids},
                         *[{'title':'공식 원문 · '+r['tag'], 'text':r['text']+'\n\n출처: '+r['source_url']+'\nPDF '+str(r['page'])+'쪽 | '+r['license']+'\n'+r['limitation'], 'kind':'reference', 'reference_ids':[r['id']]} for r in content['references']]
                     ]}, references=content['references'], reviewed=True, meeting_completed=False,
-                    prompt_version=PROMPT_VERSION, source_mode='grounded_llm_questions',
+                    prompt_version=PROMPT_VERSION, source_mode='general_tbm_only' if all(r['kind']=='진행기준' for r in content['references']) else 'grounded_llm_questions',
                     model_proposals=prepared['proposals'], model=prepared['model'], preview_id=data.preview_id,
-                    education_prompt_version='tbm-official-discussion-v1',temperature=0)
+                    education_prompt_version='tbm-official-discussion-v1',temperature=0,
+                    intake_id=data.intake_id,intake=load_intake(data.intake_id) if data.intake_id else None)
                 conn.execute(insert(revisions).values(id=document_id, version=version, request_id=data.request_id, payload_hash=payload_hash, snapshot=json.dumps(snapshot, ensure_ascii=False)))
             return snapshot
         except IntegrityError as exc:
@@ -292,7 +369,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         deck = Presentation(io.BytesIO(raw))
         provenance = json.dumps({'document_id':document_id, 'version':version, 'references':snapshot['references'],
             'model_proposals':snapshot.get('model_proposals'), 'education_prompt_version':snapshot.get('education_prompt_version'),
-            'model':snapshot.get('model'), 'meeting_completed':False}, ensure_ascii=False)
+            'model':snapshot.get('model'), 'intake':snapshot.get('intake'), 'meeting_completed':False}, ensure_ascii=False)
         for slide in deck.slides:
             slide.notes_slide.notes_text_frame.text += '\n출처 스냅샷\n'+provenance
             from pptx.util import Inches,Pt

@@ -18,8 +18,8 @@ async function main(){
   // Exercise the actual LLM once, then use manual confirmation for the two other jobs.
   await page.locator('#message').fill('물류창고에서 지게차로 팔레트를 운반합니다. 보행자와 이동 동선이 겹칩니다.');
   await page.locator('#classify').click();
-  await expect(page.locator('#feedback')).toContainText('분류 완료',{timeout:240000});
-  report.actual_llm=await page.locator('#classification').innerText();
+  await expect(page.locator('#feedback')).toContainText('조건 확인 완료',{timeout:240000});
+  report.confirmed_condition_summary=await page.locator('#classification').innerText();
   for(const [tag,work] of [['지게차','물류창고에서 지게차로 팔레트를 운반합니다. 보행자 동선이 겹칩니다.'],['컨베이어','컨베이어 구동축 주변 이물질 제거 및 정비 작업을 합니다.'],['크레인','크레인으로 중량물을 인양하여 운반합니다.']]){
    await page.locator('#work').fill(work);await page.locator('#date').fill('2026-11-16');await page.locator('#title').fill('TBM 실제 시험 '+tag);
    await page.locator('#confirmed').check();await page.locator('#search').click();
@@ -40,7 +40,7 @@ async function main(){
    report.downloads.push(destination);
   }
   await page.locator('#work').fill('이동식 보관 선반 재고 물품 정리');await page.locator('#confirmed').check();await page.locator('#search').click();
-  await expect(page.locator('.warning')).toContainText('근거가 없습니다');await expect(page.locator('#preview')).toBeDisabled();report.missing_source_blocked=true;
+  await expect(page.locator('#intake-answer-box')).toBeVisible({timeout:180000});await expect(page.locator('#preview')).toBeDisabled();report.missing_source_clarification=true;
   await page.locator('#documents .docrow').last().getByRole('button').click();
   await expect(page.locator('#feedback')).toContainText('저장 버전');report.reopen=true;
   await page.screenshot({path:path.join(outputDir,'desktop.png'),fullPage:true});

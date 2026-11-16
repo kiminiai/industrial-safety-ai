@@ -31,14 +31,29 @@ def prepare(folder):
         for page, tag, kind in selected:
             raw = pages[page - 1]
             text = raw.split('※ 사업장 특성')[0].strip() if kind == '자율점검' else raw.strip()
+            definition=None
+            if kind=='자율점검':
+                description_page=pages[page-2]
+                start=description_page.index('■')
+                end=description_page.index('최',start)
+                definition={'text':description_page[start:end].strip(),'page':page-1}
             rows.append(dict(id=f'{doc_id}-p{page}', document_id=doc_id, title=title,
                 publisher='고용노동부 / 대한민국 정책브리핑', page=page, tag=tag, kind=kind,
                 text=text, raw_page=raw, pdf_sha256=digest,
                 text_sha256=hashlib.sha256(text.encode()).hexdigest(),
+                equipment_definition=definition,
                 published=manifest[doc_id]['published'],
                 source_url=f'https://www.korea.kr/briefing/pressReleaseView.do?newsId={doc_id}',
                 license='공공누리 제1유형, 텍스트만 사용 · 사진·이미지 제외',
                 limitation='제조업 자율점검 자료: 현장 적용성·현행 기준은 담당자가 별도 확인' if kind == '자율점검' else '일반 안내·사고사례이며 작업별 안전대책을 대신하지 않음'))
+        if doc_id=='156627842':
+            raw=pages[0]
+            start=raw.index('‘작업 전 안전점검회의(TBM)’란')
+            end=raw.index('산업안전보건법에 따라',start)
+            text=raw[start:end].strip()
+            rows.append({**rows[-1],'id':doc_id+'-p1-overview','kind':'진행기준','text':text,
+                'text_sha256':hashlib.sha256(text.encode()).hexdigest(),
+                'limitation':'일반 TBM 진행 정의만 인용. 작업별 위험요인·안전대책·현행 법적 의무의 근거가 아님'})
     target = folder / 'corpus.json'
     target.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
     return rows

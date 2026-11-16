@@ -25,6 +25,9 @@ def verify(folder):
                 assert compact(section['text']) in compact(bodies), section['title']
             for slide in deck.slides:
                 notes=slide.notes_slide.notes_text_frame.text
+                if saved.get('intake'):
+                    exported=json.loads(notes.split('출처 스냅샷\n',1)[1])
+                    assert exported['intake']==saved['intake']
                 assert scenario['document_id'] in notes
                 assert '"version": '+str(scenario['version']) in notes
                 for source in saved['references']:

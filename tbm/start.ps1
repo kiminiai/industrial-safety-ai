@@ -21,17 +21,27 @@ New-Item -ItemType Directory -Force -Path $RuntimeDirectory | Out-Null
 $env:TBM_MVP_PRIVATE_CONFIG=(Resolve-Path -LiteralPath $PrivateConfig).Path
 $env:TBM_MVP_CORPUS=(Resolve-Path -LiteralPath $Corpus).Path
 $env:TBM_MVP_MODEL_KEY_FILE=(Resolve-Path -LiteralPath $ModelKeyFile).Path
+$env:TBM_MVP_DB_NAME='tbm_reference_mvp_1116'
+$env:TBM_MVP_PORT='8051'
+$env:TBM_MVP_MODEL_ALIAS='tbm-qwen'
+$env:TBM_MVP_MODEL_ENDPOINT='http://127.0.0.1:8052/v1/chat/completions'
 $env:TBM_TEAM_HOST=$TeamHost
 $env:TBM_TEAM_USERS=($ApprovedUsers -join ',').ToLowerInvariant()
 $env:PYTHONUTF8='1'
 $stdout=Join-Path $RuntimeDirectory 'tbm-api.stdout.log'
 $stderr=Join-Path $RuntimeDirectory 'tbm-api.stderr.log'
 $process=Start-Process -FilePath (Resolve-Path -LiteralPath $Python).Path -ArgumentList @('"'+(Join-Path $tbmRoot 'run.py')+'"') -WorkingDirectory $repoRoot -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr -PassThru
-$process.Id | Set-Content -LiteralPath (Join-Path $RuntimeDirectory 'tbm-api.pid')
 for ($attempt=0; $attempt -lt 20; $attempt++) {
     try {
         $status=Invoke-RestMethod -Uri 'http://127.0.0.1:8051/api/status' -TimeoutSec 2
-        if ($status.database -eq 'mysql') { Write-Output 'TBM API ready on loopback 8051; private sharing can be configured separately.'; exit 0 }
+        if ($status.database -eq 'mysql' -and $status.intake_prompt_version -eq 'tbm-condition-dialogue-v2') {
+            $listener=Get-NetTCPConnection -LocalPort 8051 -State Listen
+            $actual=Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
+            if (-not $actual.CommandLine.Contains((Join-Path $tbmRoot 'run.py'))) { throw 'TBM listener command mismatch.' }
+            $listener.OwningProcess | Set-Content -LiteralPath (Join-Path $RuntimeDirectory 'tbm-api.pid')
+            Write-Output ('TBM API ready: '+$status.intake_prompt_version+' / '+$status.runtime_code_sha256.Substring(0,12))
+            exit 0
+        }
     } catch { Start-Sleep -Milliseconds 300 }
 }
 throw 'TBM startup did not finish. Inspect only the TBM log files.'

@@ -14,8 +14,15 @@ from tbm_reference_mvp.service import create_app
 class Provider:
     model = 'test-only'
     async def json_chat(self, *args):
+        if 'available_reference_topics' in args[1]:
+            return json.dumps({'candidate':'지게차','quote':args[1]['description']})
+        if 'missing_condition' in args[1]:
+            questions={'equipment':'어떤 장비를 사용하거나 수작업으로 진행하시나요?',
+                'method':'어떤 물품을 어떤 방법으로 적재하시나요?',
+                'surroundings':'작업 장소와 주변 보행자 동선은 어떤가요?'}
+            return json.dumps({'question':questions[args[1]['missing_condition']]})
         if 'items' in args[1]:
-            return json.dumps({'item_ids':['official-p4-item1']})
+            return json.dumps({'item_ids':[next(iter(args[1]['items']))]})
         return json.dumps({'proposals':[{'field':'work_text','quote':'지게차 운반'}, {'field':'weather','quote':'없는 날씨'}]})
 
 class Workflow(unittest.TestCase):
@@ -26,7 +33,10 @@ class Workflow(unittest.TestCase):
             text_sha256=hashlib.sha256('1. 지게차 운전 자격을 확인했습니까?'.encode()).hexdigest(),
             pdf_sha256='a'*64, source_url='https://www.korea.kr/', license='텍스트 KOGL1', limitation='현장 검토 필요')
         corpus=Path(self.tmp.name)/'corpus.json'
-        corpus.write_text(json.dumps([source]),encoding='utf-8')
+        overview={**source,'id':'overview','tag':'TBM','kind':'진행기준','page':1,
+            'text':'작업내용과 안전한 작업방법을 확인하고 논의·공유하는 활동입니다.'}
+        overview['text_sha256']=hashlib.sha256(overview['text'].encode()).hexdigest()
+        corpus.write_text(json.dumps([source,overview]),encoding='utf-8')
         self.app=create_app(db_url='sqlite:///'+str(Path(self.tmp.name)/'test.db'), corpus_path=corpus,provider=Provider(),testing=True,
             team_host='test.tailnet.ts.net:8443',team_users={'owner@example.com','front@example.com','analyst@example.com'})
         self.client=TestClient(self.app)
@@ -109,5 +119,99 @@ class Workflow(unittest.TestCase):
             token=status.json()['token']
             self.assertEqual(self.client.post('/api/search',headers={**headers,'X-TBM-Token':token,'Origin':'https://test.tailnet.ts.net:8443'},json={'work_text':'지게차 운반'}).status_code,200)
             self.assertEqual(self.client.post('/api/search',headers={**headers,'X-TBM-Token':token,'Origin':'https://attacker.example'},json={'work_text':'지게차 운반'}).status_code,403)
+
+    def test_generic_work_dialogue_to_saved_pptx(self):
+        response=self.post('intake',{'message':'물류 적재 작업'})
+        self.assertEqual(response.status_code,200,response.text)
+        turn=response.json();self.assertEqual(turn['field'],'equipment')
+        self.assertNotIn('지게차',turn['work_text'])
+        answers=['지게차를 사용합니다.','팔레트에 박스를 적재합니다.','실내 창고이며 보행자 동선이 겹칩니다.']
+        for answer in answers:
+            turn=self.post('intake',{'turn_id':turn['turn_id'],'answer':answer}).json()
+        self.assertEqual(turn['status'],'ready')
+        self.assertEqual([x['answer'] for x in turn['answers']],answers)
+        data={**self.data,'work_text':turn['work_text'],'intake_id':turn['turn_id']}
+        self.assertEqual(self.post('preview',{**data,'work_text':'지게차 운반'}).status_code,409)
+        preview=self.post('preview',data).json()
+        saved=self.post('documents',{**self.save,**data,'preview_id':preview['preview_id']}).json()
+        self.assertEqual(saved['intake']['description'],'물류 적재 작업')
+        self.assertEqual(saved['intake']['answers'][0]['answer'],answers[0])
+        result=self.client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1')
+        self.assertEqual(result.status_code,200)
+        deck=Presentation(io.BytesIO(result.content));notes=deck.slides[0].notes_slide.notes_text_frame.text
+        self.assertIn('물류 적재 작업',notes);self.assertIn(answers[0],notes)
+
+    def test_intake_turn_integrity_and_unknown_conditions(self):
+        turn=self.post('intake',{'message':'물류 적재 작업'}).json()
+        self.assertEqual(self.post('intake',{'message':'작업','turn_id':turn['turn_id'],'answer':'혼합'}).status_code,422)
+        self.assertEqual(self.post('intake',{'answer':'질문없는 답변'}).status_code,422)
+        self.assertEqual(self.post('intake',{'turn_id':'0'*36,'answer':'수작업'}).status_code,404)
+        for answer in ['수작업입니다.','상자를 손으로 쌓습니다.','주변 환경은 모릅니다.']:
+            turn=self.post('intake',{'turn_id':turn['turn_id'],'answer':answer}).json()
+        self.assertEqual(turn['status'],'ready');self.assertNotIn('지게차',turn['work_text'])
+        self.assertTrue(self.post('search',{'work_text':turn['work_text']}).json()['insufficient'])
+        data={**self.data,'work_text':turn['work_text'],'intake_id':turn['turn_id'],'reference_ids':['overview']}
+        preview=self.post('preview',data).json()
+        self.assertEqual(preview['mode'],'general_tbm_only')
+        self.assertIn('기본 TBM 진행안',preview['review_text'])
+        saved=self.post('documents',{**self.save,**data,'preview_id':preview['preview_id'],'review_text':preview['review_text']}).json()
+        self.assertEqual(saved['source_mode'],'general_tbm_only')
+        self.assertEqual(self.client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1').status_code,200)
+
+    def test_equipment_variants_and_negated_equipment(self):
+        from tbm_reference_mvp.intake import equipment_tags
+        for query,tag in [('forklift pallet loading','지게차'),('컨베어 청소','컨베이어'),('crane lifting','크레인')]:
+            self.assertEqual(equipment_tags(query),{tag})
+        for query in ('지게차 없이 수작업으로 상자 적재','without forklift, stack boxes by hand'):
+            result=self.post('search',{'work_text':query}).json()
+            self.assertTrue(result['insufficient']);self.assertTrue(result['general_guides'][0]['selectable'])
+
+    def test_equipment_inference_requires_explicit_confirmation(self):
+        first=self.post('intake',{'message':'물류 적재 작업'}).json()
+        inferred=self.post('intake',{'turn_id':first['turn_id'],'answer':'앞에 포크 두 개가 달린 전동 운반장비입니다.'}).json()
+        self.assertEqual(inferred['field'],'equipment_confirmation')
+        self.assertNotIn('지게차',inferred['work_text'])
+        accepted=self.post('intake',{'turn_id':inferred['turn_id'],'answer':'네 맞습니다.'}).json()
+        self.assertTrue(accepted['equipment_inference']['confirmed'])
+        self.assertIn('사용자가 확인한 장비명: 지게차',accepted['work_text'])
+        rejected=self.post('intake',{'turn_id':inferred['turn_id'],'answer':'아니요 손수레입니다.'}).json()
+        self.assertFalse(rejected['equipment_inference']['confirmed'])
+        self.assertNotIn('사용자가 확인한 장비명: 지게차',rejected['work_text'])
+
+    def test_irrelevant_question_uses_labelled_reviewed_fallback(self):
+        original=Provider.json_chat
+        async def irrelevant(self,*args):
+            if 'missing_condition' in args[1]:return json.dumps({'question':'작업자 이름은 무엇인가요?'})
+            return await original(self,*args)
+        Provider.json_chat=irrelevant
+        try:
+            turn=self.post('intake',{'message':'물류 적재 작업'}).json()
+            self.assertEqual(turn['question_origin'],'reviewed_question_fallback')
+            self.assertIn('장비',turn['question'])
+        finally:Provider.json_chat=original
+
+    def test_model_endpoint_cannot_forward_to_external_host(self):
+        from unittest.mock import patch
+        from tbm_reference_mvp.model import TBMModel
+        with patch.dict('os.environ',{'TBM_MVP_MODEL_ENDPOINT':'https://external.example/v1/chat/completions'}):
+            with self.assertRaises(ValueError):TBMModel()
+
+    def test_uncertain_equipment_gets_one_more_name_question(self):
+        original=Provider.json_chat
+        async def uncertain(self,*args):
+            if 'available_reference_topics' in args[1]:return json.dumps({'candidate':'unknown','quote':args[1]['description']})
+            if args[1].get('missing_condition')=='equipment_name':return json.dumps({'question':'실제 장비의 이름이나 명칭은 무엇인가요?'})
+            return await original(self,*args)
+        Provider.json_chat=uncertain
+        try:
+            turn=self.post('intake',{'message':'물류 적재 작업'}).json()
+            turn=self.post('intake',{'turn_id':turn['turn_id'],'answer':'전동 운반장비입니다.'}).json()
+            self.assertEqual(turn['field'],'equipment_name')
+            turn=self.post('intake',{'turn_id':turn['turn_id'],'answer':'지게차입니다.'}).json()
+            self.assertEqual(turn['field'],'method')
+            for answer in ['팔레트를 적재합니다.','실내 창고입니다.']:
+                turn=self.post('intake',{'turn_id':turn['turn_id'],'answer':answer}).json()
+            self.assertEqual(turn['status'],'ready');self.assertIn('지게차입니다.',turn['work_text'])
+        finally:Provider.json_chat=original
 
 if __name__=='__main__':unittest.main()

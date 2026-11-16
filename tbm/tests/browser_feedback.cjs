@@ -11,15 +11,13 @@ async function main(){
  try{
   await page.goto(report.origin+'/');await expect(page.locator('#status')).toContainText('연결됨');
   let requests=0;page.on('request',request=>{if(new URL(request.url()).pathname==='/api/search')requests++;});
-  await page.locator('#work').fill(report.input);await page.locator('#search').click();
+  await page.locator('#work').fill('지게차로 팔레트를 적재합니다.');await page.locator('#search').click();
   await expect(page.locator('#search-feedback')).toContainText('검색이 아직 실행되지 않았습니다');
   await expect(page.locator('#results')).toContainText('작업조건을 직접 확인');
   expect(requests).toBe(0);report.unconfirmed_explained_without_request=true;
-  await page.locator('#confirmed').check();await page.locator('#search').click();
-  await expect(page.locator('#results .warning')).toContainText('사용 장비와 작업방법');
-  await expect(page.locator('#search-feedback')).toContainText('직접 근거 0건');
-  await expect(page.locator('#preview-help')).toContainText('직접 근거가 없어');
-  await expect(page.locator('#preview')).toBeDisabled();report.generic_work_explains_missing_evidence=true;
+  await page.locator('#work').fill(report.input);await page.locator('#search').click();
+  await expect(page.locator('#intake-answer-box')).toBeVisible({timeout:180000});
+  await expect(page.locator('#intake-question')).toContainText('?');report.generic_work_starts_llm_questions=true;
   await page.screenshot({path:path.join(output,'generic-work-explanation.png'),fullPage:true});
   await page.locator('#work').fill('지게차로 팔레트를 적재합니다.');
   await expect(page.locator('#confirmed')).not.toBeChecked();
