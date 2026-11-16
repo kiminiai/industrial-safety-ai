@@ -9,6 +9,7 @@ import {
 
 import {newRequestKey} from "../api/risk-api.mjs";
 import SiteEditor from "../components/SiteEditor";
+import {telemetry} from '../telemetry';
 
 import "../styles/pages.css";
 
@@ -58,6 +59,7 @@ export default function TaskInputPage() {
 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    useEffect(()=>{telemetry.enter('assessment','a');},[]);
 
     // 현장 목록 불러오기
     useEffect(() => {
@@ -243,7 +245,9 @@ export default function TaskInputPage() {
         setBusy(true);
 
         try {
-            await searchRisk(message);
+            telemetry.enter('assessment','a');
+            await telemetry.wait(()=>searchRisk(message));
+            telemetry.enter('assessment','b');
         } catch (e) {
             setError(errorMessage(e));
             addMessage(
@@ -314,11 +318,11 @@ export default function TaskInputPage() {
                 };
             }
 
-            const d = await getApi().draftFromSelection(
+            const d = await telemetry.wait(()=>getApi().draftFromSelection(
                 inputText,
                 refs,
                 generation.current.key
-            );
+            ));
 
             setDraft(d);
             setPicks([]);
@@ -355,7 +359,7 @@ export default function TaskInputPage() {
         setError("");
 
         try {
-            const preview = await getApi().previewAssessment(
+            const preview = await telemetry.wait(()=>getApi().previewAssessment(
                 draft.run_id,
                 {
                     site_id: site,
@@ -365,7 +369,7 @@ export default function TaskInputPage() {
                     author_name: author.trim() || null,
                     selected_candidate_indexes: picks,
                 }
-            );
+            ));
 
             navigate("/assessment/draft", {
                 state: {

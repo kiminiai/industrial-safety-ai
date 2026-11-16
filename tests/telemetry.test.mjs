@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createStepTracker} from '../src/telemetry/tracker.mjs';
+
+function setup(overrides={}) {
+ let clock=0,id=0;const delivered=[],data=new Map();
+ const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ const config={storage,send:async e=>{delivered.push(structuredClone(e));return {ok:true,status:200};},
+  uuid:()=>`uuid-${++id}`,now:()=>clock,utc:()=>1794783600000+clock,uiVersion:'ui-1',group:'verification',...overrides};
+ return {config,delivered,storage,advance:n=>{clock+=n;},tracker:createStepTracker(config)};
+}
+
+test('one attempt follows A-B-C-D, repeated mount does not duplicate entry, success alone completes',async()=>{
+ const {tracker:t,delivered,advance}=setup();
+ t.enter('assessment','a');t.enter('assessment','a');advance(1000);
+ t.enter('assessment','b');advance(2000);t.enter('assessment','c');advance(3000);
+ t.enter('assessment','d');advance(500);t.finish('assessment');await t.flush();
+ assert.deepEqual(delivered.filter(e=>e.event_type==='step_enter').map(e=>e.step_id),['a','b','c','d']);
+ assert.equal(new Set(delivered.map(e=>e.attempt_id)).size,1);
+ assert.equal(delivered.at(-1).event_type,'flow_complete');
+ assert.equal(delivered.at(-1).elapsed_ms,500);
+ assert(delivered.every(e=>e.flow_version==='assessment-v1-verification'));
+ assert(delivered.every((e,i)=>e.event_index===i+1));
+ t.enter('assessment','a');await t.flush();assert.notEqual(delivered.at(-1).attempt_id,delivered[0].attempt_id);
+});
+
+test('hidden time is elapsed only, waits are cumulative and do not double count',async()=>{
+ const {tracker:t,delivered,advance}=setup();t.enter('assessment','a');advance(1000);
+ t.setActive(false);advance(5000);t.setActive(true);
+ await t.waitFor(async()=>{advance(2000);});t.heartbeat();await t.flush();
+ const e=delivered.at(-1);assert.equal(e.elapsed_ms,8000);assert.equal(e.active_ms,3000);assert.equal(e.wait_ms,2000);
+ assert(!delivered.some(e=>e.outcome==='abandoned'));
+});
+
+test('failed delivery retries the identical event, reload resumes attempt with new visit',async()=>{
+ let online=false;const received=[];
+ const s=setup({send:async e=>{received.push(structuredClone(e));if(!online)throw Error('offline');return {ok:true};}});
+ s.tracker.enter('assessment','a');await s.tracker.flush();const first=received[0];
+ s.advance(1000);s.tracker.exit('unknown');await s.tracker.flush();online=true;
+ const restored=createStepTracker(s.config);restored.enter('assessment','b');await restored.flush();
+ assert.deepEqual(received.find(e=>e.event_id===first.event_id),first);
+ assert.equal(received.at(-1).attempt_id,first.attempt_id);
+ assert.notEqual(received.at(-1).step_visit_id,first.step_visit_id);
+ assert.equal(restored.snapshot().pending,0);
+});
+
+test('business errors are rethrown, recorded as codes only and never completed',async()=>{
+ const s=setup(),t=s.tracker;t.enter('assessment','d');
+ const error=Object.assign(new Error('private work text'),{code:'VERSION_CONFLICT',requestId:'request-1'});
+ await assert.rejects(t.waitFor(async()=>{s.advance(100);throw error;}),e=>e===error);await t.flush();
+ assert.equal(s.delivered.at(-1).event_type,'error');assert.equal(s.delivered.at(-1).error_code,'VERSION_CONFLICT');
+ assert(!JSON.stringify(s.delivered).includes('private work text'));
+ assert(!s.delivered.some(e=>e.event_type==='flow_complete'));
+});
+
+test('Excel is a separate completion on the saved attempt; invalid queues are bounded',async()=>{
+ const s=setup(),t=s.tracker;t.enter('assessment','d');t.finish('assessment');
+ t.enter('assessment','excel',{resume:true});t.finish('assessment',{whole:false});await t.flush();
+ assert.equal(new Set(s.delivered.map(e=>e.attempt_id)).size,1);
+ assert.equal(s.delivered.at(-1).event_type,'step_complete');
+ const blocked=setup({send:async()=>({ok:false,status:503})});blocked.tracker.enter('tbm','a');
+ for(let i=0;i<250;i++)blocked.tracker.heartbeat();await blocked.tracker.flush();
+ assert(blocked.tracker.snapshot().pending<=200);assert(blocked.tracker.snapshot().lost>0);
+});
