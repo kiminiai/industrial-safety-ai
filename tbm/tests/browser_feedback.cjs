@@ -24,6 +24,9 @@ async function main(){
   await page.locator('#confirmed').check();await page.locator('#search').click();
   await expect(page.locator('.reference:not(:disabled)')).toHaveCount(1);
   await page.locator('.reference:not(:disabled)').check();await expect(page.locator('#preview')).toBeEnabled();report.specific_work_returns_selectable_source=true;
+  await page.route('**/api/search',route=>route.fulfill({status:403,body:'Session token required'}),{times:1});
+  await page.locator('#search').click();await expect(page.locator('.reference:not(:disabled)')).toHaveCount(1);
+  await expect(page.locator('#work')).toHaveValue('지게차로 팔레트를 적재합니다.');report.session_refresh_preserves_input=true;
   await page.route('**/api/search',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'시험용 검색 장애'})}),{times:1});
   await page.locator('#search').click();await expect(page.locator('#search-feedback')).toContainText('시험용 검색 장애');
   await expect(page.locator('#results')).toContainText('시험용 검색 장애');report.network_failure_explained_in_results=true;

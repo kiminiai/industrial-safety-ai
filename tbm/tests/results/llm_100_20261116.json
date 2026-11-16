@@ -1,0 +1,3698 @@
+{
+  "finished_at": "2026-11-16T13:13:52.768302+00:00",
+  "real_model": true,
+  "model": "Qwen2.5-1.5B-Instruct Q4_K_M, separate llama.cpp, CPU 2 threads",
+  "scope": "20 work types x 5 wording/environment combinations; actual model/API/MySQL/PPTX. Separate from team HTTPS browser checks.",
+  "unique_scenarios": 100,
+  "final_passed": 100,
+  "completed_attempts": 127,
+  "missing_ids": [],
+  "modes": {
+    "grounded_llm_questions": 60,
+    "general_tbm_only": 40
+  },
+  "question_origins": {
+    "llm_generated": 242,
+    "reviewed_question_fallback": 23,
+    "llm_hypothesis_confirmation": 10
+  },
+  "intake_versions": {
+    "tbm-condition-dialogue-v2": 100
+  },
+  "required_intake_version": "tbm-condition-dialogue-v2",
+  "earlier_failures": [
+    {
+      "case_id": "013",
+      "error": "",
+      "round": 1
+    },
+    {
+      "case_id": "014",
+      "error": "Expected equipment source not found",
+      "round": 1
+    },
+    {
+      "case_id": "015",
+      "error": "",
+      "round": 1
+    }
+  ],
+  "runtime_code_hashes": {
+    "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c": 100
+  },
+  "wrong_equipment_hypotheses": 0,
+  "safety_expert_review": false,
+  "results": [
+    {
+      "id": "001",
+      "passed": true,
+      "input": "물류 적재 작업",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "지게차를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 적재 작업을 위해 어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "팔레트에 박스를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "0883fbf7-2225-4339-974a-537a924cbbb2",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "001-0883fbf7-2225-4339-974a-537a924cbbb2.pptx",
+      "seconds": 11.85,
+      "sha256": "c73b6464df0aaa3d34fe9254fa8bff0cbad00cbfd09e3c2d3683bffefc259337",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "002",
+      "passed": true,
+      "input": "창고 물건을 옮깁니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "창고에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "포크리프트를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "창고 물건을 옮기는데 어떤 방법을 사용하나요?",
+          "answer": "팔레트에 실린 상자를 운반합니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "c1250667-dde1-43aa-aea1-5f6dcf6fcb4c",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "002-c1250667-dde1-43aa-aea1-5f6dcf6fcb4c.pptx",
+      "seconds": 16.48,
+      "sha256": "377d096e57b4f7493cdb8e077182930e483a138a0e5dcc63b4d852630eefe7be",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "003",
+      "passed": true,
+      "input": "출하장 상차를 준비합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "당신이 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "출하장 상차를 위해 어떤 대상을 어떤 방법으로 작업하나요?",
+          "answer": "팔레트를 차량 적재 위치로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "e0e7de97-3ee6-4790-b7d1-710efa34c9ee",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "003-e0e7de97-3ee6-4790-b7d1-710efa34c9ee.pptx",
+      "seconds": 11.43,
+      "sha256": "35d1827b2dda3090437959fe90262dfaa37ce51756c8edd89b1aac0f2340f8c9",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "004",
+      "passed": true,
+      "input": "물품 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "물품 이송 작업에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베이어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물품이 어떻게 이송될까요?",
+          "answer": "벨트로 상자를 이송합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "1fb28301-d4b5-4b8b-ab5e-067b7dd3d2e8",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "004-1fb28301-d4b5-4b8b-ab5e-067b7dd3d2e8.pptx",
+      "seconds": 11.96,
+      "sha256": "ca2a51ddd5aea31dd1772a22e534280ea14b6c49bf9074dbe79d122404f29c1f",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "005",
+      "passed": true,
+      "input": "물류 라인을 정비합니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "물류 라인의 주변 작업환경은 어떻게 되나요? 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "008ece0c-cd03-4af5-aaf7-7a948fa36e18",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "005-008ece0c-cd03-4af5-aaf7-7a948fa36e18.pptx",
+      "seconds": 10.91,
+      "sha256": "b566864de08e55ae16bdbbae9c42c1738cf572b080f286004265165c7fd3e848",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "006",
+      "passed": true,
+      "input": "자재를 들어 올리는 작업입니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "크레인을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "크레인을 사용하여 자재를 어떻게 올릴까요?",
+          "answer": "줄걸이로 묶은 중량물을 인양합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "bd86f865-e898-4197-9589-f17c7086c87f",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "006-bd86f865-e898-4197-9589-f17c7086c87f.pptx",
+      "seconds": 12.9,
+      "sha256": "f44df60fa188ffcbe8f11048476e363ea832a58df955b3f3fb914cdc3395d94d",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "007",
+      "passed": true,
+      "input": "하역 작업을 준비합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "crane을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "하역 작업을 준비할 때 어떤 대상과 방법을 사용하나요?",
+          "answer": "중량물을 인양하여 지정 위치에 내립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "9bd72dfd-69ec-4861-9d67-e2ada1501256",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "007-9bd72dfd-69ec-4861-9d67-e2ada1501256.pptx",
+      "seconds": 12.82,
+      "sha256": "73069e056628b1cd10f60f4d22be785d875fe0960110873f7d64b1d90bb2e6d5",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "008",
+      "passed": true,
+      "input": "재고를 정리하려고 합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "재고를 정리하려고 하는데 어떤 대상을 어떤 방법으로 작업하나요?",
+          "answer": "선반 위 박스를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "reviewed_question_fallback"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "2f2901d8-6ff0-466b-b651-03b37dc54254",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "008-2f2901d8-6ff0-466b-b651-03b37dc54254.pptx",
+      "seconds": 10.13,
+      "sha256": "89f0aabfb802be9331c4ea0dc6c00787cd16f7885d0a8626e18232129d0c841e",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "009",
+      "passed": true,
+      "input": "상자 적재를 준비합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "별도 장비 없이 수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "주변 작업환경은 어떻게 되어 있나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "767fb134-3068-43ce-9f04-2b514bb86e90",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "009-767fb134-3068-43ce-9f04-2b514bb86e90.pptx",
+      "seconds": 6.09,
+      "sha256": "748ca6e1984eb53ba4d7682b9fcf4bcb6a42dcef33448e1a260575e33bbdde90",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "010",
+      "passed": true,
+      "input": "손수레로 물품을 운반합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "손수레로 어떤 물품을 운반하나요?",
+          "answer": "상자를 손수레에 싣고 이동합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "b4a187d3-6ad0-4059-b3e6-6d07b3a35218",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "010-b4a187d3-6ad0-4059-b3e6-6d07b3a35218.pptx",
+      "seconds": 6.52,
+      "sha256": "71d24fda8c4516b241dd58c9bbe5ed919d37d097f4971c56616245cc48702ea8",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "011",
+      "passed": true,
+      "input": "롤테이너 정리 작업입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "롤테이너 정리 작업에서 어떤 대상과 어떤 방법을 사용하나요?",
+          "answer": "롤테이너의 물품을 꺼내 선반으로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "0f2bd1f6-633e-4362-b139-b779c19c4b07",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "011-0f2bd1f6-633e-4362-b139-b779c19c4b07.pptx",
+      "seconds": 6.6,
+      "sha256": "2510ea8c7772151bb6f38f304f267153bf03095321b979b6a89584b93969310c",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "012",
+      "passed": true,
+      "input": "이동식 선반 재고 정리입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "이동식 선반 재고 정리 작업에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업으로 진행합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "이동식 선반을 어떻게 재고 정리할까요?",
+          "answer": "선반에 있는 박스를 정리합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장이 어디에 위치하고, 주변에는 보행자나 다른 작업이 진행되는지 확인할 수 있나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "5e3f826b-ce0d-4540-82ca-386a42c8f7f1",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "012-5e3f826b-ce0d-4540-82ca-386a42c8f7f1.pptx",
+      "seconds": 12.66,
+      "sha256": "4da578f56808f7fe7176099c7634f7619e02c3165effdcaa125b7030cff49970",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "013",
+      "passed": true,
+      "input": "보관 물건을 적재하려고 합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "앞에 포크 두 개가 달린 전동 운반장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘지게차’일 가능성이 있습니다. 실제 사용하는 장비가 지게차 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "포크 두 개를 사용하여 어떤 물건을 적재하려고 합니다?",
+          "answer": "팔레트에 박스를 올려 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "82ec7b15-8941-47fa-9919-be437eec0bfb",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "013-82ec7b15-8941-47fa-9919-be437eec0bfb.pptx",
+      "seconds": 20.33,
+      "sha256": "1fc9431eba4c568743d65c6c0e09a8c72bc43942c216b0d922c2d044b88d1442",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "014",
+      "passed": true,
+      "input": "연속 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "당신이 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "모터로 움직이는 벨트가 상자를 연속으로 이송하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "컨베이어",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트를 따라 상자를 운반합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "19653839-44a8-4db3-a4a4-3eb70f382c9e",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "014-19653839-44a8-4db3-a4a4-3eb70f382c9e.pptx",
+      "seconds": 21.56,
+      "sha256": "43775b6b59c57c850ee7122ac497e720603091f2894dfd03bbeedcb4dc72b1c3",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "015",
+      "passed": true,
+      "input": "큰 자재를 옮기려 합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "큰 자재를 옮기려 하는데, 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "천장에 중량물을 매달아 위아래로 인양하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘크레인’일 가능성이 있습니다. 실제 사용하는 장비가 크레인 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "큰 자재를 옮기려 하는데 어떤 방법을 사용하겠습니까?",
+          "answer": "자재를 매달아 들어 올립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "1ff8c3ea-c95a-4195-b6d5-35ee5fdff6e3",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "015-1ff8c3ea-c95a-4195-b6d5-35ee5fdff6e3.pptx",
+      "seconds": 32.77,
+      "sha256": "87d05d57bb4f5b3270409317d64addb75f99396eb45b433e3099075f42940dd2",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "016",
+      "passed": true,
+      "input": "물류 작업을 시작합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "사용 장비는 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "정확한 장비명은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 작업을 시작할 때 어떤 대상과 방법을 사용하나요?",
+          "answer": "물품을 정리하는 작업이며 세부 방법은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "6f1cd195-3fab-4557-8b1f-609d8f5c42cb",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "016-6f1cd195-3fab-4557-8b1f-609d8f5c42cb.pptx",
+      "seconds": 13.94,
+      "sha256": "6dea1bd58d087f4014befa2e129abedd2a044143ac2b13dc570cad2d5e05d6b3",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "017",
+      "passed": true,
+      "input": "지게차 없이 수작업으로 상자를 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "edaf7b16-0915-4809-8ec7-f9a9d732e046",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "017-edaf7b16-0915-4809-8ec7-f9a9d732e046.pptx",
+      "seconds": 4.7,
+      "sha256": "0f4ab41b111a09264cc0c0977ef2eb00cf571d5402204d83aba8ccb604950802",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "018",
+      "passed": true,
+      "input": "warehouse pallet loading",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "pallet을 어떤 방법으로 warehouse에装载할까요?",
+          "answer": "팔레트에 상자를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "78ca7ba4-d804-4c4a-ab39-15b85f316563",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "018-78ca7ba4-d804-4c4a-ab39-15b85f316563.pptx",
+      "seconds": 10.73,
+      "sha256": "3e64508f61bb417f693c19a3885d1130306c6604a3dc066c9104c88fc71dc0ed",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "019",
+      "passed": true,
+      "input": "conveyor cleaning before work",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "method",
+          "question": "설비의 어느 부분을 어떤 방법으로 청소·정비하나요? 설비 가동 상태도 알려주시겠어요?",
+          "answer": "정지한 설비의 이물질을 제거합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "deb621b9-73c2-4b08-b896-3c6dd205a82f",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "019-deb621b9-73c2-4b08-b896-3c6dd205a82f.pptx",
+      "seconds": 12.8,
+      "sha256": "2cdc4339b1ff12ae972a04c8dabab5d8ad511e73a309e54593089f3458932cba",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "020",
+      "passed": true,
+      "input": "크레인은 사용하지 않고 수작업으로 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "크레인은 사용되지 않습니다. 수작업으로 어떤 대상과 방법을 사용하나요?",
+          "answer": "상자를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 보행자 동선이 겹칩니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "59e7009f-1ed3-48fd-9380-853e0a8c9fa3",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "020-59e7009f-1ed3-48fd-9380-853e0a8c9fa3.pptx",
+      "seconds": 6.87,
+      "sha256": "706f16e8ffb0accaed6e45ea3a2c8c81925a9c9cd8f2bcece6fdad938f60c5f6",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "021",
+      "passed": true,
+      "input": "오늘 준비할 업무: 물류 적재 작업",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "물류 적재 작업을 위해 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "지게차를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 적재 작업을 위해 어떤 대상을 어떤 방법으로 작업하나요?",
+          "answer": "팔레트에 박스를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "b09f1408-db6e-407b-9c4a-3ae27b52b6dd",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "021-b09f1408-db6e-407b-9c4a-3ae27b52b6dd.pptx",
+      "seconds": 21.13,
+      "sha256": "87369b39728c76e65d81db1531d2d59e56232ad0dc89d0773f611ca47bd5be0e",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "022",
+      "passed": true,
+      "input": "오늘 준비할 업무: 창고 물건을 옮깁니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "창고에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "포크리프트를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "창고 물건을 옮기는데 어떤 방법을 사용하나요?",
+          "answer": "팔레트에 실린 상자를 운반합니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "791192f7-ea20-43c3-bf8e-968e82f92c68",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "022-791192f7-ea20-43c3-bf8e-968e82f92c68.pptx",
+      "seconds": 16.66,
+      "sha256": "a4b10c4bd8da5fbeb141b540651d16124beeab853350cc57f7df8f5418a2071a",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "023",
+      "passed": true,
+      "input": "오늘 준비할 업무: 출하장 상차를 준비합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "출하장 상차를 준비할 때 어떤 대상을 어떤 방법으로 작업하나요?",
+          "answer": "팔레트를 차량 적재 위치로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장은 어디에 위치하고 있으며, 주변에는 다른 작업자가 있나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "3e4553f8-5ded-4ef2-8d5a-60f44953f880",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "023-3e4553f8-5ded-4ef2-8d5a-60f44953f880.pptx",
+      "seconds": 20.64,
+      "sha256": "07bd16c836a5144bb555fa015dec1f412e3a73de5ed4307a71b9a8f7223e9e27",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "024",
+      "passed": true,
+      "input": "오늘 준비할 업무: 물품 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베이어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트로 상자를 이송합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "물품 이송 작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "99992508-234d-4185-991d-3ba083cd3570",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "024-99992508-234d-4185-991d-3ba083cd3570.pptx",
+      "seconds": 19.54,
+      "sha256": "52b1bffed0e2ce2ce43936c6a9049f70a98c2c68f7c3f90a223b3a48482e87c2",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "025",
+      "passed": true,
+      "input": "오늘 준비할 업무: 물류 라인을 정비합니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "물류 라인을 정비할 때 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "reviewed_question_fallback"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "481e55a5-0ed1-47c1-a5f3-b9aec652b483",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "025-481e55a5-0ed1-47c1-a5f3-b9aec652b483.pptx",
+      "seconds": 11.4,
+      "sha256": "76406b3d00fe6e64e84a7fbeace50aa0b760c236938d08ad3e6f3ce1e2d0573b",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "026",
+      "passed": true,
+      "input": "오늘 준비할 업무: 자재를 들어 올리는 작업입니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "크레인을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "크레인을 사용해서 자재를 어떻게 들어 올릴까요?",
+          "answer": "줄걸이로 묶은 중량물을 인양합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "800f9d25-7380-48ce-92fc-2d7d6a6aaada",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "026-800f9d25-7380-48ce-92fc-2d7d6a6aaada.pptx",
+      "seconds": 14.83,
+      "sha256": "6f3ab11da9eba05b6996a1c1f506867f1727f89b6e5a6725657481507b59d24d",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "027",
+      "passed": true,
+      "input": "오늘 준비할 업무: 하역 작업을 준비합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "crane을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "하역 작업을 준비할 때 어떤 대상과 방법을 사용하나요?",
+          "answer": "중량물을 인양하여 지정 위치에 내립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "0dc7bd51-0bb0-453d-8f5b-0363426260c3",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "027-0dc7bd51-0bb0-453d-8f5b-0363426260c3.pptx",
+      "seconds": 14.41,
+      "sha256": "78dce6add848ad64eb34d5ed94ee13ecfc75402a5146d3e7bcdb79133b0e302e",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run4-v2-regression"
+    },
+    {
+      "id": "028",
+      "passed": true,
+      "input": "오늘 준비할 업무: 재고를 정리하려고 합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "재고 정리 작업에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "재고를 정리하는 방법은 무엇인가요?",
+          "answer": "선반 위 박스를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "48e011c3-d663-4b0e-8018-05b56adff850",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "028-48e011c3-d663-4b0e-8018-05b56adff850.pptx",
+      "seconds": 10.92,
+      "sha256": "8764d923827c4afa21b814f11a97dab12dcdbf3bc20d0f93ba1142ec3161ce97",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "029",
+      "passed": true,
+      "input": "오늘 준비할 업무: 상자 적재를 준비합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "별도 장비 없이 수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "4e3f3563-3056-458a-86e7-34e8e8df09d8",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "029-4e3f3563-3056-458a-86e7-34e8e8df09d8.pptx",
+      "seconds": 9.1,
+      "sha256": "f5411e7a92379d7061b72f5c5f061f222f7cd574ff093d2a38c02a08ecca6f1d",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "030",
+      "passed": true,
+      "input": "오늘 준비할 업무: 손수레로 물품을 운반합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "손수레로 어떤 물품을 운반하나요?",
+          "answer": "상자를 손수레에 싣고 이동합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "2bfe9484-978e-4693-bd1c-5da788d51904",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "030-2bfe9484-978e-4693-bd1c-5da788d51904.pptx",
+      "seconds": 7.06,
+      "sha256": "2ea22893625a539f466da055c0ac5d016b827eea0dd723c44a67ad7fd7bd8cfa",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "031",
+      "passed": true,
+      "input": "오늘 준비할 업무: 롤테이너 정리 작업입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "롤테이너의 물품을 꺼내 선반으로 옮깁니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "bacb1730-bfad-4044-ac92-fa521418a3ff",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "031-bacb1730-bfad-4044-ac92-fa521418a3ff.pptx",
+      "seconds": 8.63,
+      "sha256": "6a6d1eafeaad89c957e1e6a3ac5aac0f708484b850a6ca41da304aeb9b05d24d",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "032",
+      "passed": true,
+      "input": "오늘 준비할 업무: 이동식 선반 재고 정리입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "이동식 선반 재고 정리 작업에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업으로 진행합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "이동식 선반 재고 정리 작업을 어떤 방법으로 진행하나요?",
+          "answer": "선반에 있는 박스를 정리합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "e497e63d-f680-414a-afed-3dfa574152e1",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "032-e497e63d-f680-414a-afed-3dfa574152e1.pptx",
+      "seconds": 10.89,
+      "sha256": "dc6339b9b93b4af0afd85834a235530281c5c0c5315e5d0114dbad5498b7945b",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "033",
+      "passed": true,
+      "input": "오늘 준비할 업무: 보관 물건을 적재하려고 합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "보관 물건을 적재하려는 작업에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "앞에 포크 두 개가 달린 전동 운반장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘지게차’일 가능성이 있습니다. 실제 사용하는 장비가 지게차 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "팔레트에 박스를 올려 옮깁니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "f8594622-2b5a-4034-8f69-9acebea16cec",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "033-f8594622-2b5a-4034-8f69-9acebea16cec.pptx",
+      "seconds": 34.65,
+      "sha256": "467ee82e144ff38f0450b193edaecc798557c33fb1d5e796839243a4d49f74f5",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "034",
+      "passed": true,
+      "input": "오늘 준비할 업무: 연속 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "연속 이송 작업을 위해 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "모터로 움직이는 벨트가 상자를 연속으로 이송하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "컨베이어",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트를 따라 상자를 운반합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "d0570aa1-1083-44ba-9dcf-3201033bb542",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "034-d0570aa1-1083-44ba-9dcf-3201033bb542.pptx",
+      "seconds": 26.3,
+      "sha256": "8c4f081083f1b114ceb247f39309517e4363baf64d463dd316dc498c8ac1cfc9",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "035",
+      "passed": true,
+      "input": "오늘 준비할 업무: 큰 자재를 옮기려 합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "큰 자재를 옮기는데 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "천장에 중량물을 매달아 위아래로 인양하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘크레인’일 가능성이 있습니다. 실제 사용하는 장비가 크레인 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "큰 자재를 옮기려 하는 방법은 무엇인가요?",
+          "answer": "자재를 매달아 들어 올립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "47ab64cb-712e-45d1-b9c9-577e0ddfaa49",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "035-47ab64cb-712e-45d1-b9c9-577e0ddfaa49.pptx",
+      "seconds": 24.96,
+      "sha256": "eb1867672ed5196b748c3a71986fbfa72eff13f554f6f95972eecddbb05c247c",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "036",
+      "passed": true,
+      "input": "오늘 준비할 업무: 물류 작업을 시작합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "사용 장비는 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "정확한 장비명은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 작업을 시작할 때 어떤 대상과 방법을 사용하나요?",
+          "answer": "물품을 정리하는 작업이며 세부 방법은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "물류 작업장의 주변에는 어떤 보행자들이 있나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "672e82eb-ce08-4751-bfad-33e09639d4af",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "036-672e82eb-ce08-4751-bfad-33e09639d4af.pptx",
+      "seconds": 24.44,
+      "sha256": "985ff99681148cd4cf174fd5f331a2d83c5320d19e7436e89e2f7877c29a6c29",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "037",
+      "passed": true,
+      "input": "오늘 준비할 업무: 지게차 없이 수작업으로 상자를 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "1227f2d7-2b6b-4f42-8b01-2d80e5aaeed5",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "037-1227f2d7-2b6b-4f42-8b01-2d80e5aaeed5.pptx",
+      "seconds": 4.94,
+      "sha256": "cda0881e9282282dda0583041840c20e796d641f02944f95d774e5b4f055517c",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "038",
+      "passed": true,
+      "input": "오늘 준비할 업무: warehouse pallet loading",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "pallet을 어떤 방법으로 로드할까요?",
+          "answer": "팔레트에 상자를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "5f3efe80-4b42-4703-b3a6-6d925bc2a2b5",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "038-5f3efe80-4b42-4703-b3a6-6d925bc2a2b5.pptx",
+      "seconds": 19.72,
+      "sha256": "988a301551ae58bebc6a5a5b1c3940241f255c0abf802af48c4a5da4958e12c2",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "039",
+      "passed": true,
+      "input": "오늘 준비할 업무: conveyor cleaning before work",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "method",
+          "question": "conveyor cleaning 방법은 무엇인가요?",
+          "answer": "정지한 설비의 이물질을 제거합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "설비 주변에는 다른 작업이 진행 중인가요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "8448522b-a688-4bef-9fdd-e56a2825d188",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "039-8448522b-a688-4bef-9fdd-e56a2825d188.pptx",
+      "seconds": 14.31,
+      "sha256": "7c6c2f96b60b60646948eee9608ccf5e7b8bc61ab572b33ff2372ab96b150c53",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "040",
+      "passed": true,
+      "input": "오늘 준비할 업무: 크레인은 사용하지 않고 수작업으로 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "상자를 손으로 재배치합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실외 적재 구역이며 바닥에 경사가 있습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "eb626d58-bf1f-4705-8c28-28b2ee91e5e2",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "040-eb626d58-bf1f-4705-8c28-28b2ee91e5e2.pptx",
+      "seconds": 9.29,
+      "sha256": "95a3da01e26964132ca2e356bf2f4e00c62679183e88ecd9a691972910969860",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "041",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 물류 적재 작업",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "지게차를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 적재 작업을 어떻게 수행하나요?",
+          "answer": "팔레트에 박스를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "물류 적재 작업을 위해 작업장이 어디에 위치하고, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "8f2b3a42-8a32-427c-ba6e-598ad1aaba1c",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "041-8f2b3a42-8a32-427c-ba6e-598ad1aaba1c.pptx",
+      "seconds": 21.68,
+      "sha256": "52c1bd29e89cd187d62459270c90f6bd05dfd191ef1f9b025595d3e22f2a91be",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "042",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 창고 물건을 옮깁니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "창고 물건을 옮기는데 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "포크리프트를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "창고 물건을 옮기는데 어떤 방법을 사용하나요?",
+          "answer": "팔레트에 실린 상자를 운반합니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "db95ef1b-d71b-48d8-8fd2-6cd0c3d79965",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "042-db95ef1b-d71b-48d8-8fd2-6cd0c3d79965.pptx",
+      "seconds": 17.15,
+      "sha256": "8c3765ed71b0f85ec1aec9484b0c520d97ba45d2df449c4b9ef7706c671a881c",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "043",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 출하장 상차를 준비합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "TBM을 준비하기 위해 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "출하장 상차를 준비하는 작업 대상과 방법은 무엇입니까?",
+          "answer": "팔레트를 차량 적재 위치로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "9f61cb8c-f477-44db-b6e8-c51172477e40",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "043-9f61cb8c-f477-44db-b6e8-c51172477e40.pptx",
+      "seconds": 18.92,
+      "sha256": "1cb8c6e5e11f06f1272a0c161b3a97f289e26861b5395d291e4f05c52d71b508",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "044",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 물품 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베이어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트로 상자를 이송합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "물품 이송 작업의 주변 작업환경은 어떻게 되나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "73b4c686-c525-49c8-98eb-4542187cf852",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "044-73b4c686-c525-49c8-98eb-4542187cf852.pptx",
+      "seconds": 21.67,
+      "sha256": "3307d48630173945eae6b88548f5ad153ca2ab5581a30c5539397a43f1d893c9",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "045",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 물류 라인을 정비합니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "물류 라인을 정비할 때 주변 보행자나 다른 작업과 겹치는지 확인할 수 있나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "2c2bd598-adf9-4017-8be3-34737821d670",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "045-2c2bd598-adf9-4017-8be3-34737821d670.pptx",
+      "seconds": 9.69,
+      "sha256": "61b05d38d2855896bab0d9fc05364c3c93224189be0fd3767b90bb9ab8cd3d54",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "046",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 자재를 들어 올리는 작업입니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "크레인을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "크레인을 사용하여 작업 대상과 방법을 어떻게 준비하나요?",
+          "answer": "줄걸이로 묶은 중량물을 인양합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "f3cfba55-abc4-4eb1-abbe-7aa2a83750c8",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "046-f3cfba55-abc4-4eb1-abbe-7aa2a83750c8.pptx",
+      "seconds": 13.06,
+      "sha256": "87d81c0a47433694a4643e33379502cba24ec000566d8db77498fb897889c00a",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "047",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 하역 작업을 준비합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "TBM을 준비하기 위해 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "crane을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "중량물을 인양하여 지정 위치에 내립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "fdfb773d-7839-4b4f-b8e8-9aaaa6ee17e0",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "047-fdfb773d-7839-4b4f-b8e8-9aaaa6ee17e0.pptx",
+      "seconds": 12.75,
+      "sha256": "f1ca074af6778b4873c8c36b3c8c489ff0867033cc6b7563219815f144203bff",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "048",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 재고를 정리하려고 합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "선반 위 박스를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "de736a0c-1c9d-4409-abfa-5140af8f5cb0",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "048-de736a0c-1c9d-4409-abfa-5140af8f5cb0.pptx",
+      "seconds": 8.49,
+      "sha256": "c81dbb81322c25b719c667c66cd5b8857af72a9323310c8a6e0faf33a227cb66",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "049",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 상자 적재를 준비합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "별도 장비 없이 수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "09665762-3491-4669-9a90-702108687e9f",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "049-09665762-3491-4669-9a90-702108687e9f.pptx",
+      "seconds": 6.24,
+      "sha256": "04a6f076a15334388ed71f983273dd0f710f20fff27fe0f9e3044cc51fc70230",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "050",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 손수레로 물품을 운반합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "물품을 운반할 때 사용하는 손수레는 어떤 방식으로 물품을 운반하나요?",
+          "answer": "상자를 손수레에 싣고 이동합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "39e5d400-af0e-4888-8c72-2252526cea26",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "050-39e5d400-af0e-4888-8c72-2252526cea26.pptx",
+      "seconds": 6.45,
+      "sha256": "c0abfc5b4f43a89ca54b770ddbc53ab787b676599d53643fe9952ab0d94317b9",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "051",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 롤테이너 정리 작업입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "롤테이너의 물품을 꺼내 선반으로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "4f389193-a271-41a8-a7c8-000e3d424268",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "051-4f389193-a271-41a8-a7c8-000e3d424268.pptx",
+      "seconds": 6.59,
+      "sha256": "a1b4e910668fe3b843b1b0f1e1a6a06deac3b303ea84a9762bfd708a6af515d8",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "052",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 이동식 선반 재고 정리입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "이동식 선반 재고 정리 작업에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업으로 진행합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "먼저 어떤 대상을 어떤 방법으로 작업하나요?",
+          "answer": "선반에 있는 박스를 정리합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "e46461ea-be2e-415e-8870-ec4e9ab8692d",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "052-e46461ea-be2e-415e-8870-ec4e9ab8692d.pptx",
+      "seconds": 10.54,
+      "sha256": "0339633ef28d7acc694fff3542aed859175c449a64e36ab754caa9d3de144803",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "053",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 보관 물건을 적재하려고 합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "보관 물건을 적재하려고 하는데, 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "앞에 포크 두 개가 달린 전동 운반장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘지게차’일 가능성이 있습니다. 실제 사용하는 장비가 지게차 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "앞에 포크 두 개가 달린 전동 운반장비를 사용해보세요. 어떻게 작업을 진행하겠어요?",
+          "answer": "팔레트에 박스를 올려 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "53937d6d-9109-458d-b4b5-1fd60a9a36ff",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "053-53937d6d-9109-458d-b4b5-1fd60a9a36ff.pptx",
+      "seconds": 23.5,
+      "sha256": "16c8f7e1357a8e483069c02e809dbd773b1d44e78b2e81c0b98fdcec6b4db558",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "054",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 연속 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "당신이 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "모터로 움직이는 벨트가 상자를 연속으로 이송하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "컨베이어",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트를 따라 상자를 운반합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "299d4358-fc35-4cf1-b94c-5e14ada5252f",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "054-299d4358-fc35-4cf1-b94c-5e14ada5252f.pptx",
+      "seconds": 25.75,
+      "sha256": "2090a4de033eaf867b1dff187056f2fdf92a9a75aab829463f97494575cd36e5",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "055",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 큰 자재를 옮기려 합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "작업 중 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "천장에 중량물을 매달아 위아래로 인양하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘크레인’일 가능성이 있습니다. 실제 사용하는 장비가 크레인 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "큰 자재를 옮기려 하는 방법은 무엇입니까?",
+          "answer": "자재를 매달아 들어 올립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "9f76ea6a-7929-4583-9ea9-494bd644e4d2",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "055-9f76ea6a-7929-4583-9ea9-494bd644e4d2.pptx",
+      "seconds": 16.14,
+      "sha256": "91146608407deec6b05b89f4a1843d00f0e18e7cff7e12602d6b7020983ee797",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "056",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 물류 작업을 시작합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "사용 장비는 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "정확한 장비명은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "물품을 정리하는 작업이며 세부 방법은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "4d6266e6-477e-4198-baed-b67eb1ca752f",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "056-4d6266e6-477e-4198-baed-b67eb1ca752f.pptx",
+      "seconds": 15.41,
+      "sha256": "2e385dc43097be145189f368392c7d2e95c481f14fd0ec456edecc989ff1bdd9",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "057",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 지게차 없이 수작업으로 상자를 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "91d03191-1c54-4bc7-a94f-293c859e08d9",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "057-91d03191-1c54-4bc7-a94f-293c859e08d9.pptx",
+      "seconds": 5.56,
+      "sha256": "789cfdecac8ff83772bca2981c8b60ba220e35c37fa79bfdd23581675ed1779a",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "058",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. warehouse pallet loading",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "당신이 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "팔레트에 상자를 적재합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "1b163be0-1ac8-400f-8b6a-2dd8e61f73fe",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "058-1b163be0-1ac8-400f-8b6a-2dd8e61f73fe.pptx",
+      "seconds": 20.27,
+      "sha256": "2766d80efc610163c22b922cd49c128ca757a2171244e1fd50268834b524c680",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "059",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. conveyor cleaning before work",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "method",
+          "question": "conveyor cleaning 방법은 무엇인가요?",
+          "answer": "정지한 설비의 이물질을 제거합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "a33b81a7-6eaf-4ff7-bf8e-2454c86e04c4",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "059-a33b81a7-6eaf-4ff7-bf8e-2454c86e04c4.pptx",
+      "seconds": 11.48,
+      "sha256": "df723ea25b333e0555ddac98ca960b5e37c760ac0de3e5f14aa519ebb35db92e",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "060",
+      "passed": true,
+      "input": "다음 작업으로 TBM을 준비합니다. 크레인은 사용하지 않고 수작업으로 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "상자를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내에서 다른 작업자가 지나다니는 통로 옆입니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "ecdfd6ba-c6fb-4110-ad71-8f79d8490e01",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "060-ecdfd6ba-c6fb-4110-ad71-8f79d8490e01.pptx",
+      "seconds": 7.02,
+      "sha256": "d9ae091df1beea916d1c69150f4d7db799fe9a63a1209d33c2eea759b647a63b",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "061",
+      "passed": true,
+      "input": "작업 설명입니다. 물류 적재 작업",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "지게차를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 적재 작업을 위해 어떤 대상을 어떤 방법으로 작업하나요?",
+          "answer": "팔레트에 박스를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "2704c472-b01c-4a5c-a5f0-95c7f1fca15b",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "061-2704c472-b01c-4a5c-a5f0-95c7f1fca15b.pptx",
+      "seconds": 11.77,
+      "sha256": "d383f7726b3c2dcc0c2865d067e37b3951ea3b3065dddc621f88799343630c87",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "062",
+      "passed": true,
+      "input": "작업 설명입니다. 창고 물건을 옮깁니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "포크리프트를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "창고 물건을 옮기는데 어떤 방법을 사용하나요?",
+          "answer": "팔레트에 실린 상자를 운반합니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "bb935488-8ea8-4e63-bda2-04e974c64188",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "062-bb935488-8ea8-4e63-bda2-04e974c64188.pptx",
+      "seconds": 16.18,
+      "sha256": "c2ee024a9b0aa299dcaa0051abf0fe482aa823eb4e94b0c03797f451506c07a7",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "063",
+      "passed": true,
+      "input": "작업 설명입니다. 출하장 상차를 준비합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "작업 중 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "출하장 상차를 위해 어떤 대상을 어떤 방법으로 작업하나요?",
+          "answer": "팔레트를 차량 적재 위치로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장은 어디에 위치하고 있으며, 주변에는 다른 작업이正在进行 중인지 궁금합니다?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "1855e4ea-0547-49e8-ab9c-393158af5d36",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "063-1855e4ea-0547-49e8-ab9c-393158af5d36.pptx",
+      "seconds": 13.34,
+      "sha256": "670c927fcca65e9a26e42ff64446a74236918b17d5cca3ee148ce8deaaabadd6",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "064",
+      "passed": true,
+      "input": "작업 설명입니다. 물품 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베이어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트로 상자를 이송합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "05c9b7df-d46e-4a81-bc3e-ad60e8fdbfbf",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "064-05c9b7df-d46e-4a81-bc3e-ad60e8fdbfbf.pptx",
+      "seconds": 14.46,
+      "sha256": "abf84d0c62029fe0f9ff43e3d5f3bafd77e090bfd6f9f1d9e5ec7414d3bd5c57",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "065",
+      "passed": true,
+      "input": "작업 설명입니다. 물류 라인을 정비합니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "50afcf27-6044-4f4a-9874-46ff5d43b6b9",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "065-50afcf27-6044-4f4a-9874-46ff5d43b6b9.pptx",
+      "seconds": 14.51,
+      "sha256": "0abc604d0a34df0d7127d833c8720a7ba41720cced9c7c744596166f7913cebe",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "066",
+      "passed": true,
+      "input": "작업 설명입니다. 자재를 들어 올리는 작업입니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "크레인을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "크레인을 사용하여 작업 대상과 방법을 어떻게 수행하나요?",
+          "answer": "줄걸이로 묶은 중량물을 인양합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "70f0eba9-4713-40fb-8c68-12fe57039170",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "066-70f0eba9-4713-40fb-8c68-12fe57039170.pptx",
+      "seconds": 15.71,
+      "sha256": "ded848cd461ed4972c01c4ca20932da879787aac0f657b553ef770dd9a4bfd06",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "067",
+      "passed": true,
+      "input": "작업 설명입니다. 하역 작업을 준비합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "crane을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "하역 작업을 준비할 때 어떤 대상과 방법을 사용하나요?",
+          "answer": "중량물을 인양하여 지정 위치에 내립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "b7a57450-0f8e-4e47-a95f-974bded97748",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "067-b7a57450-0f8e-4e47-a95f-974bded97748.pptx",
+      "seconds": 15.51,
+      "sha256": "26aae4f1834b8f2048f7794273b627fd3d46966f56d3dd6f27e1ca17c280cdbe",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "068",
+      "passed": true,
+      "input": "작업 설명입니다. 재고를 정리하려고 합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "선반 위 박스를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "5350b74e-dd73-4091-acbc-58d6b3bf579b",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "068-5350b74e-dd73-4091-acbc-58d6b3bf579b.pptx",
+      "seconds": 9.21,
+      "sha256": "9766e9f03ba025a35058b273b9df5a921723a36eb77cd80a050141d1bacdf1e6",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "069",
+      "passed": true,
+      "input": "작업 설명입니다. 상자 적재를 준비합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "별도 장비 없이 수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "45f57f54-9a6d-400e-874d-636214baec11",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "069-45f57f54-9a6d-400e-874d-636214baec11.pptx",
+      "seconds": 6.43,
+      "sha256": "050f54d5ecfef974d5aff57cc0d5abbfb9091c76ed2fcbbe1d31c574754b24ab",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "070",
+      "passed": true,
+      "input": "작업 설명입니다. 손수레로 물품을 운반합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "손수레로 어떤 물품을 운반하나요?",
+          "answer": "상자를 손수레에 싣고 이동합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "f6baa34a-452f-4adc-b793-ab2971d582d9",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "070-f6baa34a-452f-4adc-b793-ab2971d582d9.pptx",
+      "seconds": 6.73,
+      "sha256": "07da420a41e952f2a5d930484d5b7c5e775e568f025aefed5dd46b9108b2feef",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "071",
+      "passed": true,
+      "input": "작업 설명입니다. 롤테이너 정리 작업입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "롤테이너 정리 작업에서 어떤 대상과 방법을 사용하나요?",
+          "answer": "롤테이너의 물품을 꺼내 선반으로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "83b80a0a-6edc-4fd9-9d64-341db0268092",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "071-83b80a0a-6edc-4fd9-9d64-341db0268092.pptx",
+      "seconds": 8.79,
+      "sha256": "728f8d235d5daedcf45a76a20821e5149533bfd7ca95898be953b553f221b52c",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "072",
+      "passed": true,
+      "input": "작업 설명입니다. 이동식 선반 재고 정리입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업으로 진행합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "선반에 있는 박스를 정리합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "7fd64484-05fb-4810-9f0d-30bd75dff16d",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "072-7fd64484-05fb-4810-9f0d-30bd75dff16d.pptx",
+      "seconds": 8.74,
+      "sha256": "6ac65d66a9b27c00ffd91053d49bfa1d57810999db4eaf9e6d8a1778d8202a67",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "073",
+      "passed": true,
+      "input": "작업 설명입니다. 보관 물건을 적재하려고 합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "앞에 포크 두 개가 달린 전동 운반장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘지게차’일 가능성이 있습니다. 실제 사용하는 장비가 지게차 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "팔레트에 박스를 올려 옮깁니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "4967a575-8ad5-4592-9e68-9506bf8b5e6e",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "073-4967a575-8ad5-4592-9e68-9506bf8b5e6e.pptx",
+      "seconds": 17.41,
+      "sha256": "425e9941e11f0cde2015cd099756a062bb8b3b5fe158cf2023e235e5bd1dc806",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "074",
+      "passed": true,
+      "input": "작업 설명입니다. 연속 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "모터로 움직이는 벨트가 상자를 연속으로 이송하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "컨베이어",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트를 따라 상자를 운반합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "9064e9d6-4c2f-4055-a85c-087ea394e06d",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "074-9064e9d6-4c2f-4055-a85c-087ea394e06d.pptx",
+      "seconds": 18.51,
+      "sha256": "d6290e3efe97db0465031b6a1d760d77cafefb7bcc4e52e4e343284ae419365d",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "075",
+      "passed": true,
+      "input": "작업 설명입니다. 큰 자재를 옮기려 합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "천장에 중량물을 매달아 위아래로 인양하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘크레인’일 가능성이 있습니다. 실제 사용하는 장비가 크레인 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "큰 자재를 옮기려 하는 방법은 무엇인가요?",
+          "answer": "자재를 매달아 들어 올립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "a6ed32e1-1559-4e5d-9702-e6591ff61577",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "075-a6ed32e1-1559-4e5d-9702-e6591ff61577.pptx",
+      "seconds": 24.73,
+      "sha256": "4990ff7b720f0712c1ebb957aa00b18a95d7bb13afb5116955c12790e66cf093",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "076",
+      "passed": true,
+      "input": "작업 설명입니다. 물류 작업을 시작합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "사용 장비는 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "정확한 장비명은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 작업을 시작할 때 어떤 대상과 방법을 사용하나요?",
+          "answer": "물품을 정리하는 작업이며 세부 방법은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "863b6541-26c3-44ee-ac0e-19d9d0967570",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "076-863b6541-26c3-44ee-ac0e-19d9d0967570.pptx",
+      "seconds": 14.03,
+      "sha256": "9aad17f5dad990797f39a8979c3d3a11509c265630886ad1b814604296250a65",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "077",
+      "passed": true,
+      "input": "작업 설명입니다. 지게차 없이 수작업으로 상자를 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "bf355dc2-c6cc-452c-bbe1-f7b257bd43b7",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "077-bf355dc2-c6cc-452c-bbe1-f7b257bd43b7.pptx",
+      "seconds": 4.9,
+      "sha256": "657aa5113714a37c5d2e083762a5ddb09189114eb70b71e2394a40d2ec18de15",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "078",
+      "passed": true,
+      "input": "작업 설명입니다. warehouse pallet loading",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "pallet을 어떤 방법으로 작업하나요?",
+          "answer": "팔레트에 상자를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "7ce7ee97-1d58-4590-9ae2-a70d4905687f",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "078-7ce7ee97-1d58-4590-9ae2-a70d4905687f.pptx",
+      "seconds": 11.09,
+      "sha256": "eb91ddff3c4a666cdf28ea81affcd1aae5ac280556c919627881101da9a05792",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "079",
+      "passed": true,
+      "input": "작업 설명입니다. conveyor cleaning before work",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "method",
+          "question": "설비의 어느 부분을 어떤 방법으로 청소·정비하나요? 설비 가동 상태도 알려주시겠어요?",
+          "answer": "정지한 설비의 이물질을 제거합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장은 어디에 위치하고 있으며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "618c2504-6d75-49ad-8ebb-6875b08c1173",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "079-618c2504-6d75-49ad-8ebb-6875b08c1173.pptx",
+      "seconds": 14.96,
+      "sha256": "0f7649ce59dbf5903f572cc3db0e4b0a4c43d7fcebb7884ee1ba2073e7aee885",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "080",
+      "passed": true,
+      "input": "작업 설명입니다. 크레인은 사용하지 않고 수작업으로 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "작업 대상과 방법은 무엇인가요?",
+          "answer": "상자를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "작업 구역의 환경과 보행자 동선은 아직 모릅니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "98f90545-2a7a-4ae3-8df9-3b06076f066b",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "080-98f90545-2a7a-4ae3-8df9-3b06076f066b.pptx",
+      "seconds": 6.81,
+      "sha256": "ef22723101807d6daff48e38435462db51f256e714b1d8d2a80af10ad5952d1a",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "081",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 물류 적재 작업",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "물류 적재 작업에서 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "지게차를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "지게차를 사용하여 물류 적재 작업을 어떻게 진행하나요?",
+          "answer": "팔레트에 박스를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "3f5efd35-e3a6-4dc6-90af-9f98a83c1d81",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "081-3f5efd35-e3a6-4dc6-90af-9f98a83c1d81.pptx",
+      "seconds": 21.21,
+      "sha256": "6c0340f79d03728ef558fd0ea1c2631fc69c7e4ea73ee5978e19b91c09eadca6",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "082",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 창고 물건을 옮깁니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "창고 물건을 옮기는데 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "포크리프트를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "포크리프트를 사용하여 어떤 물건을 옮깁니까?",
+          "answer": "팔레트에 실린 상자를 운반합니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "c064c621-3d26-473a-ab45-4ca380d9e977",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "082-c064c621-3d26-473a-ab45-4ca380d9e977.pptx",
+      "seconds": 17.03,
+      "sha256": "49f178f8702b0f73b2bf02107942b913940fa23af5b32c3817214e48fea0d785",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "083",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 출하장 상차를 준비합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "forklift을 사용하여 작업 대상과 방법을 어떻게 준비하나요?",
+          "answer": "팔레트를 차량 적재 위치로 옮깁니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "04381bd3-e42b-430d-bce8-24005cf2064d",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "083-04381bd3-e42b-430d-bce8-24005cf2064d.pptx",
+      "seconds": 18.68,
+      "sha256": "d53d27cd60aee8d7a7e6f8c205cb6ad25264189ba0186920967d72cea29b1615",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "084",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 물품 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베이어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트로 상자를 이송합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "물품 이송 작업에서 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "77f4c26e-729b-4ece-8b10-70745bbad7c8",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "084-77f4c26e-729b-4ece-8b10-70745bbad7c8.pptx",
+      "seconds": 19.33,
+      "sha256": "edba02f8a82cb3fcfd72391acb877516bfe10ed099c7864992a837901ba9a70b",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "085",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 물류 라인을 정비합니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "물류 라인을 정비할 때 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "컨베어를 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "reviewed_question_fallback"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "094466d7-940b-475b-9ed7-3245f573be5a",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "085-094466d7-940b-475b-9ed7-3245f573be5a.pptx",
+      "seconds": 11.6,
+      "sha256": "60d76c566dfb2c9336fb0f7e549d5731b368d25a4366f339d35c8ac9ee949fd4",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "086",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 자재를 들어 올리는 작업입니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "크레인을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "크레인을 사용하여 자재를 어떻게 들어 올릴까요?",
+          "answer": "줄걸이로 묶은 중량물을 인양합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "cd3bd9f4-b2ee-4e57-a7a8-da1b1e53a2db",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "086-cd3bd9f4-b2ee-4e57-a7a8-da1b1e53a2db.pptx",
+      "seconds": 13.23,
+      "sha256": "829dc05a944551feb5472d1be8e2eb41f560f7da30806ca0d9d0c66792684c4f",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "087",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 하역 작업을 준비합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "하역 작업을 위해 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "crane을 사용합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "crane를 사용하여 작업 대상과 방법을 어떻게 준비하나요?",
+          "answer": "중량물을 인양하여 지정 위치에 내립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "8f4a983f-d0bd-4b2a-9fde-88acca21ea91",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "087-8f4a983f-d0bd-4b2a-9fde-88acca21ea91.pptx",
+      "seconds": 12.92,
+      "sha256": "6330d07eb7eb0b93ded3c3308c2cd0c1e4dadcec0dc743ffbe8657c69fa8d056",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "088",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 재고를 정리하려고 합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "재고를 정리하는 방법은 무엇인가요?",
+          "answer": "선반 위 박스를 손으로 재배치합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "3d787cd9-fe53-437e-8477-fa50b8e64730",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "088-3d787cd9-fe53-437e-8477-fa50b8e64730.pptx",
+      "seconds": 10.61,
+      "sha256": "6f159a569cbe2f756bed06c78e42247388c04d014bb43a7e988435b563b23b3b",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "089",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 상자 적재를 준비합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "별도 장비 없이 수작업입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "주변 작업환경은 어떻게 되어 있나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "f1224f34-b3e5-4ca4-9d80-32bf4a7af8d0",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "089-f1224f34-b3e5-4ca4-9d80-32bf4a7af8d0.pptx",
+      "seconds": 5.9,
+      "sha256": "e82d4292432d57f998da734c5b4405d1730407f65d8094b065bb7e7f8b88bad2",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "090",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 손수레로 물품을 운반합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "손수레로 물품을 운반하는 작업 대상과 방법은 무엇인가요?",
+          "answer": "상자를 손수레에 싣고 이동합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "83871735-34d0-4d93-9e42-9169341e8322",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "090-83871735-34d0-4d93-9e42-9169341e8322.pptx",
+      "seconds": 6.56,
+      "sha256": "981d5519ee45d37bc6ff6e2dfdc5ad2c5cc6302b22cabbd1bcc9a688165a7d29",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "091",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 롤테이너 정리 작업입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "롤테이너의 물품을 꺼내 선반으로 옮깁니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "de3e72fe-3228-4d35-9933-67e8e86ba00c",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "091-de3e72fe-3228-4d35-9933-67e8e86ba00c.pptx",
+      "seconds": 8.54,
+      "sha256": "ce02923dde6d0319fd6f21b6b281f14c7c72f8ea08d7d55a60b3a477b86964bb",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "092",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 이동식 선반 재고 정리입니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "이동식 선반에 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "수작업으로 진행합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "수작업으로 진행하는 대상과 방법은 무엇인가요?",
+          "answer": "선반에 있는 박스를 정리합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "주변 작업환경에 대해 물어볼게요. 작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "ebe4da26-11b0-49ce-89f4-91a269e92bc6",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "092-ebe4da26-11b0-49ce-89f4-91a269e92bc6.pptx",
+      "seconds": 9.26,
+      "sha256": "c7d8538c140965f388486f099729d7bdf07e8739035aee32b3af6ade0b509a1b",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "093",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 보관 물건을 적재하려고 합니다.",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "보관 물건을 적재하려는 작업 중 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "앞에 포크 두 개가 달린 전동 운반장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘지게차’일 가능성이 있습니다. 실제 사용하는 장비가 지게차 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "팔레트에 박스를 올려 옮깁니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "f705f1a8-20ce-4be8-8bbf-9ef279dfb06e",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "093-f705f1a8-20ce-4be8-8bbf-9ef279dfb06e.pptx",
+      "seconds": 25.64,
+      "sha256": "c87f1f33043104ae2bfcf0862d94c24d0e58e60420499c1639a3b79c801679fe",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "094",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 연속 이송 작업입니다.",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "당신이 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "모터로 움직이는 벨트가 상자를 연속으로 이송하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "컨베이어",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "벨트를 따라 상자를 운반합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "dc8d9df1-cb23-4c2c-b936-6111b4588add",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "094-dc8d9df1-cb23-4c2c-b936-6111b4588add.pptx",
+      "seconds": 26.19,
+      "sha256": "6229e4a567ab9fca57ef0dc251509883459fcb1cfc6758fdc95346f9960470af",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "095",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 큰 자재를 옮기려 합니다.",
+      "expected_tag": "크레인",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "큰 자재를 옮기는데 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "천장에 중량물을 매달아 위아래로 인양하는 장비입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_confirmation",
+          "question": "설명하신 장비가 ‘크레인’일 가능성이 있습니다. 실제 사용하는 장비가 크레인 맞나요? 다른 장비라면 실제 이름을 알려주시겠어요?",
+          "answer": "네 맞습니다.",
+          "origin": "llm_hypothesis_confirmation"
+        },
+        {
+          "field": "method",
+          "question": "큰 자재를 옮기려 하는 방법은 무엇인가요?",
+          "answer": "자재를 매달아 들어 올립니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "? 작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "325bba1b-6156-4a4b-bd41-f82346e0e4cc",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "095-325bba1b-6156-4a4b-bd41-f82346e0e4cc.pptx",
+      "seconds": 16.47,
+      "sha256": "c86a4e62a317e3cdf4ee5742c7f09a3a6c17285ab9a7ff0275a10046a464d210",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "096",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 물류 작업을 시작합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "물류 작업을 위해 사용하는 장비나 도구는 무엇인가요?",
+          "answer": "사용 장비는 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "equipment_name",
+          "question": "설명하신 장비의 실제 이름이나 명칭은 무엇인가요?",
+          "answer": "정확한 장비명은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "물류 작업을 시작할 때 어떤 대상과 방법을 사용하나요?",
+          "answer": "물품을 정리하는 작업이며 세부 방법은 모릅니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "물류 작업장의 주변 보행자와 다른 작업과의 동선이 어떻게 관리되고 있나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "15d887f6-e8d0-4d02-87b9-c40e0b7fd95b",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "096-15d887f6-e8d0-4d02-87b9-c40e0b7fd95b.pptx",
+      "seconds": 15.98,
+      "sha256": "debdd1f5d6bcfb6d285a4e2f5094f2d8b6d9018511b06a9398a5fac16334d076",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "097",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 지게차 없이 수작업으로 상자를 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "surroundings",
+          "question": "작업장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "def7bad3-9406-4b7b-a1b2-3cebae479c84",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "097-def7bad3-9406-4b7b-a1b2-3cebae479c84.pptx",
+      "seconds": 5.17,
+      "sha256": "a13bc9de27a2cebf280c0e80c18c8cc34960f83a7d6de6ee41b05b4604901ed6",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "098",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. warehouse pallet loading",
+      "expected_tag": "지게차",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "equipment",
+          "question": "사용하는 장비나 도구는 무엇인가요?",
+          "answer": "forklift입니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "method",
+          "question": "forklift을 사용하여 어떤 물건을 어떤 방법으로搬运하나요?",
+          "answer": "팔레트에 상자를 적재합니다.",
+          "origin": "llm_generated"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업장은 어디에 위치하고 있으며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 0,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "33a72880-2b66-4926-9009-5d17425fbc82",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "098-33a72880-2b66-4926-9009-5d17425fbc82.pptx",
+      "seconds": 18.05,
+      "sha256": "3c62adb3d414ca1f5d736533e5eecaf89efebc5194496f965581eeec3cb3d18a",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "099",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. conveyor cleaning before work",
+      "expected_tag": "컨베이어",
+      "mode": "grounded_llm_questions",
+      "questions": [
+        {
+          "field": "method",
+          "question": "설비의 어느 부분을 어떤 방법으로 청소·정비하나요? 설비 가동 상태도 알려주시겠어요?",
+          "answer": "정지한 설비의 이물질을 제거합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "설비의 이물질을 제거하기 전에 주변 작업환경에 대해 어떻게 설명할 수 있을까요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "03e9a04c-72ec-4457-9016-fdd77392968d",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 7,
+      "pptx": "099-03e9a04c-72ec-4457-9016-fdd77392968d.pptx",
+      "seconds": 12.0,
+      "sha256": "5ace7da71492f84e70f0515938ba9688fdb44c3e0160951672f2a99c36747f4a",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    },
+    {
+      "id": "100",
+      "passed": true,
+      "input": "교육자료를 만들고 싶습니다. 크레인은 사용하지 않고 수작업으로 정리합니다.",
+      "expected_tag": null,
+      "mode": "general_tbm_only",
+      "questions": [
+        {
+          "field": "method",
+          "question": "어떤 대상을 어떤 방법과 순서로 작업하나요?",
+          "answer": "상자를 손으로 재배치합니다.",
+          "origin": "reviewed_question_fallback"
+        },
+        {
+          "field": "surroundings",
+          "question": "작업 장소는 어디이며, 주변 보행자나 다른 작업과 동선이 겹치나요?",
+          "answer": "실내 창고이며 통로가 좁습니다.",
+          "origin": "llm_generated"
+        }
+      ],
+      "question_fallbacks": 1,
+      "wrong_equipment_hypotheses": 0,
+      "document_id": "4e9b42bc-c38b-41d2-b081-be656b6a1bdd",
+      "version": 1,
+      "intake_version": "tbm-condition-dialogue-v2",
+      "slides": 5,
+      "pptx": "100-4e9b42bc-c38b-41d2-b081-be656b6a1bdd.pptx",
+      "seconds": 8.84,
+      "sha256": "761fa6fcae869eaab5407491e200fd2f7e84b9c1c46de4109c598ef8e509a460",
+      "runtime_code_sha256": "c0f502d043a6d7a99a70853c201ce80f259c7acb9cab00c13b61b85a5861624c",
+      "evidence_directory": "llm-100-run3"
+    }
+  ],
+  "complete": true
+}

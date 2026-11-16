@@ -21,7 +21,7 @@ async function main(){
    expect(response.status()).toBe(200);let turn=await response.json();const dialogue=[];
    while(turn.status==='asking'){
     expect(dialogue.length).toBeLessThan(4);await expect(page.locator('#intake-question')).toHaveText(turn.question);
-    const answer=turn.field==='equipment_confirmation'&&!turn.question.includes('지게차')?'아니요, 실제로는 지게차입니다.':item[turn.field];expect(answer).toBeTruthy();await page.locator('#intake-answer').fill(answer);
+    const answer=turn.field==='equipment_confirmation'&&!turn.question.includes('지게차')?'아니요, 실제로는 지게차입니다.':turn.field==='equipment_name'?(item.reference_tag||'정확한 장비명은 모릅니다.'):item[turn.field];expect(answer).toBeTruthy();await page.locator('#intake-answer').fill(answer);
     pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/intake');await page.locator('#intake-send').click();response=await pending;expect(response.status()).toBe(200);
     dialogue.push({field:turn.field,question:turn.question,answer});turn=await response.json();
    }
