@@ -80,6 +80,20 @@ async function main() {
     expect(caps.tbm_preparation.request_adaptation).toBe(true);
     expect(caps.tbm_preparation.pptx).toBe(true);
     report.backend_commit=caps.backend_commit || null;
+    const workspace=await get('/api/v1/workspace');
+    expect(workspace.contract).toBe('workspace-v1');
+    const inbox=await get(workspace.notifications.inbox_url);
+    expect(inbox.total).toBeGreaterThanOrEqual(inbox.items.length);
+    if(workspace.administrator.available){
+      const overview=await get(workspace.administrator.overview_url);
+      const incomplete=await get(overview.incomplete_url+'?limit=1');
+      expect(overview.assessment_counts.draft).toBe(incomplete.total);
+    }
+    const events=await page.request.get(url.origin+'/api/v1/notifications/events?once=true',{headers:{'Last-Event-ID':'0'}});
+    expect(events.status()).toBe(200);
+    expect(events.headers()['content-type']).toContain('text/event-stream');
+    report.access_backend={workspace:true,inbox:true,sse:true,overview:workspace.administrator.available,
+      notifications_sent:false,administrator_notification_ui_added:false};
     report.stage='assessment';
     await button('작성 시작').click();
     await expect(page.locator('textarea').first()).toBeVisible();

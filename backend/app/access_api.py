@@ -73,6 +73,28 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
     def me(response:Response,user=Depends(actor)):
         private(response);return user
 
+    @api.get('/workspace')
+    def workspace(response:Response,user=Depends(actor)):
+        """Role-aware entry contract; authorization remains on every protected route."""
+        private(response)
+        return {'contract':'workspace-v1','user':user,
+                'administrator':{'available':user['role']=='admin','overview_url':'/api/v1/admin/overview' if user['role']=='admin' else None},
+                'notifications':{'inbox_url':'/api/v1/notifications','events_url':'/api/v1/notifications/events',
+                                 'delivery':'in_app_and_sse','external_push':False}}
+
+    @api.get('/admin/overview')
+    def overview(response:Response,user=Depends(admin)):
+        with repo.db.session() as c:
+            counts={row['document_state']:row['document_count'] for row in c.execute(
+                select(business.assessments.c.document_state,func.count().label('document_count'))
+                .group_by(business.assessments.c.document_state))}
+        with available().engine.connect() as c:
+            workers=c.execute(select(func.count()).select_from(users).where(users.c.role=='worker',users.c.active==1)).scalar()
+        private(response)
+        return {'contract':'admin-overview-v1','assessment_counts':{'draft':counts.get('draft',0),'saved':counts.get('saved',0)},
+                'active_worker_count':workers,'incomplete_url':'/api/v1/admin/assessments/incomplete',
+                'state_meaning':'document_state_only_not_safety_or_approval','cross_database_snapshot':False}
+
     @api.post('/auth/logout')
     def logout(request:Request,response:Response,user=Depends(actor)):
         if team_identity_secret:raise DomainError('PASSWORD_LOGIN_DISABLED','Tailscale 접속을 사용합니다.',404)
@@ -111,10 +133,12 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
     @api.get('/admin/assessments/incomplete')
     def incomplete(response:Response,user=Depends(admin),limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0,le=100000)):
         with repo.db.session() as c:
+            total=c.execute(select(func.count()).select_from(business.assessments).where(business.assessments.c.document_state=='draft')).scalar()
             rows=c.execute(select(business.assessments).where(business.assessments.c.document_state=='draft')
                 .order_by(business.assessments.c.updated_at,business.assessments.c.assessment_id).limit(limit).offset(offset))
             result=[dict(row) for row in rows]
-        private(response);return {'items':result,'state_meaning':'draft_only_not_safety_or_approval'}
+        private(response);return {'items':result,'total':total,'limit':limit,'offset':offset,
+                                 'state_meaning':'draft_only_not_safety_or_approval'}
 
     @api.post('/notifications/reminders',status_code=201)
     def remind(data:Reminder,response:Response,user=Depends(admin),key:str|None=Header(None,alias='Idempotency-Key')):
@@ -153,10 +177,11 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
         query=select(notifications).where(notifications.c.recipient_id==user['user_id'])
         if unread_only:query=query.where(notifications.c.read_at.is_(None))
         with available().engine.connect() as c:
+            total=c.execute(select(func.count()).select_from(query.subquery())).scalar()
             rows=[dict(row) for row in c.execute(query.order_by(notifications.c.sequence.desc()).limit(limit).offset(offset)).mappings()]
             count=c.execute(select(func.count()).select_from(notifications).where(
                 notifications.c.recipient_id==user['user_id'],notifications.c.read_at.is_(None))).scalar()
-        private(response);return {'items':rows,'unread_count':count}
+        private(response);return {'items':rows,'unread_count':count,'total':total,'limit':limit,'offset':offset}
 
     @api.put('/notifications/{notification_id}/read')
     def read_notification(notification_id:str,response:Response,user=Depends(actor)):
@@ -169,8 +194,13 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None):
         private(response);return {'notification_id':notification_id,'read_at':read_at}
 
     @api.get('/notifications/events')
-    async def events(request:Request,user=Depends(actor),after:int=Query(0,ge=0),once:bool=False):
+    async def events(request:Request,user=Depends(actor),after:int=Query(0,ge=0),once:bool=False,
+                     last_event_id:str|None=Header(None,alias='Last-Event-ID')):
         """SSE server delivery; browser/OS push UI is a separate frontend integration."""
+        if last_event_id is not None:
+            if not re.fullmatch(r'[0-9]{1,18}',last_event_id):
+                raise DomainError('INVALID_EVENT_CURSOR','알림 재연결 번호를 확인해 주세요.',422)
+            after=max(after,int(last_event_id))
         def poll(cursor):
             current=available()
             # The gateway assertion authenticates stream establishment; ongoing access

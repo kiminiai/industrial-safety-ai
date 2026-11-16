@@ -172,7 +172,7 @@ def make_gateway(cfg: GatewaySettings, *, transport=None):
                 return JSONResponse({'error':{'code':'REQUEST_TOO_LARGE'}},status_code=413)
             chunks.append(chunk)
         headers = {'X-Project-Key':cfg.project_key}
-        for name in ('content-type','idempotency-key','authorization'):
+        for name in ('content-type','idempotency-key','authorization','last-event-id'):
             if name in request.headers: headers[name] = request.headers[name]
         if cfg.identity_secret:
             from .team_identity import assertion

@@ -48,6 +48,40 @@ def send(access,document,key='reminder-test-0001',who='admin',recipients=None):
               'recipient_ids':recipients or [worker['user_id']]})
 
 
+def test_workspace_overview_counts_are_role_protected_and_not_safety_verdicts(access):
+    client,store,admin,worker,other,tokens=access
+    draft(client,tokens);draft(client,tokens,'saved')
+    assert client.get('/api/v1/workspace').status_code==401
+    entry=client.get('/api/v1/workspace',headers=auth(tokens,'worker'))
+    assert entry.headers['cache-control']=='no-store'
+    assert entry.json()['administrator']=={'available':False,'overview_url':None}
+    assert client.get('/api/v1/admin/overview',headers=auth(tokens,'worker')).status_code==403
+    overview=client.get('/api/v1/admin/overview',headers=auth(tokens)).json()
+    assert overview['assessment_counts']=={'draft':1,'saved':1}
+    assert overview['active_worker_count']==2
+    assert overview['state_meaning']=='document_state_only_not_safety_or_approval'
+    page=client.get('/api/v1/admin/assessments/incomplete?limit=1&offset=1',headers=auth(tokens)).json()
+    assert page['items']==[] and page['total']==1
+
+
+def test_notification_paging_read_and_sse_browser_reconnect_cursor(access):
+    client,store,admin,worker,other,tokens=access
+    document=draft(client,tokens)
+    assert send(access,document).status_code==201
+    inbox=client.get('/api/v1/notifications?limit=1',headers=auth(tokens,'worker')).json()
+    assert inbox['total']==inbox['unread_count']==1
+    row=inbox['items'][0]
+    event=client.get('/api/v1/notifications/events?once=true',headers=auth(tokens,'worker'))
+    assert f"id: {row['sequence']}" in event.text
+    resumed=client.get('/api/v1/notifications/events?once=true',headers={**auth(tokens,'worker'),'Last-Event-ID':str(row['sequence'])})
+    assert resumed.status_code==200 and 'event: notification' not in resumed.text
+    assert client.get('/api/v1/notifications/events?once=true',headers={**auth(tokens,'worker'),'Last-Event-ID':'invalid'}).status_code==422
+    assert client.put('/api/v1/notifications/'+row['notification_id']+'/read',headers=auth(tokens,'other')).status_code==404
+    for _ in range(2):
+        assert client.put('/api/v1/notifications/'+row['notification_id']+'/read',headers=auth(tokens,'worker')).status_code==200
+    assert client.get('/api/v1/notifications?unread_only=true',headers=auth(tokens,'worker')).json()['total']==0
+
+
 def test_login_does_not_trust_browser_roles_or_return_passwords(access):
     client,store,admin,worker,other,tokens=access
     assert client.get('/api/v1/auth/me').status_code==401

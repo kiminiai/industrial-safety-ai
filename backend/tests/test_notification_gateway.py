@@ -15,11 +15,12 @@ def test_authorized_sse_is_streamed_and_identity_role_cookies_are_not_forwarded(
         assert request.headers['authorization']=='Bearer synthetic-user-session'
         assert request.headers['X-Project-Key']==KEY
         assert 'X-User-Role' not in request.headers and 'Cookie' not in request.headers
+        assert request.headers['last-event-id']=='41'
         return httpx.Response(200,headers={'Content-Type':'text/event-stream'},stream=Events())
     app=gateway.make_gateway(settings(tmp_path),transport=httpx.MockTransport(respond))
     with TestClient(app,client=('127.0.0.1',1)) as client:
         response=client.get('/api/v1/notifications/events?once=true',headers=headers(
-            Authorization='Bearer synthetic-user-session',Cookie='ignored',**{'X-User-Role':'admin'}))
+            Authorization='Bearer synthetic-user-session',Cookie='ignored',**{'X-User-Role':'admin','Last-Event-ID':'41'}))
         assert response.status_code==200 and 'event: notification' in response.text
         assert response.headers['content-type'].startswith('text/event-stream')
     assert len(calls)==1 and closed
