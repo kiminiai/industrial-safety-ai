@@ -1,18 +1,22 @@
 import {useLocation,useNavigate} from 'react-router-dom';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {telemetry} from '../telemetry';
 import {getApi,errorMessage} from '../api/connection';
 import {newRequestKey} from '../api/risk-api.mjs';
 import '../styles/confirm.css';
 export default function AssessmentConfirmPage(){
  const {state}=useLocation(),navigate=useNavigate(),pending=useRef(null);
  const [mode,setMode]=useState(state?.payload?.document_state||'draft'),[checks,setChecks]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[ack,setAck]=useState(false);
+ useEffect(()=>{if(state?.payload)telemetry.enter('assessment','c');},[!!state?.payload]);
  if(!state?.payload)return <div><p>검토할 내용이 없습니다.</p><button onClick={()=>navigate('/assessments')}>목록으로</button></div>;
  const payload={...state.payload,document_state:mode};
  async function check(){setBusy(true);setError('');try{setChecks(await getApi().checkAssessment(payload));setAck(false);}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
  async function save(){setBusy(true);setError('');try{
  const body=state.assessmentId?{...payload,expected_version:state.version}:payload,signature=JSON.stringify(body);
  if(pending.current?.signature!==signature)pending.current={signature,key:newRequestKey()};
- const saved=state.assessmentId?await getApi().updateAssessment(state.assessmentId,body,pending.current.key):await getApi().createAssessment(body,pending.current.key);
+ telemetry.enter('assessment','d');
+ const saved=await telemetry.wait(()=>state.assessmentId?getApi().updateAssessment(state.assessmentId,body,pending.current.key):getApi().createAssessment(body,pending.current.key));
+ if(saved.document_state==='saved')telemetry.finish('assessment');
  navigate('/assessments',{state:{savedId:saved.assessment_id,message:'서버에 저장했습니다. 버전 '+saved.version}});
  }catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
  return <div className="assessment-confirm-page"><h2>최종 검토 및 저장</h2><div className="confirm-work-name"><strong>{payload.title}</strong></div>

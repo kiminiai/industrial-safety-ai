@@ -17,6 +17,7 @@ import {
 } from "../api/connection";
 
 import "../styles/assessment-list.css";
+import {telemetry} from '../telemetry';
 
 function AssessmentListPage() {
     const navigate = useNavigate();
@@ -115,7 +116,8 @@ function AssessmentListPage() {
         setError("");
 
         try {
-            const file = await (
+            telemetry.enter('assessment',csv?'csv':'excel',{resume:true});
+            const file = await telemetry.wait(()=>(
                 csv
                     ? getApi().downloadAssessmentCsv(
                         item.assessment_id,
@@ -125,9 +127,10 @@ function AssessmentListPage() {
                         item.assessment_id,
                         item.version
                     )
-            );
+            ));
 
             downloadFile(file);
+            telemetry.finish('assessment',{whole:false});
         } catch (e) {
             setError(errorMessage(e));
         } finally {

@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {getApi} from '../api/connection';
+import {telemetry} from '../telemetry';
 
 export default function TbmFormatRequest({doc, busy, operation, onSave}) {
   const [instruction, setInstruction] = useState('');
@@ -7,9 +8,10 @@ export default function TbmFormatRequest({doc, busy, operation, onSave}) {
   const changed = preview && JSON.stringify(preview.sections) !== JSON.stringify(doc.education.sections);
 
   function propose() {
+    telemetry.enter('tbm','c');
     setPreview(null);
     return operation(async () => {
-      setPreview(await getApi().previewTbmFormat(doc.tbm_id, doc.version, instruction.trim()));
+      setPreview(await telemetry.wait(()=>getApi().previewTbmFormat(doc.tbm_id, doc.version, instruction.trim())));
     });
   }
   return <section className="api-fields" aria-label="교육자료 변경 요청">

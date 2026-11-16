@@ -1,5 +1,6 @@
 import {defineConfig, loadEnv} from 'vite';
 import react from '@vitejs/plugin-react';
+import {execFileSync} from 'node:child_process';
 
 function protectLocalProxy(server) {
   server.middlewares.use((req, res, next) => {
@@ -35,6 +36,8 @@ export default defineConfig(({mode}) => {
   };
   const local = {host: '127.0.0.1', port: 5173, strictPort: true, cors: false, proxy};
   return {
+    define:{__UI_COMMIT__:JSON.stringify(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()+
+      (execFileSync('git',['status','--porcelain','--untracked-files=normal'],{encoding:'utf8'}).trim()?'-dirty':''))},
     plugins: [react(), {name:'local-api', configureServer:protectLocalProxy, configurePreviewServer:protectLocalProxy}],
     server: local,
     preview: local,

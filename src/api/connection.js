@@ -1,4 +1,5 @@
 import {createRiskApi, RiskApiError, assessmentUpdatePayload} from './risk-api.mjs';
+import {startTelemetry} from '../telemetry';
 let connection = null;
 let connecting = null;
 export function connectBackend() {
@@ -8,6 +9,7 @@ export function connectBackend() {
   connecting = Promise.all([api.capabilities(), api.ready()]).then(([capabilities, ready]) => {
     if (ready.status !== 'ready') throw new RiskApiError('저장 서버가 준비 중입니다.');
     connection = {api, capabilities};
+    startTelemetry(capabilities.user_access?.configured===true);
     return capabilities;
   }).finally(() => { connecting = null; });
   return connecting;

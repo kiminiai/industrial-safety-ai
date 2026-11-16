@@ -3,6 +3,7 @@ import {getApi, capabilities, errorMessage, downloadFile} from '../api/connectio
 import {newRequestKey} from '../api/risk-api.mjs';
 import TbmMessageInput from '../components/TbmMessageInput';
 import TbmFormatRequest from '../components/TbmFormatRequest';
+import {telemetry} from '../telemetry';
 import '../styles/TBMPage.css';
 
 const fieldLabels = {
@@ -36,6 +37,7 @@ export default function TBMPage() {
     const [busy, setBusy] = useState(false), [error, setError] = useState('');
     const pending = useRef(null);
     const features = capabilities()?.tbm_preparation;
+    useEffect(()=>{if(features?.enabled)telemetry.enter('tbm','a');},[features?.enabled]);
     const formDirty = doc && JSON.stringify(payload(form)) !== JSON.stringify(payload({...emptyForm(), ...doc.input}));
     const edits = JSON.stringify(sections) !== JSON.stringify(doc?.education?.sections || []);
     useEffect(() => {
@@ -100,20 +102,24 @@ export default function TBMPage() {
         return operation(async () => {
             const input = payload(form);
             const update = doc && {...input, expected_version: doc.version};
-            const d = doc ? await getApi().updateTbmPreparation(doc.tbm_id, update, keyFor([doc.tbm_id, update]))
-                : await getApi().createTbmPreparation(input, keyFor(input));
+            const d = await telemetry.wait(()=>doc ? getApi().updateTbmPreparation(doc.tbm_id, update, keyFor([doc.tbm_id, update]))
+                : getApi().createTbmPreparation(input, keyFor(input)));
             show(d);
+            telemetry.enter('tbm','b');
             setSaved((await getApi().listTbmPreparations({limit: 100})).items);
         });
     }
 
     const open = id => operation(async () => {
         if ((formDirty || edits || (!doc && (form.title || form.work_text))) && !window.confirm('저장하지 않은 입력을 닫고 기존 자료를 열까요?')) return;
-        show(await getApi().getTbmPreparation(id));
+        const opened=await telemetry.wait(()=>getApi().getTbmPreparation(id));
+        show(opened);
+        telemetry.enter('tbm',opened.education?'c':'b',{fresh:true});
     });
     const saveSections = (version, context, items) => operation(async () => {
+        telemetry.enter('tbm','c');
         const data = {expected_version: version, context_sha256: context, sections: items};
-        show(await getApi().editTbmEducation(doc.tbm_id, data, keyFor([doc.tbm_id, data])));
+        show(await telemetry.wait(()=>getApi().editTbmEducation(doc.tbm_id, data, keyFor([doc.tbm_id, data]))));
     });
     if (!features?.enabled) return <p className="api-notice">TBM 자료 준비 기능이 비활성화되어 있습니다.</p>;
     return <div className="tbm-page"><h2>TBM 교육자료 준비</h2>
@@ -165,7 +171,11 @@ export default function TBMPage() {
         {doc && <section><h3>{doc.input.title} · 버전 {doc.version}</h3><p>{doc.notice}</p>{doc.warnings.map((w, i) => <p
             key={i}>{w}</p>)}
             <button disabled={busy || formDirty || !!doc.education}
-                    onClick={() => operation(async () => show(await getApi().generateTbmEducation(doc.tbm_id, doc.version, keyFor(['education', doc.tbm_id, doc.version]))))}>교육자료
+                    onClick={() => operation(async () => {
+                        telemetry.enter('tbm','b');
+                        show(await telemetry.wait(()=>getApi().generateTbmEducation(doc.tbm_id, doc.version, keyFor(['education', doc.tbm_id, doc.version]))));
+                        telemetry.enter('tbm','c');
+                    })}>교육자료
                 템플릿 구성
             </button>
             {features.request_adaptation && doc.education && !formDirty && !edits &&
@@ -183,7 +193,11 @@ export default function TBMPage() {
                         onClick={() => saveSections(doc.version, doc.education.context_sha256, sections)}>검토한 교육자료 저장
                 </button>
                 <button disabled={busy || formDirty || edits || !features.pptx}
-                        onClick={() => operation(async () => downloadFile(await getApi().downloadTbmEducation(doc.tbm_id, doc.version)))}>PPTX
+                        onClick={() => operation(async () => {
+                            telemetry.enter('tbm','d');
+                            downloadFile(await telemetry.wait(()=>getApi().downloadTbmEducation(doc.tbm_id, doc.version)));
+                            telemetry.finish('tbm');
+                        })}>PPTX
                     다운로드
                 </button>
             </div>}
@@ -194,6 +208,7 @@ export default function TBMPage() {
                 setForm(emptyForm(form.site_id));
                 setError('');
                 pending.current = null;
+                telemetry.enter('tbm','a',{fresh:true});
             }}>새 자료 작성
             </button>
         </section>}

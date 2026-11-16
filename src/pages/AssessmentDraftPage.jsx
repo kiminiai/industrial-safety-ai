@@ -1,5 +1,6 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import {telemetry} from '../telemetry';
 import { useLocation, useNavigate } from 'react-router-dom';
 import '../styles/draft.css';
 
@@ -15,6 +16,7 @@ export default function AssessmentDraftPage() {
     const [riskIndex, setRiskIndex] = useState(0);
     const [measureText, setMeasureText] = useState({});
     const [step, setStep] = useState(1);
+    useEffect(()=>{if(payload)telemetry.enter('assessment','c');},[!!payload]);
 
     if (!payload) {
         return (
