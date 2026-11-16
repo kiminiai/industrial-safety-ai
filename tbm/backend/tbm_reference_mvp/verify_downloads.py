@@ -14,7 +14,7 @@ def verify(folder):
     report=json.loads((folder/'browser-report.json').read_text(encoding='utf-8'))
     assert report['completed']
     checked=[]
-    with httpx.Client(base_url='http://127.0.0.1:8051',trust_env=False) as client:
+    with httpx.Client(base_url=report.get('origin','http://127.0.0.1:8051'),trust_env=False) as client:
         for scenario,download in zip(report['scenarios'],report['downloads']):
             file=folder/Path(download).name
             response=client.get('/api/documents/'+scenario['document_id'],params={'version':scenario['version']})

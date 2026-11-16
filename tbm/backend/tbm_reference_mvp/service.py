@@ -57,7 +57,7 @@ class Education(Strict):
 def fingerprint(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
-def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False):
+def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, team_host=None, team_users=None):
     db_url = db_url or os.environ['TBM_MVP_DB_URL']
     if not testing and not db_url.startswith('mysql+pymysql:'):
         raise ValueError('Runtime requires a separate MySQL database')
@@ -79,19 +79,40 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False):
     provider = provider or TBMModel()
     api = FastAPI(title='TBM 공식자료 검토 MVP', version='0.1.0')
     token = secrets.token_urlsafe(32)
+    team_host=(team_host or os.environ.get('TBM_TEAM_HOST','')).strip().lower()
+    team_users=set(team_users or filter(None,os.environ.get('TBM_TEAM_USERS','').lower().split(',')))
+    if team_host and (not team_host.endswith('.ts.net:8443') or not team_users):
+        raise ValueError('Explicit private Tailscale host and approved users required')
 
     @api.middleware('http')
     async def boundary(request: Request, call_next):
-        if request.headers.get('host', '').split(':')[0] not in ('127.0.0.1', 'localhost', 'testserver'):
-            return Response('Loopback only', status_code=403)
+        host=request.headers.get('host','').lower()
+        local=host.split(':')[0] in ('127.0.0.1','localhost') or testing and host=='testserver'
+        if not local:
+            if not team_host or host!=team_host:
+                return Response('Unknown TBM host',status_code=403)
+            # Only localhost is bound. Identity headers are injected by Tailscale Serve.
+            if not request.client or request.client.host not in ('127.0.0.1','::1','testclient'):
+                return Response('Trusted local proxy required',status_code=403)
+            login=request.headers.get('tailscale-user-login','').lower()
+            if login not in team_users:
+                return Response('Approved Tailscale team account required',status_code=403)
         if request.method in ('POST', 'PUT', 'DELETE'):
+            origin=request.headers.get('origin')
+            expected_origin=('https://' if not local else 'http://')+host
+            if origin and origin!=expected_origin:
+                return Response('Same-origin request required',status_code=403)
             if request.headers.get('x-tbm-token') != token:
                 return Response('Session token required', status_code=403)
-            if int(request.headers.get('content-length', '0')) > 150000:
+            try:length=int(request.headers.get('content-length','0'))
+            except ValueError:return Response('Invalid Content-Length',status_code=400)
+            if length > 150000:
                 return Response('Input too large', status_code=413)
         result = await call_next(request)
         result.headers['Cache-Control'] = 'no-store'
         result.headers['X-Content-Type-Options'] = 'nosniff'
+        result.headers['Referrer-Policy']='same-origin'
+        result.headers['X-Frame-Options']='DENY'
         return result
 
     def matches(work):
@@ -286,10 +307,11 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False):
         return Response(stream.getvalue(), media_type=MIME_TYPE,
             headers={'Content-Disposition':f'attachment; filename="tbm-{document_id}-v{version}.pptx"'})
 
-    api.mount('/assets', StaticFiles(directory=Path(__file__).parent/'static'), name='assets')
+    frontend=Path(__file__).resolve().parents[2]/'frontend'
+    api.mount('/assets', StaticFiles(directory=frontend), name='assets')
     @api.get('/')
     def index():
-        return FileResponse(Path(__file__).parent/'static/index.html')
+        return FileResponse(frontend/'index.html')
     api.state.engine = engine
     return api
 

@@ -4,6 +4,9 @@ import hashlib
 import tempfile
 import unittest
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
+sys.path.append(str(Path(__file__).resolve().parents[2]/'backend'))
 from fastapi.testclient import TestClient
 from pptx import Presentation
 from tbm_reference_mvp.service import create_app
@@ -24,7 +27,8 @@ class Workflow(unittest.TestCase):
             pdf_sha256='a'*64, source_url='https://www.korea.kr/', license='텍스트 KOGL1', limitation='현장 검토 필요')
         corpus=Path(self.tmp.name)/'corpus.json'
         corpus.write_text(json.dumps([source]),encoding='utf-8')
-        self.app=create_app(db_url='sqlite:///'+str(Path(self.tmp.name)/'test.db'), corpus_path=corpus,provider=Provider(),testing=True)
+        self.app=create_app(db_url='sqlite:///'+str(Path(self.tmp.name)/'test.db'), corpus_path=corpus,provider=Provider(),testing=True,
+            team_host='test.tailnet.ts.net:8443',team_users={'owner@example.com','front@example.com','analyst@example.com'})
         self.client=TestClient(self.app)
         self.headers={'X-TBM-Token':self.client.get('/api/status').json()['token']}
         self.data=dict(title='지게차 TBM',work_date='2026-11-16',work_text='지게차 운반',reference_ids=['official-p4'],conditions_confirmed=True)
@@ -93,5 +97,17 @@ class Workflow(unittest.TestCase):
             self.assertEqual(self.post('conditions',{'message':'지게차 운반'}).status_code,502)
             self.assertEqual(self.client.get('/api/documents').json(),[])
         finally:Provider.json_chat=original
+
+    def test_approved_team_accounts_and_unapproved_requests(self):
+        host={'Host':'test.tailnet.ts.net:8443'}
+        self.assertEqual(self.client.get('/api/status',headers=host).status_code,403)
+        self.assertEqual(self.client.get('/api/status',headers={**host,'Tailscale-User-Login':'outsider@example.com'}).status_code,403)
+        for login in ('owner@example.com','front@example.com','analyst@example.com'):
+            headers={**host,'Tailscale-User-Login':login}
+            status=self.client.get('/api/status',headers=headers)
+            self.assertEqual(status.status_code,200)
+            token=status.json()['token']
+            self.assertEqual(self.client.post('/api/search',headers={**headers,'X-TBM-Token':token,'Origin':'https://test.tailnet.ts.net:8443'},json={'work_text':'지게차 운반'}).status_code,200)
+            self.assertEqual(self.client.post('/api/search',headers={**headers,'X-TBM-Token':token,'Origin':'https://attacker.example'},json={'work_text':'지게차 운반'}).status_code,403)
 
 if __name__=='__main__':unittest.main()

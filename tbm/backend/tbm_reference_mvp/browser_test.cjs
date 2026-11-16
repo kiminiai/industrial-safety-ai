@@ -3,15 +3,17 @@ const {createRequire}=require('node:module');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 async function main(){
- const [frontendDir,outputDir]=process.argv.slice(2);
+ const [frontendDir,outputDir,address='http://127.0.0.1:8051/']=process.argv.slice(2);
+ const origin=new URL(address).origin;
+ if(!/^http:\/\/127\.0\.0\.1:8051$/.test(origin)&&!/^https:\/\/[^/]+\.ts\.net:8443$/.test(origin))throw Error('Use isolated TBM local or private HTTPS origin');
  const {chromium,expect}=createRequire(path.resolve(frontendDir,'package.json'))('@playwright/test');
  await fs.mkdir(outputDir,{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({acceptDownloads:true,viewport:{width:1280,height:900}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const report={started_at:new Date().toISOString(),scenarios:[],downloads:[],errors};
+ const report={origin,started_at:new Date().toISOString(),scenarios:[],downloads:[],errors};
  try{
-  await page.goto('http://127.0.0.1:8051/');
+  await page.goto(origin+'/');
   await expect(page.locator('#status')).toContainText('연결됨');
   // Exercise the actual LLM once, then use manual confirmation for the two other jobs.
   await page.locator('#message').fill('물류창고에서 지게차로 팔레트를 운반합니다. 보행자와 이동 동선이 겹칩니다.');
@@ -32,7 +34,7 @@ async function main(){
    const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();const download=await downloadPromise;
    const destination=path.join(outputDir,tag+'-'+download.suggestedFilename());await download.saveAs(destination);
    expect(await download.failure()).toBeNull();
-   const documentId=link.split('/')[3];const snapshot=await (await page.request.get('http://127.0.0.1:8051/api/documents/'+documentId)).json();
+   const documentId=link.split('/')[3];const snapshot=await (await page.request.get(origin+'/api/documents/'+documentId)).json();
    expect(snapshot.education.sections[1].text).toBe(reviewed);expect(snapshot.meeting_completed).toBe(false);
    report.scenarios.push({tag,document_id:documentId,version:snapshot.version,review_text_matches:true,reference_ids:snapshot.references.map(r=>r.id)});
    report.downloads.push(destination);

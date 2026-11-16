@@ -1,2 +1,0 @@
-# Install after backend/requirements.txt. Existing frontend/analysis unchanged.
-pypdf==7.1.0
