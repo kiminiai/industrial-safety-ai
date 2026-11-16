@@ -306,7 +306,7 @@ export default function TBMPage() {
             {/* 페이지 헤더 */}
             <div className="tbm-header">
                 <div>
-                    <h1>TBM 교F육자료 준비</h1>
+                    <h1>TBM 교육자료 준비</h1>
                     <p>작업 정보를 입력하고 현장 교육자료를 준비합니다.</p>
                 </div>
             </div>
@@ -478,29 +478,6 @@ export default function TBMPage() {
 
                     <form onSubmit={saveInput}>
                         <fieldset disabled={busy} className="tbm-fieldset">
-
-                            {/* AI 대화형 입력 */}
-                            {features.conversational_input && (
-                                <div className="tbm-input-area">
-                                    <div className="tbm-subtitle">
-                                        <h3>AI 대화형 입력</h3>
-                                        <span className="required">필수</span>
-                                    </div>
-
-                                    <TbmMessageInput
-                                        key={doc?.tbm_id || 'new'}
-                                        disabled={busy}
-                                        values={Object.fromEntries(
-                                            Object.keys(fieldLabels).map(k => [
-                                                k,
-                                                form[k]
-                                            ])
-                                        )}
-                                        onApply={field}
-                                    />
-                                </div>
-                            )}
-
                             {/* 당일 작업 내용 */}
                             <div className="tbm-form-group tbm-work-text">
                                 <label>

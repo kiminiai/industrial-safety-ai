@@ -1014,6 +1014,7 @@
     display: block;
     width: 100%;
     margin-top: 24px;
+    margin-bottom: 40px;
     padding: 16px 18px;
     border: 1px solid var(--blue-border);
     border-radius: 10px;
@@ -1090,6 +1091,7 @@
     cursor: not-allowed;
 }
 
+
 /* =====================================
    모바일 반응형
 ===================================== */
@@ -1160,4 +1162,10 @@
 
 *:has(.tbm-page)::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
+}
+
+/* 기존 TBM 자료 펼쳤을 때 간격 */
+.tbm-page > .tbm-saved-list[open] .tbm-saved-items,
+.tbm-page > .tbm-saved-list[open] > p {
+    margin-top: 18px;
 }
