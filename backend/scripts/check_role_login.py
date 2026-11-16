@@ -45,7 +45,12 @@ def verify_workflow(client, role, headers, output):
     stored_run = checked(client.get('/api/v1/drafts/' + draft['run_id'], headers=headers))
     assert stored_run['status'] == 'succeeded' and stored_run['model_name'].startswith('local:')
     assert draft['data']['candidates'][0]['citation_chunk_ids'] == [citation]
-    site = checked(client.post('/api/v1/sites', headers=headers, json={'name': name}), 201)
+    site_headers = write_headers(headers)
+    site = checked(client.post('/api/v1/sites', headers=site_headers, json={'name': name}), 201)
+    assert checked(client.post('/api/v1/sites', headers=site_headers, json={'name': name}), 201) == site
+    site_conflict = checked(client.post('/api/v1/sites', headers=site_headers,
+                                        json={'name': name + ' changed'}), 409)
+    assert site_conflict['error']['code'] == 'IDEMPOTENCY_CONFLICT'
     preview = checked(client.post('/api/v1/drafts/' + draft['run_id'] + '/assessment-preview',
                                   headers=headers, json={
         'site_id': site['site_id'], 'title': name, 'task_name': '역할별 저장 시험',
@@ -119,6 +124,7 @@ def verify_workflow(client, role, headers, output):
         file.write_bytes(response.content)
         exports.append({'version': revision['version'], 'pages': checked_pages(file, revision)})
     return {'role': role, 'e5_search': True, 'model_draft_and_citations': True,
+            'site_retry_same_record': True, 'site_payload_conflict_rejected': True,
             'assessment_saved_and_retrieved': True, 'save_replay_same_record': True,
             'assessment_exports': 'denied_403' if role == 'worker' else 'content_verified',
             'model_adaptation_preview_read_only': True, 'adaptation_saved': True,

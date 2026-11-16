@@ -225,6 +225,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
                 'assessment_list_filters':True,
                 'site_update':{'enabled':True,'conflict_check':'expected_name_and_location'},
+                'site_create':{'idempotency_key':'optional','replay':'original_response',
+                               'same_key_different_payload_status':409},
                 'field_observations':{'enabled':observations_enabled,'assessment_reference':'immutable_revision'},
                 'assessment_csv':{'enabled':csv_enabled,'formula_escape':True,'role_authorization':bool(enforce_user_auth)},
                 'candidate_window':{'enabled':True,'contract':CANDIDATE_CONTRACT,
@@ -253,7 +255,10 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     @api.get('/data/summary')
     def summary(): return repo.summary()
     @api.post('/sites',status_code=201)
-    def create_site(data:SiteInput): return repo.create_site(data)
+    def create_site(data:SiteInput,idempotency_key:Annotated[str|None,Header()]=None):
+        if idempotency_key is not None and not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',idempotency_key):
+            raise DomainError('INVALID_REQUEST_KEY','올바른 Idempotency-Key가 필요합니다.',422)
+        return repo.create_site(data,idempotency_key)
     @api.get('/sites')
     def sites(limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0)): return repo.sites(limit,offset)
     @api.get('/sites/{site_id}')

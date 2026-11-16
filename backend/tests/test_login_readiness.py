@@ -21,6 +21,8 @@ def test_login_modes_and_workspace_permissions_match_enforced_routes(access,monk
         assert caps['identity_mode']==('password' if required else 'tailscale_or_password')
         assert caps['roles']==['admin','worker']
         assert caps['session_lifetime_seconds']==28800
+        # Operational readiness is outside the authenticated business router.
+        assert c.get('/ready').status_code == 200
         for endpoint in ('/auth/me','/workspace','/sites','/admin/overview'):
             assert c.get('/api/v1'+endpoint).status_code==(401 if required else 200)
         for role in ('admin','worker'):

@@ -32,10 +32,28 @@ def count(c, table, condition=None):
 class Repository:
     def __init__(self, db: Database): self.db = db
 
-    def create_site(self, data: SiteInput) -> dict:
-        result = {'site_id': new_id('site'), **data.model_dump(), 'created_at': now()}
-        with self.db.session(write=True) as c: c.execute(insert(t.sites).values(**result))
-        return result
+    def create_site(self, data: SiteInput, key: str | None = None) -> dict:
+        scope = 'site:create'
+        digest = hashlib.sha256(dump(data.model_dump()).encode()).hexdigest()
+        with self.db.session(write=True) as c:
+            if key is not None:
+                # Reserve the request and insert its site in one transaction.
+                # MySQL's unique key serializes concurrent retries across workers.
+                insert_if_absent(c,t.idempotency_keys,{'scope':scope,'key':key,'request_hash':digest,
+                    'response_json':None,'created_at':now()},['scope','key'])
+                existing = c.execute(select(t.idempotency_keys).where(
+                    t.idempotency_keys.c.scope == scope,t.idempotency_keys.c.key == key).with_for_update()).fetchone()
+                if existing['request_hash'] != digest:
+                    raise DomainError('IDEMPOTENCY_CONFLICT','동일 요청 키가 다른 현장 정보로 재사용되었습니다.',409)
+                if existing['response_json'] is not None:
+                    return json.loads(existing['response_json'])
+            result = {'site_id': new_id('site'), **data.model_dump(), 'created_at': now()}
+            c.execute(insert(t.sites).values(**result))
+            if key is not None:
+                c.execute(update(t.idempotency_keys).where(
+                    t.idempotency_keys.c.scope == scope,t.idempotency_keys.c.key == key)
+                    .values(response_json=dump(result)))
+            return result
 
     def sites(self, limit=50, offset=0) -> dict:
         with self.db.session() as c:

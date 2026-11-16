@@ -26,6 +26,13 @@ for (const [name,args,method,path] of cases) test(`route ${name}`,async()=>{
 });
 test('Korean query encoded',async()=>{const {api,calls}=setup();await api.search('대차 & q=bad',7);const u=new URL(calls[0][0]);assert.equal(u.searchParams.get('q'),'대차 & q=bad');assert.equal(u.searchParams.get('limit'),'7');});
 test('no retry; request key unchanged',async()=>{const {api,calls}=setup(()=>{throw Error('secret');});await assert.rejects(api.createAssessment({},'same-key-001'),e=>e.code==='NETWORK_ERROR'&&!e.message.includes('secret'));assert.equal(calls.length,1);assert.equal(calls[0][1].headers['Idempotency-Key'],'same-key-001');});
+test('site retry uses the caller key without automatic resubmission',async()=>{
+ const {api,calls}=setup(()=>{throw Error('synthetic disconnect');});
+ for(let attempt=0;attempt<2;attempt++)await assert.rejects(api.createSite({name:'합성 현장'},{requestKey:'same-site-key-001'}),e=>e.code==='NETWORK_ERROR');
+ assert.equal(calls.length,2);
+ assert.ok(calls.every(([,options])=>options.headers['Idempotency-Key']==='same-site-key-001'));
+ assert.equal(calls[0][1].body,calls[1][1].body);
+});
 test('typed HTTP error',async()=>{const {api}=setup(()=>new Response(JSON.stringify({error:{code:'VERSION_CONFLICT',message:'수정 충돌'}}),{status:409,headers:{'X-Request-ID':'trace','Retry-After':'2'}}));await assert.rejects(api.capabilities(),e=>e instanceof RiskApiError&&e.status===409&&e.code==='VERSION_CONFLICT'&&e.requestId==='trace'&&e.retryAfter==='2');});
 test('HTML error redacted',async()=>{const {api}=setup(()=>new Response('private content',{status:502}));await assert.rejects(api.summary(),e=>e.code==='INVALID_RESPONSE'&&!e.message.includes('private'));});
 test('timeout',async()=>{const {api,calls}=setup((u,{signal})=>new Promise((r,j)=>signal.addEventListener('abort',()=>j(Error()))),{timeoutMs:5});await assert.rejects(api.summary(),e=>e.code==='REQUEST_TIMEOUT');assert.equal(calls.length,1);});

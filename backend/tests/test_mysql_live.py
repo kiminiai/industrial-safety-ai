@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from app.db import Database, WRITE_GATE
 from app.ingest import ingest
 from app.repository import Repository
-from app.models import AssessmentInput, AssessmentUpdate
+from app.models import AssessmentInput, AssessmentUpdate, SiteInput
 from app.errors import DomainError
 from app.main import create_app
 from app import tables as t
@@ -69,6 +69,30 @@ def test_real_mysql_parallel_idempotency(mysql_db,mysql_client,payload):
     with ThreadPoolExecutor(max_workers=4) as pool:
         rows=list(pool.map(lambda _:repo.save(body,'mysql-parallel-key'),range(4)))
     assert len({r['assessment_id'] for r in rows})==1 and repo.summary()['assessments']==1
+
+
+def test_real_mysql_parallel_site_retry_survives_restore(mysql_db):
+    repo=Repository(mysql_db);body=SiteInput(name='합성 현장 재전송 🧪')
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        rows=list(pool.map(lambda _:Repository(mysql_db).create_site(body,'mysql-site-parallel'),range(4)))
+    assert all(row==rows[0] for row in rows) and repo.sites()['total']==1
+    snapshot=backup_snapshot(mysql_db)
+    with mysql_db.session(write=True) as c:
+        for table in reversed(t.metadata.sorted_tables):
+            if table.name=='operation_locks':c.execute(delete(table).where(table.c.lock_key != WRITE_GATE))
+            elif table.name!='schema_versions':c.execute(delete(table))
+    assert restore_snapshot(mysql_db,snapshot)['mode']=='copied_and_verified'
+    assert repo.create_site(body,'mysql-site-parallel')==rows[0]
+    assert repo.sites()['total']==1
+
+
+def test_real_mysql_same_site_key_concurrent_different_inputs(mysql_db):
+    def create(index):
+        try:return Repository(mysql_db).create_site(SiteInput(name=f'합성 현장 {index}'),'mysql-site-conflict')['site_id']
+        except DomainError as exc:return exc.code
+    with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(create,range(2)))
+    assert results.count('IDEMPOTENCY_CONFLICT')==1
+    assert Repository(mysql_db).sites()['total']==1
 
 def test_real_mysql_parallel_version_conflict(mysql_db,mysql_client,payload):
     repo=Repository(mysql_db);first=repo.save(AssessmentInput(**payload),'mysql-first-key')

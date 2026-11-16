@@ -68,7 +68,7 @@ python -X utf8 -m scripts.check_role_login --runtime-dir C:/Users/wlsdu/SafeMate
 
 ## 남은 연결 작업
 
-프론트 담당이 [로그인 API 계약](ROLE_LOGIN.md)에 따라 실제 로그인 호출, 토큰 전달, 서버가 반환한 역할로 화면 분기, 로그아웃·401·403 처리를 연결해야 한다. 백엔드 제공 `clients/risk-api.mjs`에는 `login`, `currentUser`, `logout`, `workspace`, `getAccessToken` 지원이 있다. 초기 연결 시 `/capabilities` 확인과 로그인 성공 이후 `/ready` 등 보호 API 호출 순서를 맞춘다. 로그인 전 유효 토큰을 요구하는 업무 API를 먼저 호출하면 필수 로그인 모드에서 401이 발생한다.
+프론트 담당이 [로그인 API 계약](ROLE_LOGIN.md)에 따라 실제 로그인 호출, 토큰 전달, 서버가 반환한 역할로 화면 분기, 로그아웃·401·403 처리를 연결해야 한다. 백엔드 제공 `clients/risk-api.mjs`에는 `login`, `currentUser`, `logout`, `workspace`, `getAccessToken` 지원이 있다. `/api/v1/capabilities`와 `/ready`는 앱 로그인 전 확인 가능하다. 로그인 전 유효 토큰을 요구하는 `/api/v1/workspace`, `/api/v1/sites` 등의 업무 API를 호출하면 필수 로그인 모드에서 401이 발생한다. 이전 인계의 `/ready`를 보호 API로 분류한 설명은 정정했다.
 
 프론트 연결 후 두 역할을 **실제 로그인 화면에서** 검증하고 `password_login_required=true` 전환 및 공동 시험을 수행한다. 현재 화면에는 그 연결이 없어 필수 모드를 켜지 않았다. 로그인 전체 항목은 WBS 75%를 유지한다. 사용자별 문서 소유권 분리, 고객사 격리, 제출/승인 흐름, 현장 안전성·검색 품질 평가는 이번 역할 기능 검증과 별도이며 완료로 처리하지 않는다.
 
