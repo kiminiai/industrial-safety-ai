@@ -4,7 +4,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'backend'))
 from tbm_reference_mvp.retrieval import retrieve,work_tags
 from tbm_reference_mvp.intake import equipment_tags,missing_field
-from tbm_reference_mvp.generation import source_actions,source_check_targets,source_check_candidate,Composition,Card,validate
+from tbm_reference_mvp.generation import source_actions,source_check_targets,source_check_candidate,Composition,Card,validate,compose_one
 
 class Coverage(unittest.TestCase):
     def setUp(self):
@@ -66,5 +66,23 @@ class Coverage(unittest.TestCase):
             check=source_check_candidate(method),method=method,question='오늘 화물 중량과 승강기 적재하중을 어떻게 확인하나요?',reference_id=ref['id'])
         with self.assertRaisesRegex(ValueError,'물리적 사고|파손|손상|원문'):
             validate(Composition(cards=[card],missing_information=[]),'창고 화물승강기 박스 운반',[ref])
+
+    def test_bounded_consequence_is_enforced_before_audit_not_replaced_afterward(self):
+        import asyncio
+        ref=next(r for r in self.rows if r['id']=='coverage-battery')
+        action={'reference_id':ref['id'],'text':source_actions(ref)[1]}
+        class Model:
+            model='synthetic-test'
+            calls=0
+            async def json_chat(self,prompt,context,schema):
+                self.calls+=1
+                if context.get('task')=='audit_conditional_risk':raise AssertionError('invalid prose reached audit')
+                assert schema['properties']['consequence']['enum']==context['consequence_candidates']
+                return json.dumps({'action_id':'one','stage':'충전 중','unsafe_condition':'환기장치가 작동하지 않으면',
+                    'consequence':'배터리가 손상될 수 있습니다.','check_target':context['check_target_candidates'][0]})
+        provider=Model()
+        with self.assertRaisesRegex(ValueError,'결과 설명 후보'):
+            asyncio.run(compose_one(provider,'창고 BPM16N 전동 팔레트 트럭 배터리 충전','one',action,ref))
+        self.assertEqual(provider.calls,3)
 
 if __name__=='__main__':unittest.main()
