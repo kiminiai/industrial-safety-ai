@@ -21,9 +21,11 @@ export default function AssessmentConfirmPage() {
     const [ack, setAck] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
 
+    // 퍼널 4단계: 최종 검토 화면 진입
     useEffect(() => {
         if (state?.payload) {
-            telemetry.enter('assessment', 'c');
+            telemetry.enter('assessment', 'assessment_review');
+            telemetry.pageEnter('assessment_review');
         }
     }, [!!state?.payload]);
 
@@ -43,14 +45,20 @@ export default function AssessmentConfirmPage() {
         document_state: mode
     };
 
+    // 저장 전 확인
     async function check() {
+        telemetry.buttonClick('check_assessment');
+
         setBusy(true);
         setError('');
         setChecks(null);
         setAck(false);
 
         try {
-            const result = await getApi().checkAssessment(payload);
+            const result = await telemetry.wait(() =>
+                getApi().checkAssessment(payload)
+            );
+
             setChecks(result);
             setModalOpen(true);
         } catch (e) {
@@ -60,11 +68,15 @@ export default function AssessmentConfirmPage() {
         }
     }
 
+    // 최종 저장
     async function save() {
         if (!checks || !ack || busy) return;
 
         setBusy(true);
         setError('');
+
+        // 실제 저장 버튼 클릭 기록
+        telemetry.buttonClick('save_assessment');
 
         try {
             const body = state.assessmentId
@@ -80,8 +92,6 @@ export default function AssessmentConfirmPage() {
                 };
             }
 
-            telemetry.enter('assessment', 'd');
-
             const saved = await telemetry.wait(() =>
                 state.assessmentId
                     ? getApi().updateAssessment(
@@ -95,6 +105,7 @@ export default function AssessmentConfirmPage() {
                     )
             );
 
+            // 최종 저장 상태일 때 퍼널 완료
             if (saved.document_state === 'saved') {
                 telemetry.finish('assessment');
             }
@@ -283,7 +294,9 @@ export default function AssessmentConfirmPage() {
                             <button
                                 type="button"
                                 className="confirm-edit-link"
-                                onClick={() =>
+                                onClick={() => {
+                                    telemetry.buttonClick('edit_assessment_item');
+
                                     navigate('/assessment/draft', {
                                         state: {
                                             ...state,
@@ -292,8 +305,8 @@ export default function AssessmentConfirmPage() {
                                             draftRiskIndex: riskIndex,
                                             draftStep: 2
                                         }
-                                    })
-                                }
+                                    });
+                                }}
                             >
                                 내용 수정하기
                                 <span>›</span>
@@ -333,7 +346,9 @@ export default function AssessmentConfirmPage() {
             <div className="confirm-actions">
                 <button
                     disabled={busy}
-                    onClick={() =>
+                    onClick={() => {
+                        telemetry.buttonClick('edit_assessment');
+
                         navigate('/assessment/draft', {
                             state: {
                                 ...state,
@@ -342,8 +357,8 @@ export default function AssessmentConfirmPage() {
                                 draftRiskIndex: 0,
                                 draftStep: 1
                             }
-                        })
-                    }
+                        });
+                    }}
                 >
                     내용 수정
                 </button>
@@ -383,6 +398,7 @@ export default function AssessmentConfirmPage() {
                                 ×
                             </button>
                         </div>
+
                         <div className="confirm-modal-body">
                             <div className="warning-modal-count">
                                 <span>확인이 필요한 항목</span>

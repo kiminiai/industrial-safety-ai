@@ -59,7 +59,10 @@ export default function TaskInputPage() {
 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
-    useEffect(()=>{telemetry.enter('assessment','a');},[]);
+    useEffect(() => {
+        telemetry.enter('assessment', 'task_input');
+        telemetry.pageEnter('assessment_input');
+    }, []);
 
     // 현장 목록 불러오기
     useEffect(() => {
@@ -245,9 +248,13 @@ export default function TaskInputPage() {
         setBusy(true);
 
         try {
-            telemetry.enter('assessment','a');
-            await telemetry.wait(()=>searchRisk(message));
-            telemetry.enter('assessment','b');
+            telemetry.enter('assessment', 'task_input');
+
+            telemetry.buttonClick('search_hazards');
+
+            await telemetry.wait(() => searchRisk(message));
+
+            telemetry.advance('assessment', 'hazard_search');
         } catch (e) {
             setError(errorMessage(e));
             addMessage(
@@ -318,7 +325,7 @@ export default function TaskInputPage() {
                 };
             }
 
-            const d = await telemetry.wait(()=>getApi().draftFromSelection(
+            const d = await telemetry.wait(() => getApi().draftFromSelection(
                 inputText,
                 refs,
                 generation.current.key
@@ -358,18 +365,24 @@ export default function TaskInputPage() {
         setBusy(true);
         setError("");
 
+        telemetry.buttonClick('generate_draft');
+
         try {
-            const preview = await telemetry.wait(()=>getApi().previewAssessment(
-                draft.run_id,
-                {
-                    site_id: site,
-                    title: title.trim(),
-                    task_name: title.trim(),
-                    conditions,
-                    author_name: author.trim() || null,
-                    selected_candidate_indexes: picks,
-                }
-            ));
+            const preview = await telemetry.wait(() =>
+                getApi().previewAssessment(
+                    draft.run_id,
+                    {
+                        site_id: site,
+                        title: title.trim(),
+                        task_name: title.trim(),
+                        conditions,
+                        author_name: author.trim() || null,
+                        selected_candidate_indexes: picks,
+                    }
+                )
+            );
+
+            telemetry.advance('assessment', 'draft_review');
 
             navigate("/assessment/draft", {
                 state: {

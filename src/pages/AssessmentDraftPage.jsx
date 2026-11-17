@@ -17,7 +17,10 @@ export default function AssessmentDraftPage() {
     const [step, setStep] = useState(() => state?.draftStep ?? 1);
 
     useEffect(() => {
-        if (payload) telemetry.enter('assessment', 'c');
+        if (payload) {
+            telemetry.enter('assessment', 'draft_review');
+            telemetry.pageEnter('assessment_draft');
+        }
     }, [!!payload]);
 
     if (!payload) {
@@ -287,7 +290,10 @@ export default function AssessmentDraftPage() {
 
                         <button
                             className="primary-action"
-                            onClick={() => setStep(2)}
+                            onClick={() => {
+                                telemetry.buttonClick('next_draft_section');
+                                setStep(2);
+                            }}
                         >
                             다음 단계
                         </button>
@@ -449,13 +455,25 @@ export default function AssessmentDraftPage() {
                     )}
 
                     <div className="api-actions">
-                        <button onClick={() => setStep(1)}>
+                        <button
+                            onClick={() => {
+                                telemetry.buttonClick('previous_draft_section');
+                                setStep(1);
+                            }}
+                        >
                             이전 단계
                         </button>
 
                         <button
                             className="primary-action"
-                            onClick={() =>
+                            onClick={() => {
+                                telemetry.buttonClick('go_to_review');
+
+                                telemetry.advance(
+                                    'assessment',
+                                    'assessment_review'
+                                );
+
                                 navigate('/assessment/confirm', {
                                     state: {
                                         ...state,
@@ -465,8 +483,8 @@ export default function AssessmentDraftPage() {
                                         draftRiskIndex: riskIndex,
                                         draftStep: step
                                     }
-                                })
-                            }
+                                });
+                            }}
                         >
                             최종 검토
                         </button>
