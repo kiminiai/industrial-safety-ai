@@ -83,7 +83,13 @@ export default function TBMPage() {
     const pending = useRef(null);
 
     const features = capabilities()?.tbm_preparation;
-    useEffect(()=>{if(features?.enabled)telemetry.enter('tbm','a');},[features?.enabled]);
+
+    useEffect(() => {
+        if (features?.enabled) {
+            telemetry.enter('tbm', 'tbm_basic_info');
+            telemetry.pageEnter('tbm_basic_info');
+        }
+    }, [features?.enabled]);
 
     const formDirty = !!doc &&
         JSON.stringify(payload(form)) !==
@@ -148,7 +154,6 @@ export default function TBMPage() {
             [name]: value
         }));
 
-        // 해당 항목에 입력하면 오류 문구 제거
         setValidationErrors(prev => ({
             ...prev,
             [name]: ''
@@ -186,7 +191,9 @@ export default function TBMPage() {
 
     // 문서 불러오기 및 단계 이동
     function show(d) {
-        telemetry.enter('tbm',d.education?'c':'b');
+        telemetry.enter('tbm', 'tbm_education_review');
+        telemetry.pageEnter('tbm_education_review');
+
         setDoc(d);
         setForm({...emptyForm(), ...d.input});
         setSections(structuredClone(d.education?.sections || []));
@@ -225,6 +232,11 @@ export default function TBMPage() {
         if (!valid) return;
 
         setError('');
+
+        telemetry.buttonClick('next_basic_info');
+        telemetry.advance('tbm', 'tbm_work_info');
+        telemetry.pageEnter('tbm_work_info');
+
         setStep(2);
     }
 
@@ -244,6 +256,8 @@ export default function TBMPage() {
             '교육자료의 미저장 문구를 닫고 준비 정보를 저장할까요?'
         )) return;
 
+        telemetry.buttonClick('prepare_education');
+
         return operation(async () => {
             const input = payload(form);
 
@@ -252,7 +266,7 @@ export default function TBMPage() {
                 expected_version: doc.version
             };
 
-            const d = await telemetry.wait(()=>doc
+            const d = await telemetry.wait(() => doc
                 ? getApi().updateTbmPreparation(
                     doc.tbm_id,
                     update,
@@ -278,12 +292,15 @@ export default function TBMPage() {
             !window.confirm('저장하지 않은 입력을 닫고 기존 자료를 열까요?')
         ) return;
 
+        telemetry.buttonClick('open_saved_tbm');
         show(await getApi().getTbmPreparation(id));
     });
 
     // 교육자료 수정 저장
-    const saveSections = (version, context, items) =>
-        operation(async () => {
+    const saveSections = (version, context, items) => {
+        telemetry.buttonClick('save_education');
+
+        return operation(async () => {
             const data = {
                 expected_version: version,
                 context_sha256: context,
@@ -291,20 +308,22 @@ export default function TBMPage() {
             };
 
             show(
-                await telemetry.wait(()=>getApi().editTbmEducation(
+                await telemetry.wait(() => getApi().editTbmEducation(
                     doc.tbm_id,
                     data,
                     keyFor([doc.tbm_id, data])
                 ))
             );
         });
+    };
 
     // 교육자료 생성
     function generateEducation() {
-        telemetry.enter('tbm','b');
+        telemetry.buttonClick('generate_education');
+
         return operation(async () => {
             show(
-                await telemetry.wait(()=>getApi().generateTbmEducation(
+                await telemetry.wait(() => getApi().generateTbmEducation(
                     doc.tbm_id,
                     doc.version,
                     keyFor(['education', doc.tbm_id, doc.version])
@@ -320,7 +339,10 @@ export default function TBMPage() {
             !window.confirm('저장하지 않은 입력을 닫고 새 자료를 작성할까요?')
         ) return;
 
-        telemetry.enter('tbm','a',{fresh:true});
+        telemetry.buttonClick('new_tbm_document');
+        telemetry.enter('tbm', 'tbm_basic_info', {fresh: true});
+        telemetry.pageEnter('tbm_basic_info');
+
         setDoc(null);
         setSections([]);
         setForm(emptyForm(form.site_id));
@@ -468,7 +490,8 @@ export default function TBMPage() {
                                     <span className="required">*</span>
                                 </label>
 
-                                <input aria-label="자료 제목"
+                                <input
+                                    aria-label="자료 제목"
                                     required
                                     maxLength={300}
                                     placeholder="예: 물류창고 지게차 작업 TBM"
@@ -490,14 +513,12 @@ export default function TBMPage() {
                                         <span className="required">*</span>
                                     </label>
 
-                                    <input aria-label="작업일"
+                                    <input
+                                        aria-label="작업일"
                                         required
                                         type="date"
                                         value={form.work_date}
-                                        onChange={e => field(
-                                            'work_date',
-                                            e.target.value
-                                        )}
+                                        onChange={e => field('work_date', e.target.value)}
                                     />
 
                                     {validationErrors.work_date && (
@@ -510,14 +531,12 @@ export default function TBMPage() {
                                 <div className="tbm-form-group">
                                     <label>작성자</label>
 
-                                    <input aria-label="준비자"
+                                    <input
+                                        aria-label="준비자"
                                         maxLength={100}
                                         placeholder="작성자 이름"
                                         value={form.prepared_by || ''}
-                                        onChange={e => field(
-                                            'prepared_by',
-                                            e.target.value
-                                        )}
+                                        onChange={e => field('prepared_by', e.target.value)}
                                     />
                                 </div>
                             </div>
@@ -552,8 +571,15 @@ export default function TBMPage() {
                         </div>
                     </div>
 
-                    {features.conversational_input && <TbmMessageInput key={doc?.tbm_id || 'new'} disabled={busy}
-                        values={Object.fromEntries(Object.keys(fieldLabels).map(k=>[k,form[k]]))} onApply={field}/>}
+                    {features.conversational_input &&
+                        <TbmMessageInput
+                            key={doc?.tbm_id || 'new'}
+                            disabled={busy}
+                            values={Object.fromEntries(Object.keys(fieldLabels).map(k => [k, form[k]]))}
+                            onApply={field}
+                        />
+                    }
+
                     <form onSubmit={saveInput} noValidate>
                         <fieldset disabled={busy} className="tbm-fieldset">
 
@@ -577,10 +603,7 @@ export default function TBMPage() {
                                         '예: 오늘 물류창고에서 지게차를 이용해 자재를 이동하고 적재할 예정입니다. 실내 작업이며 작업자는 3명입니다.'
                                     }
                                     value={form.work_text || ''}
-                                    onChange={e => field(
-                                        'work_text',
-                                        e.target.value
-                                    )}
+                                    onChange={e => field('work_text', e.target.value)}
                                 />
 
                                 {validationErrors.work_text && (
@@ -605,14 +628,10 @@ export default function TBMPage() {
 
                                 {optionalFields.map(name => {
                                     const [label, max] = fieldLabels[name];
-                                    const expanded =
-                                        expandedFields.includes(name);
+                                    const expanded = expandedFields.includes(name);
 
                                     return (
-                                        <div
-                                            className="tbm-extra-item"
-                                            key={name}
-                                        >
+                                        <div className="tbm-extra-item" key={name}>
                                             <button
                                                 type="button"
                                                 className="tbm-extra-toggle"
@@ -631,10 +650,7 @@ export default function TBMPage() {
                                                         maxLength={max}
                                                         value={form[name] || ''}
                                                         placeholder={`${label}을(를) 입력해 주세요.`}
-                                                        onChange={e => field(
-                                                            name,
-                                                            e.target.value
-                                                        )}
+                                                        onChange={e => field(name, e.target.value)}
                                                     />
                                                 </div>
                                             )}
@@ -653,9 +669,7 @@ export default function TBMPage() {
 
                                 <select
                                     aria-label="참고할 저장 평가표"
-                                    value={
-                                        form.assessment_reference?.assessment_id || ''
-                                    }
+                                    value={form.assessment_reference?.assessment_id || ''}
                                     onChange={e => {
                                         const a = assessments.find(
                                             a => a.assessment_id === e.target.value
@@ -674,15 +688,10 @@ export default function TBMPage() {
 
                                     {form.assessment_reference &&
                                         !assessments.some(
-                                            a => a.assessment_id ===
-                                                form.assessment_reference.assessment_id
+                                            a => a.assessment_id === form.assessment_reference.assessment_id
                                         ) && (
-                                            <option
-                                                value={form.assessment_reference.assessment_id}
-                                            >
-                                                기존 참조 · 버전 {
-                                                    form.assessment_reference.version
-                                                }
+                                            <option value={form.assessment_reference.assessment_id}>
+                                                기존 참조 · 버전 {form.assessment_reference.version}
                                             </option>
                                         )}
 
@@ -698,9 +707,7 @@ export default function TBMPage() {
 
                                 {form.assessment_reference && (
                                     <small>
-                                        연결된 버전 {
-                                            form.assessment_reference.version
-                                        }
+                                        연결된 버전 {form.assessment_reference.version}
                                     </small>
                                 )}
                             </div>
@@ -713,6 +720,10 @@ export default function TBMPage() {
                                 className="tbm-wizard-btn secondary"
                                 disabled={busy}
                                 onClick={() => {
+                                    telemetry.buttonClick('back_to_basic_info');
+                                    telemetry.advance('tbm', 'tbm_basic_info');
+                                    telemetry.pageEnter('tbm_basic_info');
+
                                     setError('');
                                     setValidationErrors({});
                                     setStep(1);
@@ -757,9 +768,7 @@ export default function TBMPage() {
                         <div className="tbm-info-row">
                             <span>현장</span>
                             <strong>
-                                {sites.find(
-                                    s => s.site_id === doc.input.site_id
-                                )?.name || doc.input.site_id}
+                                {sites.find(s => s.site_id === doc.input.site_id)?.name || doc.input.site_id}
                             </strong>
                         </div>
 
@@ -810,9 +819,7 @@ export default function TBMPage() {
                                 disabled={busy || formDirty}
                                 onClick={generateEducation}
                             >
-                                {busy
-                                    ? '교육자료 구성 중...'
-                                    : '교육자료 템플릿 구성'}
+                                {busy ? '교육자료 구성 중...' : '교육자료 템플릿 구성'}
                             </button>
                         </div>
                     )}
@@ -821,8 +828,15 @@ export default function TBMPage() {
                     {doc.education && (
                         <>
                             {features.request_adaptation && !formDirty && !edits &&
-                                <TbmFormatRequest key={doc.tbm_id+':'+doc.version} doc={doc} busy={busy} operation={operation}
-                                    onSave={p=>saveSections(p.expected_version,p.context_sha256,p.sections)}/>}
+                                <TbmFormatRequest
+                                    key={doc.tbm_id + ':' + doc.version}
+                                    doc={doc}
+                                    busy={busy}
+                                    operation={operation}
+                                    onSave={p => saveSections(p.expected_version, p.context_sha256, p.sections)}
+                                />
+                            }
+
                             <div className="tbm-education-heading">
                                 <div>
                                     <h3>TBM 교육자료 검토</h3>
@@ -831,9 +845,7 @@ export default function TBMPage() {
                                     </p>
                                 </div>
 
-                                <span className="tbm-status">
-                                    생성 완료
-                                </span>
+                                <span className="tbm-status">생성 완료</span>
                             </div>
 
                             {formDirty && (
@@ -847,10 +859,7 @@ export default function TBMPage() {
                             {/* 실제 API 응답 sections 렌더링 */}
                             <div className="tbm-sections">
                                 {sections.map((s, i) => (
-                                    <div
-                                        className="tbm-section-card"
-                                        key={i}
-                                    >
+                                    <div className="tbm-section-card" key={i}>
                                         <div className="tbm-section-card-title">
                                             <span>
                                                 SECTION {String(i + 1).padStart(2, '0')}
@@ -865,10 +874,7 @@ export default function TBMPage() {
                                             onChange={e => setSections(prev =>
                                                 prev.map((x, j) =>
                                                     j === i
-                                                        ? {
-                                                            ...x,
-                                                            text: e.target.value
-                                                        }
+                                                        ? {...x, text: e.target.value}
                                                         : x
                                                 )
                                             )}
@@ -880,11 +886,7 @@ export default function TBMPage() {
                             <div className="tbm-document-actions">
                                 <button
                                     className="tbm-wizard-btn primary"
-                                    disabled={
-                                        busy ||
-                                        formDirty ||
-                                        !edits
-                                    }
+                                    disabled={busy || formDirty || !edits}
                                     onClick={() => saveSections(
                                         doc.version,
                                         doc.education.context_sha256,
@@ -902,11 +904,22 @@ export default function TBMPage() {
                                         edits ||
                                         !features.pptx
                                     }
-                                    onClick={() => operation(async () => {
-                                        telemetry.enter('tbm','d');
-                                        downloadFile(await telemetry.wait(()=>getApi().downloadTbmEducation(doc.tbm_id,doc.version)));
-                                        telemetry.finish('tbm');
-                                    })}
+                                    onClick={() => {
+                                        telemetry.buttonClick('download_tbm_pptx');
+
+                                        operation(async () => {
+                                            downloadFile(
+                                                await telemetry.wait(() =>
+                                                    getApi().downloadTbmEducation(
+                                                        doc.tbm_id,
+                                                        doc.version
+                                                    )
+                                                )
+                                            );
+
+                                            telemetry.finish('tbm');
+                                        });
+                                    }}
                                 >
                                     ↓ PPTX 다운로드
                                 </button>
@@ -920,6 +933,10 @@ export default function TBMPage() {
                             className="tbm-wizard-btn secondary"
                             disabled={busy}
                             onClick={() => {
+                                telemetry.buttonClick('back_to_work_info');
+                                telemetry.advance('tbm', 'tbm_work_info');
+                                telemetry.pageEnter('tbm_work_info');
+
                                 setError('');
                                 setStep(2);
                             }}
