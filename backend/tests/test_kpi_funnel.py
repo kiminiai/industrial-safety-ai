@@ -36,3 +36,28 @@ def test_funnel_admin_only_exact_version_and_range(access):
     assert len(r.json()['items'])==1
     assert client.get(path,params={**query,'ui_version':'other'},headers=auth(tokens)).json()['items']==[]
     assert client.get(path,params={**query,'to_ts':now-101},headers=auth(tokens)).status_code==422
+
+
+def test_tbm_v4_keeps_nonwaiting_activity_without_reclassifying_legacy_versions():
+    rows=[]
+    for version in ('tbm-v1-verification','tbm-v3-verification','tbm-v4-verification','tbm-v5-verification'):
+        value=row();value.update(flow_id='tbm',flow_version=version,attempt_id=version)
+        rows.append(value)
+    results={r['flow_version']:r for r in aggregate(rows,[])['items']}
+    assert results['tbm-v1-verification']['activity_excluding_wait_ms'] is None
+    assert results['tbm-v3-verification']['activity_excluding_wait_ms']==1000
+    assert results['tbm-v4-verification']['activity_excluding_wait_ms']==1000
+    assert results['tbm-v5-verification']['activity_excluding_wait_ms'] is None
+
+
+def test_tbm_version_filter_never_pools_legacy_and_current_attempts(access):
+    client,store,*_,tokens=access
+    for i,version in enumerate(('tbm-v1-verification','tbm-v3-verification','tbm-v4-verification')):
+        assert send(access,event_id=f'tbm-version-{i}',attempt_id=f'tbm-attempt-{i}',flow_id='tbm',
+                    flow_version=version,step_id='tbm_education_review' if i==2 else 'c').status_code==200
+    stamp=int(store.clock())
+    for version in ('tbm-v1-verification','tbm-v3-verification','tbm-v4-verification'):
+        params=dict(from_ts=stamp-100,to_ts=stamp+100,flow_version=version,ui_version='5e29e44')
+        response=client.get('/api/v1/admin/kpi/funnel',params=params,headers=auth(tokens))
+        assert response.status_code==200,response.text
+        assert [r['flow_version'] for r in response.json()['items']]==[version]

@@ -28,7 +28,8 @@ def aggregate(rows, links):
         terminal = [e for e in items if e['event_type'] == 'flow_complete']
         # Legacy active_ms overlaps network waits. It cannot be converted by naive subtraction
         # because wait_ms may include periods when the tab was hidden.
-        exclusive = '-v3-' in items[0]['flow_version']
+        exclusive = ('-v3-' in items[0]['flow_version'] or
+                     items[0]['flow_id'] == 'tbm' and items[0]['flow_version'].startswith('tbm-v4-'))
         output.append({'actor_key': hashlib.sha256(key[0].encode()).hexdigest(), 'attempt_id': key[1],
             'flow_id':items[0]['flow_id'],'flow_version':items[0]['flow_version'],'ui_version':items[0]['ui_version'],
             'status':'completed' if terminal else ('abandoned' if any(e['outcome']=='abandoned' for e in items) else 'open_or_unknown'),
