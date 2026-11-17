@@ -41,6 +41,10 @@ runtime path. It uses the current user's interactive logon and limited privilege
 no password is stored in task arguments. Concurrent triggers are ignored. Failed
 startup can retry three times, one minute apart. Existing unrelated tasks are not
 overwritten. A matching task is privately backed up before updating it.
+ExecutionTimeLimit is PT0S (no scheduled runtime limit), so this server startup
+task does not impose a 30-minute lifetime on long-running child services.
+The probes inside the launcher still have their own bounded timeouts.
+Reference: [Microsoft TaskSettings.ExecutionTimeLimit](https://learn.microsoft.com/en-us/windows/win32/taskschd/tasksettings-executiontimelimit).
 
 To verify: start this task manually once, inspect its LastTaskResult, then verify
 API/gateway/model process IDs remained stable, the served backend commit and
