@@ -94,8 +94,20 @@ def start(runtime, *, rebuild=False):
         reported = (caps.get('search') or {}).get('engine') if caps.get('search_connected') else 'disabled'
         if caps.get('storage') != 'mysql' or reported != search:
             raise RuntimeError('The API on this port does not match the configured storage/search mode.')
+    # Main API recovery is independent of optional TBM configuration. Never
+    # leave it stopped merely because the auxiliary checkout needs review.
+    tbm=None
+    if paths.get('tbm_integration') is not None:
+        from scripts.tbm_startup import reviewed_config,ensure_model
+        if gateway_port!=8040:raise ValueError('The optional TBM integration uses gateway port 8040')
+        tbm=reviewed_config(paths['tbm_integration'],backend)
+        ensure_model(tbm,backend,launch,listening,wait_for_service)
     if not listening(gateway_port):
-        gateway = launch('team-gateway', [paths['backend_python'],'-m','scripts.team_gateway','--config',str(team_path)],
+        command=[paths['backend_python'],'-m','scripts.team_gateway','--config',str(team_path)]
+        if tbm is not None:
+            from scripts.tbm_startup import gateway_command
+            command=gateway_command(tbm,paths,runtime)
+        gateway = launch('team-gateway', command,
                          backend, {**os.environ,'PYTHONPATH':'','PYTHONUTF8':'1'})
         wait_for_service('team gateway', lambda: listening(gateway_port), gateway, timeout=30)
     # Serve supplies the verified identity. A direct unauthenticated local
@@ -105,6 +117,9 @@ def start(runtime, *, rebuild=False):
         if (response.status_code != 403 or not response.headers.get('X-Team-Request-ID')
                 or response.json().get('error', {}).get('code') != 'TEAM_ACCESS_DENIED'):
             raise RuntimeError('The configured gateway port did not return the expected private gateway response.')
+    if tbm is not None:
+        from scripts.tbm_startup import check_gateway
+        check_gateway(tbm)
     print('Team gateway ready on loopback. Verify the actual team HTTPS origin.')
 
 
