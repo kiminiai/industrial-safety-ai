@@ -1,3 +1,4 @@
+import ReminderDialog from '../components/ReminderDialog';
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -28,9 +29,8 @@ function AssessmentListPage() {
     const userRole = sessionStorage.getItem("userRole");
     const isAdmin = userRole === "admin";
 
-    // .env 사용자 정보
-    const adminId = import.meta.env.VITE_ADMIN_ID;
-    const workerId = import.meta.env.VITE_WORKER_ID;
+    const [reminder, setReminder] = useState(null);
+    const [notificationMessage, setNotificationMessage] = useState('');
 
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
@@ -156,63 +156,12 @@ function AssessmentListPage() {
     // 관리자 전용: 작성 중인 평가표 알림
     // ==================================
     const handleNotify = (item) => {
-        // 관리자만 알림 전송 가능
-        if (!isAdmin) {
-            alert("관리자만 알림을 보낼 수 있습니다.");
+        setError(''); setNotificationMessage('');
+        if (!isAdmin || item.document_state !== 'draft') {
+            setError('관리자는 작성 중인 평가표의 작성 요청 알림을 보낼 수 있습니다.');
             return;
         }
-
-        // 작성 중인 평가표만 알림 가능
-        if (item.document_state !== "draft") {
-            alert("작성 중인 평가표에만 알림을 보낼 수 있습니다.");
-            return;
-        }
-
-        // .env 수신자 정보 확인
-        if (!workerId) {
-            alert("작업자 계정 정보(VITE_WORKER_ID)를 확인해 주세요.");
-            return;
-        }
-
-        try {
-            const notifications = JSON.parse(
-                localStorage.getItem("notifications") || "[]"
-            );
-
-            if (!Array.isArray(notifications)) {
-                throw new Error("알림 데이터 형식이 올바르지 않습니다.");
-            }
-
-            const newNotification = {
-                id:
-                    typeof crypto !== "undefined" && crypto.randomUUID
-                        ? crypto.randomUUID()
-                        : `${Date.now()}-${Math.random()}`,
-
-                assessmentId: item.assessment_id,
-                title: item.title,
-                message: `"${item.title}" 위험성평가표 작성이 필요합니다.`,
-                sender: adminId || "admin",
-                recipient: workerId,
-                createdAt: new Date().toISOString(),
-                isRead: false,
-            };
-
-            const updatedNotifications = [
-                newNotification,
-                ...notifications,
-            ];
-
-            localStorage.setItem(
-                "notifications",
-                JSON.stringify(updatedNotifications)
-            );
-
-            alert(`${workerId} 작업자에게 알림을 보냈습니다.`);
-        } catch (e) {
-            console.error("알림 저장 실패:", e);
-            alert("알림 전송에 실패했습니다.");
-        }
+        setReminder(item);
     };
 
     // 다운로드 기능 활성화 여부
@@ -545,6 +494,11 @@ function AssessmentListPage() {
                 </span>
 
             </div>
+
+            {notificationMessage && <p role="status">{notificationMessage}</p>}
+            {reminder && <ReminderDialog key={reminder.assessment_id + ':' + reminder.version}
+                item={reminder} onClose={() => setReminder(null)}
+                onSent={count => {setReminder(null); setNotificationMessage(`작업자 ${count}명에게 작성 요청 알림을 보냈습니다.`);}}/>}
 
         </div>
     );
