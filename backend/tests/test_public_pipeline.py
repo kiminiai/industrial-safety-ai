@@ -446,5 +446,5 @@ def test_concurrent_duplicate_import_is_one_document(public_db, tmp_path):
 def test_cli_help_no_network_or_db():
     import subprocess, sys
     for module in ['app.public_acquisition', 'app.public_corpus']:
-        result = subprocess.run([sys.executable, '-m', module, '--help'], capture_output=True, text=True)
+        result = subprocess.run([sys.executable, '-X', 'utf8', '-m', module, '--help'], capture_output=True, text=True,encoding='utf-8')
         assert result.returncode == 0 and 'usage:' in result.stdout

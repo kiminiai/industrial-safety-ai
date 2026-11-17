@@ -129,8 +129,8 @@ def test_symlinks_rejected(tmp_path):
 def test_cli_has_no_claim_of_api_or_db_success(tmp_path):
     p = tmp_path / 'raw.txt'; p.write_bytes(b'synthetic')
     metadata = tmp_path / 'manifest.json'; metadata.write_text(json.dumps(BASE))
-    result = subprocess.run([sys.executable, '-m', 'app.public_sources', '--manifest', str(metadata),
-                             '--input', str(p), '--archive-dir', str(tmp_path / 'private')], capture_output=True, text=True)
+    result = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'app.public_sources', '--manifest', str(metadata),
+                             '--input', str(p), '--archive-dir', str(tmp_path / 'private')], capture_output=True, text=True,encoding='utf-8')
     assert result.returncode == 0, result.stderr
     output = json.loads(result.stdout)
     assert output['api_called'] is output['db_ingested'] is output['generation_ready'] is False
