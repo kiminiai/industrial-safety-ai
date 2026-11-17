@@ -172,3 +172,7 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ## 종단 추적·전체 회귀 후속 · 2026-11-18
 
 [후속 인계서](WORKFLOW_CLOSEOUT_20261118.md)에 Windows 테스트 8건 수정, 승인 버전별 종단 추적 API, 실제 HTTPS 시간순 검증 실행기와 배포 증빙을 기록한다. 과거 승인 묶음과 현재 승인 묶음의 완전성을 구분하며 합성 API 시험을 실제 사용자 교육·조치 완료로 계산하지 않는다.
+
+## 현재 DB 명세·변경 절차 · 2026-11-18
+
+[DB 구조 인계](SCHEMA_HANDOFF_20261118.md)의 읽기 전용 명령으로 실제 구조·버전과 코드 명세를 대조한다. [생성 명세/물리 관계도](SCHEMA_REFERENCE_20261118.md)는 업무 DB와 계정 DB를 구분한다. 업무 행을 내보내거나 스키마를 자동 변경하지 않는다.
