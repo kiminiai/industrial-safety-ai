@@ -26,7 +26,7 @@ from .generation import compose_lesson, validate as validate_composition, Compos
 from .retrieval import retrieve,related_resources,resource_catalog,acquisition_inventory,work_tags
 from .visuals import select_visuals, ASSETS
 from .ppt_layout import build_field_pptx, VERSION as LAYOUT_VERSION
-from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,normalized_answer,unique_answers,VERSION as INTAKE_VERSION
+from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,normalized_answer,unique_answers,normalize_work_text,VERSION as INTAKE_VERSION
 
 PROMPT_VERSION = 'tbm-reference-condition-v1'
 PROMPT = ('Classify the Korean message into TBM fields. Return compact JSON only. '
@@ -295,9 +295,10 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
 
     @api.post('/api/search')
     def search(data: Search):
-        rows=retrieve(data.work_text,sources)
+        work=normalize_work_text(data.work_text)
+        rows=retrieve(work,sources)
         specific=bool(rows)
-        return dict(method='ranked_local_passage_retrieval_v2',results=rows,
+        return dict(method='ranked_local_passage_retrieval_v2',results=rows,normalized_work_text=work,
             related_resources=related_resources(data.work_text),
             followup_question=None if specific else '옮기는 물품과 사용하는 도구, 들어 올리기·밀기 등 실제 작업방법을 구체적으로 알려주세요. 확인하지 못한 사항은 모른다고 답해 주세요.',
             general_guides=[{**r,'selectable':not specific} for r in sources if r['tag']=='TBM' and r['kind']=='진행기준'],

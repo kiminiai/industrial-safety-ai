@@ -7,7 +7,7 @@ VERSION='tbm-condition-dialogue-v2'
 LABELS={'equipment':'사용 장비','method':'작업 대상과 방법','surroundings':'주변 작업환경','equipment_confirmation':'장비명 확인','equipment_name':'정확한 장비명','detail':'추가 확인 정보'}
 
 def needs_equipment_name(answer):
-    return not equipment_tags(answer) and not re.search(r'수작업|손으로|장비\s*없|모르|모름|손수레|롤테이너',answer)
+    return not equipment_tags(answer) and not re.search(r'수작업|손으로|장비\s*없|모르|모름|손수레|롤테이너|[Ll]\s*카|엘카',answer)
 
 class IntakeRequest(BaseModel):
     model_config=ConfigDict(extra='forbid',str_strip_whitespace=True)
@@ -65,7 +65,7 @@ def equipment_tags(work):
 def missing_field(description,answers):
     answered={row['field'] for row in answers}
     explicit={
-        'equipment':bool(equipment_tags(description) or re.search('수작업|손수레|롤테이너',description)),
+        'equipment':bool(equipment_tags(description) or re.search(r'수작업|손수레|롤테이너|[Ll]\s*카|엘카|(?:사용 장비|정확한 장비명)\s*:',description)),
         'method':bool(re.search('팔레트|박스|상자|중량물|이물질|정비|쌓|인양|재고|정리|하역|충전',description)),
         'surroundings':bool(re.search('실내|실외|창고|보행|동선|주변|경사|바닥|작업자',description)),
     }
@@ -117,3 +117,20 @@ def unique_answers(answers):
 
 def confirmed_text(description,answers):
     return description+'\n'+'\n'.join(LABELS[row['field']]+': '+row['answer'] for row in unique_answers(answers))
+
+
+def normalize_work_text(work):
+    """Repair only explicit service field lines; never infer an equipment name."""
+    fields={label:field for field,label in LABELS.items()}
+    base=[];values={}
+    for line in work.splitlines():
+        head,sep,tail=line.partition(':')
+        field=fields.get(head.strip()) if sep else None
+        if not field:
+            if line.strip():base.append(line.strip())
+            continue
+        value=tail.strip()
+        if not value:continue
+        if field=='equipment' and normalized_answer(value)=='unknown' and field in values:continue
+        values[field]=value
+    return '\n'.join(base+[LABELS[field]+': '+value for field,value in values.items()])

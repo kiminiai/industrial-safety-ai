@@ -248,6 +248,31 @@ class Workflow(unittest.TestCase):
         duplicate=self.post('intake',{'context_id':once['turn_id'],'answer':payload['answer']})
         self.assertEqual(duplicate.status_code,409)
 
+    def test_lcart_alias_does_not_trigger_repeated_exact_name_question(self):
+        result=self.post('intake',{'message':'물류창고에서 L카로 택배박스 이동합니다.'})
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json()['status'],'ready')
+        self.assertEqual(result.json()['answers'],[])
+        from tbm_reference_mvp.intake import equipment_tags,needs_equipment_name
+        self.assertFalse(equipment_tags('L카'))
+        self.assertFalse(needs_equipment_name('L카, 장갑'))
+
+    def test_exact_lcart_legacy_input_is_cleaned_and_physical_choice_finds_evidence(self):
+        from tbm_reference_mvp.intake import normalize_work_text
+        raw='물류창고에서 L카로 택배박스 이동합니다.\n사용 장비: L카, 장갑\n정확한 장비명: L카\n사용 장비: L카, 장갑\n정확한 장비명: 모름\n사용 장비: 모름'
+        cleaned=normalize_work_text(raw)
+        self.assertEqual(cleaned.count('사용 장비:'),1)
+        self.assertEqual(cleaned.count('정확한 장비명:'),1)
+        self.assertIn('사용 장비: L카, 장갑',cleaned)
+        self.assertIn('정확한 장비명: 모름',cleaned)
+        self.assertNotIn('수동 대차',cleaned)
+        self.assertEqual(normalize_work_text(cleaned),cleaned)
+        source=__import__('json').loads((Path(__file__).parents[1]/'data/knowledge/corpus.json').read_text(encoding='utf-8'))
+        from tbm_reference_mvp.retrieval import retrieve
+        self.assertFalse(retrieve(cleaned,source))
+        selected=cleaned+'\n확인한 운반도구: 수동 대차 (사람이 직접 밀어 이동)'
+        self.assertTrue(any(row['tag']=='손수레' for row in retrieve(selected,source)))
+
     def test_duplicate_legacy_fields_render_once(self):
         from tbm_reference_mvp.intake import confirmed_text
         text=confirmed_text('물류 작업',[{'field':'equipment_name','answer':'L카'},{'field':'equipment_name','answer':'모름'}])

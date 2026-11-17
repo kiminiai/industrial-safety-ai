@@ -1,0 +1,33 @@
+{
+  "completed": true,
+  "real_llm": true,
+  "legacy_cleaned": true,
+  "choice_to_evidence": true,
+  "generation_status": 200,
+  "generation_seconds": 146.526,
+  "document_id": "218ff87e-f435-4759-ac40-d3cac957993f",
+  "person_diagram": true,
+  "save_status": 200,
+  "download": true,
+  "final_initial_input_checks": [
+    {
+      "port": 8040,
+      "status": 200,
+      "state": "ready",
+      "name_requestion": false
+    },
+    {
+      "port": 8051,
+      "status": 200,
+      "state": "ready",
+      "name_requestion": false
+    }
+  ],
+  "unknown_mobile": {
+    "no_name_requestion": true,
+    "intake_requests": 0,
+    "unknown_clear_terminal": true,
+    "mobile_overflow": false
+  },
+  "pptx_person_diagram_verified": true
+}
