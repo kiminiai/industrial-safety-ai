@@ -78,11 +78,13 @@ def compare(data, before_rows, after_rows):
                 'median_activity_delta_ms':delta(a['median_reported_nonwaiting_active_ms'],
                                                  b['median_reported_nonwaiting_active_ms'])})
     return {'contract_version':'kpi-funnel-comparison-v1','protocol_version':data.protocol_version,
+        'counting_version':'ordered-step-entry-v2',
         'before_window':data.before.model_dump(),'after_window':data.after.model_dump(),
         'before':before,'after':after,'steps':changes,
         'completion_delta_percentage_points':delta(before['completion_percent'],after['completion_percent'])
             if before and after else None,
-        'status':'observed_cohorts_compared' if before and after else 'insufficient_observations',
+        'status':'observed_cohorts_compared' if before and after and
+            before['observed_started_attempts'] and after['observed_started_attempts'] else 'insufficient_observations',
         'time_basis':'server_receipt_utc','activity_basis':'client_reported_visible_focused_nonwaiting',
         'automatic_dropout_inference':False,'complete_history_verified':False,
         'quality_passed':None,'field_effect_proven':False,'kpi4_or_5_verified':False,
@@ -93,12 +95,16 @@ def csv_report(report):
     output=io.StringIO(newline='');fields=['step_id','before_reached','after_reached',
         'conversion_delta_percentage_points','median_activity_delta_ms','comparison_status',
         'protocol_version','flow_version','before_ui_version','after_ui_version',
-        'before_from_ts','before_to_ts','after_from_ts','after_to_ts']
+        'before_from_ts','before_to_ts','after_from_ts','after_to_ts','counting_version',
+        'before_reported_completions_without_ordered_path','after_reported_completions_without_ordered_path']
     before,after=report['before_window'],report['after_window']
     context={'comparison_status':report['status'],'protocol_version':report['protocol_version'],
         'flow_version':before['flow_version'],'before_ui_version':before['ui_version'],
         'after_ui_version':after['ui_version'],'before_from_ts':before['from_ts'],
-        'before_to_ts':before['to_ts'],'after_from_ts':after['from_ts'],'after_to_ts':after['to_ts']}
+        'before_to_ts':before['to_ts'],'after_from_ts':after['from_ts'],'after_to_ts':after['to_ts'],
+        'counting_version':report['counting_version'],
+        'before_reported_completions_without_ordered_path':report['before']['reported_completions_without_ordered_path'] if report['before'] else None,
+        'after_reported_completions_without_ordered_path':report['after']['reported_completions_without_ordered_path'] if report['after'] else None}
     writer=csv.DictWriter(output,fieldnames=fields);writer.writeheader()
     writer.writerows([{**row,**context} for row in report['steps']] or [context])
     return '\ufeff'+output.getvalue()

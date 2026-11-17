@@ -102,3 +102,76 @@ def test_api_adds_funnel_summary_without_changing_raw_attempts(access):
     assert response.status_code==200
     assert len(response.json()['items'])==1
     assert response.json()['funnel_summary']['cohorts'][0]['observed_started_attempts']==1
+
+
+def journey(index, step, kind='step_enter', **changes):
+    return {**row(), 'event_index': index, 'step_id': step, 'step_visit_id': f'visit-{step}-{index}',
+            'event_type': kind, 'active_ms': 10, **changes}
+
+
+def test_steps_before_start_and_skipped_steps_do_not_become_ordered_conversions():
+    from app.kpi_funnel import summarize_funnel
+    data = [journey(1, 'hazard_search'), journey(2, 'draft_review'),
+            journey(3, 'task_input'), journey(4, 'assessment_review'),
+            journey(5, 'assessment_review', 'flow_complete')]
+    report = summarize_funnel(data)['cohorts'][0]
+    assert [s['reached_attempts'] for s in report['steps']] == [1, 0, 0, 0]
+    assert report['observed_completed_started_attempts'] == 0
+    assert report['reported_complete_started_attempts'] == 1
+    assert report['reported_completions_without_ordered_path'] == 1
+
+
+def test_revisit_can_complete_ordered_path_and_arrival_order_does_not_change_result():
+    from app.kpi_funnel import summarize_funnel
+    data = [journey(1, 'hazard_search', active_ms=900), journey(2, 'task_input'),
+            journey(3, 'draft_review'), journey(4, 'hazard_search', active_ms=20),
+            journey(5, 'draft_review'), journey(6, 'assessment_review'),
+            journey(7, 'assessment_review', 'flow_complete', step_visit_id='visit-assessment_review-6')]
+    result = summarize_funnel(data)
+    assert result == summarize_funnel(list(reversed(data)))
+    report = result['cohorts'][0]
+    assert report['observed_completed_started_attempts'] == 1
+    assert report['reported_completions_without_ordered_path'] == 0
+    assert report['steps'][1]['median_reported_nonwaiting_active_ms'] == 20
+
+
+def test_wrong_step_completion_cannot_finish_final_review():
+    from app.kpi_funnel import summarize_funnel
+    data = [journey(i, step) for i, step in enumerate(
+        ['task_input', 'hazard_search', 'draft_review', 'assessment_review'], 1)]
+    data.append(journey(5, 'draft_review', 'flow_complete'))
+    report = summarize_funnel(data)['cohorts'][0]
+    assert report['steps'][-1]['advanced_attempts'] == 0
+    assert report['completion_percent'] == 0
+    assert report['reported_complete_started_attempts'] == 1
+
+
+def test_tbm_requires_its_own_ordered_path_and_preserves_raw_attempt_history():
+    from app.kpi_funnel import summarize_funnel
+    data = [journey(1, 'tbm_work_info'), journey(2, 'tbm_basic_info'),
+            journey(3, 'tbm_education_review'), journey(4, 'tbm_education_review', 'flow_complete')]
+    data = [{**e, 'flow_id': 'tbm', 'flow_version': 'tbm-v4-verification'} for e in data]
+    report = summarize_funnel(data)['cohorts'][0]
+    assert [s['reached_attempts'] for s in report['steps']] == [1, 0, 0]
+    # The unmodified raw report still exposes the reported completion for reconciliation.
+    assert aggregate(data, [])['items'][0]['status'] == 'completed'
+
+
+def test_api_ordered_summary_retains_original_events_and_reported_completion(access):
+    client, store, *_, tokens = access
+    for index, step in enumerate(['hazard_search','task_input','draft_review','assessment_review'], 1):
+        assert send(access,event_id=f'ordered-{index}',event_index=index,step_id=step,
+                    step_visit_id=f'ordered-visit-{index}',flow_version='assessment-v3-verification').status_code==200
+    assert send(access,event_id='ordered-5',event_index=5,step_id='assessment_review',
+                step_visit_id='ordered-visit-4',flow_version='assessment-v3-verification',
+                event_type='flow_complete',outcome='completed').status_code==200
+    now=int(store.clock());params=dict(from_ts=now-10,to_ts=now+10,
+        flow_version='assessment-v3-verification',ui_version='5e29e44')
+    before=client.get('/api/v1/admin/telemetry/events',params=params,headers=auth(tokens)).json()
+    response=client.get('/api/v1/admin/kpi/funnel',params=params,headers=auth(tokens))
+    assert response.status_code==200
+    summary=response.json()['funnel_summary']
+    assert summary['counting_version']=='ordered-step-entry-v2'
+    assert summary['cohorts'][0]['reported_completions_without_ordered_path']==1
+    assert response.json()['items'][0]['status']=='completed'
+    assert client.get('/api/v1/admin/telemetry/events',params=params,headers=auth(tokens)).json()==before

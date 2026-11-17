@@ -45,6 +45,7 @@ def test_empty_and_truncated_histories_are_not_zero_percent_success():
     edit=trial('edit',True)[2:]
     r=compare(Comparison.model_validate(request()),edit,trial('new',True))
     assert r['before']['observed_started_attempts']==0 and r['before']['completion_percent'] is None
+    assert r['status']=='insufficient_observations'
 
 
 def test_same_attempt_cannot_be_counted_as_independent_groups():
@@ -85,3 +86,18 @@ def test_api_permission_exact_filters_and_csv(access):
     # Unrelated records cannot contaminate the exact UI cohort.
     assert send(access,event_id='unrelated',attempt_id='unrelated',ui_version='other').status_code==200
     assert client.post(path,json=p,headers=auth(tokens)).json()['after']['observed_started_attempts']==1
+
+
+def test_comparison_and_csv_identify_reported_completion_with_missing_order():
+    import csv
+    import io
+    old=trial('old',True)
+    old[0],old[1]={**old[1],'event_index':1},{**old[0],'event_index':2}
+    r=compare(Comparison.model_validate(request()),old,trial('new',True))
+    assert r['before']['observed_completed_started_attempts']==0
+    assert r['before']['reported_completions_without_ordered_path']==1
+    assert r['after']['observed_completed_started_attempts']==1
+    records=list(csv.DictReader(io.StringIO(csv_report(r).lstrip('\ufeff'))))
+    assert all(row['counting_version']=='ordered-step-entry-v2' for row in records)
+    assert all(row['before_reported_completions_without_ordered_path']=='1' for row in records)
+    assert all(row['after_reported_completions_without_ordered_path']=='0' for row in records)
