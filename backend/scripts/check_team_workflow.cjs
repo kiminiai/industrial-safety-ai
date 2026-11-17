@@ -59,8 +59,13 @@ async function main() {
     }
     async function download(doc) {
       const waiting = page.waitForEvent('download');
+      const received = page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/education.pptx') && r.request().method()==='GET');
       await page.getByRole('button',{name:/^(↓ )?PPTX 다운로드$/}).click();
       const file = await waiting;
+      const response = await received;
+      expect(response.status()).toBe(200);
+      const template = await response.headerValue('x-tbm-template');
+      if(caps.tbm_preparation.pptx_template)expect(template).toBe(caps.tbm_preparation.pptx_template);
       const name = 'tbm-education-v'+doc.version+'.pptx';
       expect(file.suggestedFilename()).toBe(name);
       const saved = path.join(output,name);
@@ -68,7 +73,7 @@ async function main() {
       const count = execFileSync(process.env.SAFEMATE_TEST_PYTHON || 'python',
         ['-m','scripts.check_tbm_download',saved],{cwd:path.resolve(__dirname,'..'),
           input:Buffer.from(JSON.stringify(doc)),encoding:'utf8'});
-      return {version:doc.version, slides:Number(count.trim()), file:name,
+      return {version:doc.version, template, slides:Number(count.trim()), file:name,
               sha256:createHash('sha256').update(await fs.readFile(saved)).digest('hex')};
     }
     report.stage='connection';
