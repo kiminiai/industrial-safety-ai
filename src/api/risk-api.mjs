@@ -197,6 +197,10 @@ export function createRiskApi({
     return Object.freeze({
         login: (username, password) => request('POST', `${p}/auth/login`, {body: {username, password}, authenticated: false}),
         currentUser: () => request('GET', `${p}/auth/me`),
+        listWorkers: (q = {}, o = {}) => request('GET', `${p}/admin/users`, {...o, query: {...page(q), role: 'worker'}}),
+        sendReminder: (v, requestKey, o = {}) => request('POST', `${p}/notifications/reminders`, {...o, body: object(v), requestKey}),
+        listNotifications: (q = {}, o = {}) => request('GET', `${p}/notifications`, {...o, query: page(q)}),
+        markNotificationRead: (notificationId, o = {}) => request('PUT', `${p}/notifications/${id(notificationId)}/read`, o),
         logout: () => request('POST', `${p}/auth/logout`),
         health: (o = {}) => request('GET', '/health', {...o, authenticated: false}),
         sendEventBatch: (events, o = {}) => {

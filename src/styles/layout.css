@@ -448,3 +448,4 @@
 .logout-button:hover {
     background: #fef2f2;
 }
+.notification-list button.notification-item{width:100%;text-align:left;border:0;color:inherit;font:inherit}.reminder-recipient{display:flex;align-items:center;gap:10px;margin:12px 0}.reminder-recipient input{width:auto;flex:none}.reminder-recipients{max-height:40vh;overflow:auto}
