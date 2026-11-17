@@ -1,0 +1,85 @@
+{
+  "release": {
+    "ready": true,
+    "expected_backend": "1803192d8f38d8f74ce5ca3f578052ed9e6ad133",
+    "running_backend": "1803192d8f38d8f74ce5ca3f578052ed9e6ad133",
+    "tbm_request_adaptation": true,
+    "frontend_files_checked": 4,
+    "frontend_mismatches": [],
+    "database_writes_requested": false,
+    "browser_workflow_tested": false,
+    "gateway_matches_backend": true,
+    "frontend_unchanged": true,
+    "expected_frontend_build": "90a34e77e2acc1bca9ff6ac8e381c20ecfbf312226914255961f5ad562823f92",
+    "frontend_reference": "existing_served_assets",
+    "frontend_source_commit_inferred": false,
+    "frontend_commit": "bc4c7ff8cb960112bdbab1e16ced7e56acc66d3d"
+  },
+  "chrome": {
+    "scope": "team_https",
+    "test_title": "배포시험 대차 운반 c0af79b2-e1b",
+    "completed": true,
+    "stage": "complete",
+    "assessment_entry": "e5_draft",
+    "backend_commit": "1803192d8f38d8f74ce5ca3f578052ed9e6ad133",
+    "access_backend": {
+      "workspace": true,
+      "inbox": true,
+      "sse": true,
+      "overview": true,
+      "notifications_sent": false,
+      "administrator_notification_ui_added": false
+    },
+    "login_ui": "frontend_environment_comparison; server_auth_not_connected",
+    "analyst_evidence_bundle_verified": true,
+    "generated_proposal_count": 2,
+    "new_draft_description_verified": true,
+    "generated_proposals_and_evidence_visible": true,
+    "simulated_save_failure_preserved_input": true,
+    "assessment_id": "assessment_56db64d000284ab38209da8a91c628f2",
+    "search_engine": "e5",
+    "saved_draft_id": "run_714c68e955d54bcf94ec3e22ed93e1dc",
+    "selected_citation_verified": true,
+    "source_measure_fields_verified": true,
+    "excel_content_verified": true,
+    "tbm_id": "tbm_87abe22d5c1743a09a7caa0b73da5d51",
+    "exports": [
+      {
+        "version": 2,
+        "slides": 8,
+        "file": "tbm-education-v2.pptx",
+        "sha256": "1ebb38f21e76e0ffee5d6de8401e31507136cf369240b8746515792a28648dd1"
+      },
+      {
+        "version": 3,
+        "slides": 10,
+        "file": "tbm-education-v3.pptx",
+        "sha256": "79b648d893b6a8c5d6248989a5c6cee27dddd6c08d8decd5a29be3a58b36d57d"
+      }
+    ],
+    "telemetry": {
+      "browser_to_database_verified": true,
+      "events": 34,
+      "groups": "verification",
+      "ui_versions": [
+        "bc4c7ff8cb960112bdbab1e16ced7e56acc66d3d"
+      ],
+      "automatic_customer_dropout_inference": false,
+      "event_summary_api_verified": true
+    }
+  },
+  "regression_tests": {
+    "event_summary_batch_single": 21,
+    "assessment_preview": 25
+  },
+  "artifacts": {
+    "assessment.xlsx": "85999f126cca8cd7079d9f92e2aaee692daf575714d4a196a2103409b058f062",
+    "new-draft-no-duplicate.png": "dacf6432bd1db2a4a9f3559d64e7a862bb1a5ea407ee429974d2b62af4029ea1",
+    "tbm-education-v2.pptx": "1ebb38f21e76e0ffee5d6de8401e31507136cf369240b8746515792a28648dd1",
+    "tbm-education-v3.pptx": "79b648d893b6a8c5d6248989a5c6cee27dddd6c08d8decd5a29be3a58b36d57d",
+    "verification.json": "fc9c87598ea00a43ef2094b09c2afc0b676b268c816a4a6504787ae699f58148"
+  },
+  "frontend_source_modified": false,
+  "analysis_source_modified": false,
+  "home_server_updated": false
+}

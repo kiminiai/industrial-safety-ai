@@ -168,6 +168,7 @@ async function main() {
     if(modern) {
       await expect(label('작업 내용')).toHaveValue(description);
       await expect(label('작업명')).toHaveValue(title);
+      await label('작업 내용').scrollIntoViewIfNeeded();
       await page.screenshot({path:path.join(output,'new-draft-no-duplicate.png'),fullPage:true});
       report.new_draft_description_verified=true;
       await button('다음 단계').click();
