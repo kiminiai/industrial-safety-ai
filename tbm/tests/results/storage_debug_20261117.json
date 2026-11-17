@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-17",
+  "unit_tests": 76,
+  "scope": "backend only; generation model/prompt unchanged",
+  "staging": {
+    "runtime_code_sha256": "41168ca68635b8786a8a9e336f4f564460f622a37c900993fbf2058ef04ee112",
+    "simultaneous_identical_requests": 8,
+    "identical_responses": true,
+    "document_id": "d180e711-2aed-45f0-8a9b-a0b6258e1fae",
+    "versions": [
+      1,
+      2
+    ],
+    "stale_write_status": 409,
+    "original_request_replay_preserved": true,
+    "archive_restore_passed": true,
+    "test_document_left_archived": true,
+    "pptx_slides": 8,
+    "pptx_embedded_images": 1,
+    "list_total": 68
+  },
+  "public": {
+    "runtime_code_sha256": "41168ca68635b8786a8a9e336f4f564460f622a37c900993fbf2058ef04ee112",
+    "simultaneous_identical_requests": 8,
+    "identical_responses": true,
+    "document_id": "d35614c3-cc69-4175-ae5a-815592f09018",
+    "versions": [
+      1,
+      2
+    ],
+    "stale_write_status": 409,
+    "original_request_replay_preserved": true,
+    "archive_restore_passed": true,
+    "test_document_left_archived": true,
+    "pptx_slides": 8,
+    "pptx_embedded_images": 1,
+    "list_total": 68
+  },
+  "preservation": {
+    "live": {
+      "database": "mysql",
+      "documents": 9,
+      "passages": 29,
+      "model": "tbm-qwen7b-q4km",
+      "prompt_version": "tbm-reference-condition-v1",
+      "intake_prompt_version": "tbm-condition-dialogue-v2",
+      "runtime_code_sha256": "41168ca68635b8786a8a9e336f4f564460f622a37c900993fbf2058ef04ee112",
+      "education_prompt_version": "tbm-rag-composition-v13-context",
+      "generation_mode": "공식 원문 + 근거 연결 LLM 제안 + 사용자 편집",
+      "meeting_completed": false
+    },
+    "main_service_status": 200,
+    "local_official_originals_available": 5,
+    "legacy_exports": [
+      {
+        "topic": "폭염",
+        "status": 200,
+        "bytes": 97825
+      },
+      {
+        "topic": "화기작업",
+        "status": 200,
+        "bytes": 49958
+      },
+      {
+        "topic": "롤테이너 Chrome",
+        "status": 200,
+        "bytes": 111033
+      }
+    ],
+    "existing_snapshot_integrity_passed": true,
+    "existing_revision_count_verified": 68,
+    "current_document_count": 70
+  },
+  "existing_three_exports": [
+    {
+      "scenario": 1,
+      "status": 200,
+      "slides": 8,
+      "images": 1
+    },
+    {
+      "scenario": 2,
+      "status": 200,
+      "slides": 8,
+      "images": 1
+    },
+    {
+      "scenario": 3,
+      "status": 200,
+      "slides": 6,
+      "images": 1
+    }
+  ]
+}

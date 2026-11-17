@@ -6,16 +6,16 @@ import os
 import re
 import secrets
 import uuid
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Query
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import create_engine, MetaData, Table, Column, String, Integer, Text, select, insert, update
+from sqlalchemy import create_engine, MetaData, Table, Column, String, Integer, Text, DateTime, func, select, insert, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.dialects.mysql import LONGTEXT
+from sqlalchemy.dialects.mysql import LONGTEXT, DATETIME
 
 from app.tbm_assistant import LABELS, Suggestions
 from app.tbm_export import build_tbm_pptx, MIME_TYPE
@@ -58,6 +58,9 @@ class Save(Preview):
     request_id: str = Field(min_length=8, max_length=80)
     preview_id: str = Field(min_length=10, max_length=80)
 
+class Archive(Strict):
+    expected_version: int = Field(ge=1)
+
 class Education(Strict):
     item_ids: list[str] = Field(min_length=1, max_length=3)
 
@@ -86,6 +89,10 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         Column('snapshot', Text().with_variant(LONGTEXT(), 'mysql'), nullable=False))
     intake_table=Table('tbm_mvp_intakes',metadata,Column('id',String(36),primary_key=True),
         Column('snapshot',Text().with_variant(LONGTEXT(),'mysql'),nullable=False))
+    state = Table('tbm_mvp_document_state', metadata,
+        Column('document_id', String(36), primary_key=True),
+        *[Column(name, DateTime().with_variant(DATETIME(fsp=6), 'mysql'), nullable=True)
+          for name in ('created_at', 'last_saved_at', 'archived_at')])
     metadata.create_all(engine)
     packaged=Path(__file__).resolve().parents[2]/'data'/'knowledge'/'corpus.json'
     sources = json.loads(Path(corpus_path or os.environ.get('TBM_MVP_CORPUS') or packaged).read_text(encoding='utf-8'))
@@ -288,8 +295,21 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             'review_basis':review_basis(content['references'],proposals),
             'review_text':proposal_text,'notice':'작업별 교육 근거가 부족합니다. 장비·작업 단계에 대한 추가 질문에 답하거나 검증된 작업자료를 보완해 주세요.' if not lesson['ready'] else '사고 상황·확인사항·작업방법·질문을 근거에 연결했습니다. 현장 담당자가 적용성을 검토한 뒤 사용하세요.'}
 
+    def prior_result(conn, request_id, payload_hash):
+        prior = conn.execute(select(revisions).where(revisions.c.request_id == request_id)).mappings().first()
+        if prior:
+            if prior['payload_hash'] != payload_hash:
+                raise HTTPException(409, '같은 요청 번호의 내용이 변경됐습니다.')
+            return json.loads(prior['snapshot'])
+        return None
+
     @api.post('/api/documents')
     def save(data: Save):
+        payload_hash = fingerprint(data.model_dump(mode='json'))
+        with engine.connect() as conn:
+            prior = prior_result(conn, data.request_id, payload_hash)
+            if prior is not None:
+                return prior
         with engine.connect() as conn:
             raw_prepared=conn.execute(select(prepared_table.c.snapshot).where(prepared_table.c.id==data.preview_id)).scalar_one_or_none()
         prepared=json.loads(raw_prepared) if raw_prepared else None
@@ -317,11 +337,9 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         document_id = data.document_id or str(uuid.uuid4())
         try:
             with engine.begin() as conn:
-                prior = conn.execute(select(revisions).where(revisions.c.request_id == data.request_id)).mappings().first()
-                if prior:
-                    if prior['payload_hash'] != payload_hash:
-                        raise HTTPException(409, '같은 요청 번호의 내용이 변경됐습니다.')
-                    return json.loads(prior['snapshot'])
+                prior = prior_result(conn, data.request_id, payload_hash)
+                if prior is not None:
+                    return prior
                 if data.document_id:
                     changed = conn.execute(update(docs).where(docs.c.id == document_id, docs.c.version == data.expected_version).values(version=data.expected_version+1))
                     if changed.rowcount != 1:
@@ -343,19 +361,73 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
                     lesson=prepared.get('lesson'), visual_assets=prepared.get('visual_assets'), original_review_text=prepared.get('review_text'),
                     education_prompt_version=(prepared.get('lesson') or {}).get('version',LESSON_VERSION),temperature=0,
                     intake_id=data.intake_id,intake=load_intake(data.intake_id) if data.intake_id else None)
+                now = datetime.now(timezone.utc).replace(tzinfo=None)
+                has_state = conn.execute(select(state.c.document_id).where(state.c.document_id == document_id)).scalar_one_or_none()
+                if has_state:
+                    conn.execute(update(state).where(state.c.document_id == document_id).values(last_saved_at=now))
+                else:
+                    conn.execute(insert(state).values(document_id=document_id,
+                        created_at=now if not data.document_id else None, last_saved_at=now))
                 conn.execute(insert(revisions).values(id=document_id, version=version, request_id=data.request_id, payload_hash=payload_hash, snapshot=json.dumps(snapshot, ensure_ascii=False)))
             return snapshot
+        except HTTPException as exc:
+            if exc.status_code == 409:
+                with engine.connect() as conn:
+                    prior = prior_result(conn, data.request_id, payload_hash)
+                    if prior is not None:
+                        return prior
+            raise
         except IntegrityError as exc:
+            with engine.connect() as conn:
+                prior = prior_result(conn, data.request_id, payload_hash)
+                if prior is not None:
+                    return prior
             raise HTTPException(409, '중복 저장 요청입니다. 문서를 다시 조회해 주세요.') from exc
 
+    def stamp(value):
+        return value.isoformat(timespec='microseconds')+'Z' if value else None
+
     @api.get('/api/documents')
-    def listing():
+    def listing(response: Response, limit: int = Query(100, ge=1, le=100),
+                offset: int = Query(0, ge=0), archived: bool = False):
+        joined = docs.join(revisions, (docs.c.id == revisions.c.id) & (docs.c.version == revisions.c.version)).outerjoin(
+            state, docs.c.id == state.c.document_id)
+        condition = state.c.archived_at.is_not(None) if archived else state.c.archived_at.is_(None)
         with engine.connect() as conn:
-            results=[]
-            for row in conn.execute(select(docs).limit(100)).mappings():
-                raw=conn.execute(select(revisions.c.snapshot).where(revisions.c.id==row['id'],revisions.c.version==row['version'])).scalar_one()
-                results.append({**dict(row),'title':json.loads(raw)['input']['title']})
-            return results
+            total = conn.execute(select(func.count()).select_from(joined).where(condition)).scalar_one()
+            rows = conn.execute(select(docs.c.id, docs.c.version, revisions.c.snapshot,
+                state.c.created_at, state.c.last_saved_at, state.c.archived_at).select_from(joined).where(condition)
+                .order_by(state.c.last_saved_at.desc(), docs.c.id).offset(offset).limit(limit)).mappings().all()
+        response.headers['X-Total-Count'] = str(total)
+        response.headers['X-Has-More'] = str(offset+len(rows) < total).lower()
+        if offset+len(rows) < total:
+            response.headers['X-Next-Offset'] = str(offset+len(rows))
+        return [dict(id=r['id'], version=r['version'], title=json.loads(r['snapshot'])['input']['title'],
+            created_at=stamp(r['created_at']), last_saved_at=stamp(r['last_saved_at']),
+            archived_at=stamp(r['archived_at'])) for r in rows]
+
+    def set_archived(document_id, data, archived):
+        with engine.begin() as conn:
+            version = conn.execute(select(docs.c.version).where(docs.c.id == document_id).with_for_update()).scalar_one_or_none()
+            if version is None:
+                raise HTTPException(404, '저장된 문서가 없습니다.')
+            if version != data.expected_version:
+                raise HTTPException(409, '다른 버전이 저장됐습니다. 다시 열어 확인해 주세요.')
+            row = conn.execute(select(state).where(state.c.document_id == document_id)).mappings().first()
+            archived_at = ((row['archived_at'] if row else None) or datetime.now(timezone.utc).replace(tzinfo=None)) if archived else None
+            if row:
+                conn.execute(update(state).where(state.c.document_id == document_id).values(archived_at=archived_at))
+            else:
+                conn.execute(insert(state).values(document_id=document_id, archived_at=archived_at))
+        return dict(id=document_id, version=version, archived_at=stamp(archived_at))
+
+    @api.post('/api/documents/{document_id}/archive')
+    def archive(document_id: str, data: Archive):
+        return set_archived(document_id, data, True)
+
+    @api.post('/api/documents/{document_id}/restore')
+    def restore(document_id: str, data: Archive):
+        return set_archived(document_id, data, False)
 
     def load(document_id, version):
         with engine.connect() as conn:

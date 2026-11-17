@@ -58,6 +58,61 @@ class Workflow(unittest.TestCase):
 
     def post(self,path,data):return self.client.post('/api/'+path,json=data,headers=self.headers)
 
+    def test_retry_survives_removed_preview(self):
+        from sqlalchemy import text
+        saved=self.post('documents',self.save).json()
+        with self.app.state.engine.begin() as conn:
+            conn.execute(text('DELETE FROM tbm_mvp_previews'))
+        self.assertEqual(self.post('documents',self.save).json(),saved)
+        self.assertEqual(self.post('documents',{**self.save,'review_text':'changed'}).status_code,409)
+        self.assertEqual(self.post('documents',{**self.save,'request_id':'another-request'}).status_code,409)
+
+    def test_archive_restore_preserves_versions_and_export(self):
+        saved=self.post('documents',self.save).json(); key=saved['tbm_id']
+        path='documents/'+key
+        response=self.post(path+'/archive',{'expected_version':1})
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual(self.post(path+'/archive',{'expected_version':1}).json(),response.json())
+        self.assertEqual(self.client.get('/api/documents').json(),[])
+        self.assertEqual(self.client.get('/api/documents?archived=true').json()[0]['id'],key)
+        self.assertEqual(self.client.get('/api/'+path).json(),saved)
+        self.assertEqual(self.client.get('/api/'+path+'/export.pptx?version=1').status_code,200)
+        self.assertEqual(self.post(path+'/restore',{'expected_version':2}).status_code,409)
+        self.assertEqual(self.client.post('/api/'+path+'/restore',json={'expected_version':1}).status_code,403)
+        self.assertEqual(self.post(path+'/restore',{'expected_version':1}).status_code,200)
+        self.assertEqual(self.client.get('/api/documents').json()[0]['id'],key)
+        self.assertEqual(self.post('documents/missing/archive',{'expected_version':1}).status_code,404)
+
+    def test_paginated_newest_list_and_legacy_unknown_dates(self):
+        from sqlalchemy import text, event
+        keys=[]
+        for i in range(102):
+            result=self.post('documents',{**self.save,'request_id':f'pagination-{i:04d}'})
+            self.assertEqual(result.status_code,200,result.text)
+            keys.append(result.json()['tbm_id'])
+        first=self.client.get('/api/documents')
+        self.assertEqual(len(first.json()),100)
+        self.assertEqual(first.json()[0]['id'],keys[-1])
+        self.assertEqual(first.headers['x-total-count'],'102')
+        self.assertEqual(first.headers['x-next-offset'],'100')
+        last=self.client.get('/api/documents?offset=100')
+        self.assertEqual(len(last.json()),2)
+        self.assertEqual(last.headers['x-has-more'],'false')
+        self.assertFalse(set(r['id'] for r in first.json()) & set(r['id'] for r in last.json()))
+        queries=[]
+        def capture(*args):queries.append(args[2])
+        event.listen(self.app.state.engine,'before_cursor_execute',capture)
+        self.client.get('/api/documents')
+        event.remove(self.app.state.engine,'before_cursor_execute',capture)
+        self.assertEqual(len(queries),2)
+        with self.app.state.engine.begin() as conn:
+            conn.execute(text('DELETE FROM tbm_mvp_document_state WHERE document_id=:id'),{'id':keys[-1]})
+        rows=self.client.get('/api/documents?offset=100').json()
+        legacy=next(r for r in rows if r['id']==keys[-1])
+        self.assertIsNone(legacy['created_at']);self.assertIsNone(legacy['last_saved_at'])
+        self.assertEqual(self.client.get('/api/documents?limit=101').status_code,422)
+        self.assertEqual(self.client.get('/api/documents?offset=-1').status_code,422)
+
     def test_real_roundtrip_revision_and_pptx_provenance(self):
         response=self.post('documents',self.save)
         self.assertEqual(response.status_code,200,response.text)
@@ -142,7 +197,7 @@ class Workflow(unittest.TestCase):
     def test_idempotency_conflict_and_invalid_pptx_text(self):
         self.post('documents',self.save)
         self.assertEqual(self.post('documents',{**self.save,'review_text':'다른 내용'}).status_code,409)
-        self.assertEqual(self.post('documents',{**self.save,'review_text':'bad\u0001text'}).status_code,422)
+        self.assertEqual(self.post('documents',{**self.save,'request_id':'invalid-text-request','review_text':'bad\u0001text'}).status_code,422)
 
     def test_conditions_or_evidence_changed_after_preview(self):
         self.assertEqual(self.post('documents',{**self.save,'work_text':'지게차 야간 작업'}).status_code,409)
