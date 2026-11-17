@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, Query, Request, Response
 from pydantic import Field, model_validator
-from sqlalchemy import insert, select
+from sqlalchemy import case, func, insert, select
 
 from .access_store import events, users, event_context
 from .errors import DomainError
@@ -171,3 +171,58 @@ def install_step_event_routes(api, available, actor, admin):
         if result['next_after'] is not None:
             headers['X-Next-After'] = str(result['next_after'])
         return Response(content='\ufeff' + output.getvalue(), media_type='text/csv; charset=utf-8', headers=headers)
+
+    @api.get('/admin/telemetry/events/summary')
+    def event_summary(response: Response, from_ts: int = Query(ge=0), to_ts: int = Query(ge=1),
+                      flow_id: Literal['assessment', 'tbm', 'service'] | None = None,
+                      flow_version: Code | None = None, ui_version: Code | None = None,
+                      user=Depends(admin)):
+        if not 0 < to_ts - from_ts <= 31 * 86400:
+            raise DomainError('INVALID_RANGE', '조회 기간은 최대 31일입니다.', 422)
+        filters = [events.c.received_at >= from_ts, events.c.received_at < to_ts]
+        for column, value in ((events.c.flow_id, flow_id), (events.c.flow_version, flow_version),
+                              (events.c.ui_version, ui_version)):
+            if value is not None:
+                filters.append(column == value)
+        identity = [events.c.user_id, events.c.attempt_id, events.c.step_visit_id]
+        dimensions = [events.c.flow_id, events.c.flow_version, events.c.ui_version, events.c.step_id]
+        joined = events.outerjoin(event_context,
+            (events.c.user_id == event_context.c.user_id) & (events.c.event_id == event_context.c.event_id))
+        # Network arrival order is not event order. Use the last reported index,
+        # not a sum of heartbeats or a maximum of possibly corrected timings.
+        visits = select(*identity, *dimensions,
+            func.max(events.c.event_index).label('last_index'),
+            func.max(event_context.c.page_id).label('page_id'),
+            func.count().label('event_count'),
+            func.sum(case((events.c.event_type == 'button_click', 1), else_=0)).label('click_count'),
+            func.sum(case((events.c.event_type == 'error', 1), else_=0)).label('error_count'),
+        ).select_from(joined).where(*filters).group_by(*identity, *dimensions).subquery()
+        last = visits.join(events,
+            (visits.c.user_id == events.c.user_id) & (visits.c.attempt_id == events.c.attempt_id) &
+            (visits.c.step_visit_id == events.c.step_visit_id) & (visits.c.last_index == events.c.event_index))
+        group = [visits.c.flow_id, visits.c.flow_version, visits.c.ui_version, visits.c.step_id, visits.c.page_id]
+        summary = select(*group, func.count().label('visit_count'),
+            func.sum(visits.c.event_count).label('event_count'),
+            func.sum(visits.c.click_count).label('click_count'),
+            func.sum(visits.c.error_count).label('error_count'),
+            func.sum(events.c.elapsed_ms).label('reported_elapsed_ms'),
+            func.sum(events.c.active_ms).label('reported_active_ms'),
+            func.sum(events.c.wait_ms).label('reported_wait_ms'),
+        ).select_from(last).group_by(*group).order_by(*group).limit(1001)
+        buttons = select(*dimensions, event_context.c.page_id, event_context.c.target,
+            func.count().label('click_count')).select_from(joined).where(*filters,
+            events.c.event_type == 'button_click').group_by(*dimensions, event_context.c.page_id,
+                event_context.c.target).order_by(*dimensions, event_context.c.page_id,
+                    event_context.c.target).limit(1001)
+        with available().engine.connect() as c:
+            rows = c.execute(summary).mappings().all()
+            clicks = c.execute(buttons).mappings().all()
+        if len(rows) > 1000 or len(clicks) > 1000:
+            raise DomainError('SUMMARY_TOO_LARGE', '조회 기간이나 버전을 좁혀 다시 조회하세요.', 422)
+        response.headers['Cache-Control'] = 'no-store'
+        return {'items': [dict(row) for row in rows], 'buttons': [dict(row) for row in clicks],
+                'from_ts': from_ts, 'to_ts': to_ts, 'time_basis': 'server_receipt_utc',
+                'measurement': 'client_reported', 'duration_basis': 'last_event_index_per_visit_in_window',
+                'durations_may_include_time_before_window': True,
+                'clicks_are_successes': False, 'automatic_dropout_inference': False,
+                'legacy_visits_included': False}
