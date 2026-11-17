@@ -290,5 +290,75 @@
     "connection": "original_link",
     "generation_allowed": false,
     "rights_status": "공식 e-book 연결; 본문 변경·그림 재사용 권한 확인 전 생성 근거에서 제외"
+  },
+  {
+    "id": "library-warehouse-fire-2021",
+    "title": "물류창고 화재안전 관리 매뉴얼",
+    "topics": [
+      "화재예방",
+      "피난",
+      "비상대응",
+      "소방설비"
+    ],
+    "url": "https://www.nlic.go.kr/nlic/download.action?DIV=bbs&DOC_ID=5889&DOC_SEQ=0&SEQ=0",
+    "publisher": "국토교통부·소방청 외",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [
+      "logistics-reviewed-warehouse-fire-2021-evacuation-sign"
+    ],
+    "rights_status": "전체 원문은 로컬 보관. 검토한 짧은 인용만 생성에 사용."
+  },
+  {
+    "id": "library-fire-explosion-2026",
+    "title": "여름철 화재폭발사고 안전수칙",
+    "topics": [
+      "화재",
+      "폭발",
+      "용접",
+      "위험물"
+    ],
+    "url": "https://www.moel.go.kr/local/seoulgangnam/common/downloadFile.do?bbs_id=LOCAL1&bbs_seq=20260700714&file_seq=20260701228",
+    "publisher": "고용노동부·한국산업안전보건공단",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [
+      "logistics-reviewed-fire-explosion-2026-watcher",
+      "logistics-reviewed-fire-explosion-2026-spark",
+      "logistics-reviewed-fire-explosion-2026-exit"
+    ],
+    "rights_status": "전체 원문은 로컬 보관. 검토한 짧은 인용만 생성에 사용."
+  },
+  {
+    "id": "library-heat-prevention-2026",
+    "title": "폭염으로 인한 온열질환 예방수칙",
+    "topics": [
+      "폭염",
+      "온열질환",
+      "휴식",
+      "응급조치"
+    ],
+    "url": "https://www.moel.go.kr/local/seoulgangnam/common/downloadFile.do?bbs_id=LOCAL1&bbs_seq=20260700714&file_seq=20260701229",
+    "publisher": "고용노동부·한국산업안전보건공단",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [
+      "logistics-reviewed-heat-prevention-2026-temperature"
+    ],
+    "rights_status": "전체 원문은 로컬 보관. 검토한 짧은 인용만 생성에 사용."
+  },
+  {
+    "id": "library-heat-cases-2026",
+    "title": "업종별 온열질환 주요사례",
+    "topics": [
+      "온열질환",
+      "사고사례"
+    ],
+    "url": "https://www.moel.go.kr/local/seoulgangnam/common/downloadFile.do?bbs_id=LOCAL1&bbs_seq=20260700714&file_seq=20260701230",
+    "publisher": "고용노동부·한국산업안전보건공단",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [],
+    "rights_status": "한글 추출문이 깨져 생성 근거에서 제외. 원문 열람 가능."
   }
 ]

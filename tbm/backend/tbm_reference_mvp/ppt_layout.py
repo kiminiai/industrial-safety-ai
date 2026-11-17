@@ -36,10 +36,11 @@ def build_field_pptx(snapshot):
         s.background.fill.solid();s.background.fill.fore_color.rgb=RGBColor(255,255,255)
         text(s,.45,.28,12.4,.55,heading,27,NAVY,True)
         text(s,.48,.92,12.3,.42,snapshot['input']['work_date']+'  |  '+title+'  |  현장 적용성 확인 후 사용',13,TEAL)
-        text(s,.48,6.96,11.9,.28,'예상 위험 설명 · 실제 사고 기록 아님 / 교육 실시·조치 이행은 별도 확인',11)
+        text(s,.48,6.96,11.9,.28,'공식 원문 수칙 교육자료 / 실제 교육 실시·조치 이행은 별도 확인',11)
         text(s,12.3,6.96,.6,.28,str(number),11)
         return s
 
+    source_rules=lesson.get('generation')=='source_grounded_rules'
     cards=lesson['cards']
     visual_records=[]
     for visual in select_visuals(snapshot):
@@ -56,12 +57,12 @@ def build_field_pptx(snapshot):
             '컨베이어':['설비 가동·이송','화물 이송·낙하구간']}
     per_page=1 if any(len(c['method'])>120 for c in cards) else 2
     for start in range(0,len(cards),per_page):
-        s=slide('오늘 작업의 위험과 안전대책',len(deck.slides)+1)
+        s=slide('오늘 작업에서 확인할 공식 안전수칙' if source_rules else '오늘 작업의 위험과 안전대책',len(deck.slides)+1)
         chunk=cards[start:start+per_page]
         table=s.shapes.add_table(len(chunk)+1,4,Inches(.48),Inches(1.55),Inches(12.35),Inches(4.7)).table
         for col,width in zip(table.columns,[1.45,3.45,3.25,4.2]):col.width=Inches(width)
         table.rows[0].height=Inches(.48)
-        headers=['작업단계','위험요인 · 사고 상황','작업 전 확인사항','안전대책 · 작업방법']
+        headers=['작업단계','근거 자료 · 적용범위' if source_rules else '위험요인 · 사고 상황','작업 전 확인사항','안전대책 · 작업방법']
         for j,value in enumerate(headers):table.cell(0,j).text=value
         for i,card in enumerate(chunk,1):
             ref=next(r for r in snapshot['references'] if r['id']==card['reference_id'])
@@ -97,7 +98,7 @@ def build_field_pptx(snapshot):
     for i,ref_id in enumerate(refs):
         ref=next(r for r in snapshot['references'] if r['id']==ref_id)
         text(s,.55,1.55+i*1.1,12.1,.95,f"[{markers[ref_id]}] {ref['title']} · {ref['tag']} · 원문 위치: {ref['page']}\n{ref['source_url']}",15)
-    text(s,.55,5.2,12.1,.75,'적용 범위: 표시한 공식 근거를 바탕으로 LLM이 작성한 검토용 초안입니다.\n현장 위험성평가·실제 작업조건과 대조해 사용하세요.',18)
+    text(s,.55,5.2,12.1,.75,('적용 범위: AI가 선택한 공식 수칙을 원문 그대로 구성한 교육자료입니다.\n사고 시나리오를 생성하지 않았으며 현장 적용성은 담당자가 확인해야 합니다.' if source_rules else '적용 범위: 표시한 공식 근거를 바탕으로 LLM이 작성한 검토용 초안입니다.\n현장 위험성평가·실제 작업조건과 대조해 사용하세요.'),18)
     s=slide('현장 확인 기록 · 실제 실시 후 작성',len(deck.slides)+1)
     text(s,.55,1.65,12.1,.8,'교육·조치가 완료됐다고 자동으로 기록하지 않습니다.\n진행자와 작업자가 확인한 내용을 기입해 주세요.',20,NAVY)
     text(s,.55,4.15,12.1,.6,'현장 / 구역: __________________   진행자: __________________',18)

@@ -1,10 +1,11 @@
 {
   "indexed": {
-    "official_documents": 6,
-    "passages": 24,
+    "official_documents": 9,
+    "passages": 29,
     "manifests": [
       "acquisition.json",
-      "rolltainer-acquisition.json"
+      "rolltainer-acquisition.json",
+      "logistics-acquisition.json"
     ]
   },
   "linked_not_indexed": [
@@ -23,8 +24,8 @@
     {
       "title": "기존 팀 서비스 공개자료 API",
       "url": "http://127.0.0.1:8000/api/v1/public-sources/chunks?purpose=tbm",
-      "status": "not_connected",
-      "reason": "읽기 요청에 TEAM_IDENTITY_REQUIRED 반환. 신원 검사를 우회하지 않았음"
+      "status": "connected_empty",
+      "reason": "2026-11-17 정상 Tailscale HTTPS 신원으로 조회 성공. TBM 승인 발췌 total=0. 기존 서비스는 수정하지 않음."
     },
     {
       "title": "기존 팀 서비스 TBM-01 보관 원본",
@@ -32,5 +33,6 @@
       "reason": "기존 verification.json에서 reuse_review=pending, logistics_applicability=pending 확인. 승인된 사용 근거로 간주하지 않음"
     }
   ],
-  "logistics_resource_links": 21
+  "logistics_resource_links": 25,
+  "scope_note": "Local originals, indexed short excerpts, and link-only references are distinct. Coverage is not exhaustive."
 }

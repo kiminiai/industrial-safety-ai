@@ -17,10 +17,9 @@ class Provider:
         if args[1].get('task')=='select_tbm_actions':
             return json.dumps({'action_ids':[next(iter(args[1]['actions']))]})
         if args[1].get('task')=='compose_tbm_lesson':
-            ref=args[1]['sources'][0]
-            return json.dumps({'cards':[{'stage':'작업 전 점검','scenario':'작업 전 점검이 누락되면 사고 위험이 있습니다.',
-                'check':'작업 시작 전에 원문 점검사항을 확인합니다.','method':ref['safe_actions'][0],
-                'question':'오늘 작업에서 해당 점검사항을 확인했습니까?','reference_id':ref['id']}],
+            return json.dumps({'cards':[{'stage':'작업 전 점검','scenario':'작업 전 점검이 누락되면 사고가 발생할 수 있습니다.',
+                'action_id':next(iter(args[1]['selected_actions'])),
+                'question':'오늘 작업에서 해당 점검사항을 확인했습니까?'}],
                 'missing_information':[]})
         if args[1].get('task')=='audit_tbm_lesson':
             return json.dumps({'checks':[{'card_index':i,'supported':True,'reason':'Synthetic test fixture only'} for i,_ in enumerate(args[1]['cards'])]})
@@ -84,6 +83,50 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.post('preview',{**self.data,'work_text':'선반 정리'}).status_code,422)
         self.assertEqual(self.post('preview',{**self.data,'reference_ids':['fake']}).status_code,422)
         self.assertEqual(self.post('preview',{**self.data,'reference_ids':['official-p4']*2}).status_code,422)
+
+    def test_reviewed_source_snapshot_survives_corpus_replacement(self):
+        corpus=Path(self.tmp.name)/'corpus.json'
+        corpus.write_text('[]',encoding='utf-8')
+        replacement=create_app(db_url='sqlite:///'+str(Path(self.tmp.name)/'test.db'),
+            corpus_path=corpus,provider=Provider(),testing=True)
+        with TestClient(replacement) as client:
+            token=client.get('/api/status').json()['token']
+            response=client.post('/api/documents',json=self.save,headers={'X-TBM-Token':token})
+            self.assertEqual(response.status_code,200,response.text)
+            saved=response.json()
+            self.assertEqual(saved['references'][0]['id'],'official-p4')
+            self.assertIn('자격',saved['references'][0]['text'])
+            export=client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1')
+            self.assertEqual(export.status_code,200)
+            notes=''.join(s.notes_slide.notes_text_frame.text for s in Presentation(io.BytesIO(export.content)).slides)
+            self.assertIn('a'*64,notes)
+        replacement.state.engine.dispose()
+
+    def test_missing_or_tampered_preview_sources_require_regeneration(self):
+        from sqlalchemy import text
+        with self.app.state.engine.begin() as conn:
+            raw=conn.execute(text('SELECT snapshot FROM tbm_mvp_previews WHERE id=:id'),{'id':self.save['preview_id']}).scalar_one()
+            prepared=json.loads(raw)
+            prepared['references'][0]['text']='다른 자료로 교체된 내용'
+            conn.execute(text('UPDATE tbm_mvp_previews SET snapshot=:snapshot WHERE id=:id'),
+                         {'id':self.save['preview_id'],'snapshot':json.dumps(prepared)})
+        self.assertEqual(self.post('documents',self.save).status_code,409)
+        with self.app.state.engine.begin() as conn:
+            prepared.pop('references')
+            conn.execute(text('UPDATE tbm_mvp_previews SET snapshot=:snapshot WHERE id=:id'),
+                         {'id':self.save['preview_id'],'snapshot':json.dumps(prepared)})
+        self.assertEqual(self.post('documents',self.save).status_code,409)
+
+    def test_old_saved_unsupported_breakage_is_not_exported_again(self):
+        from sqlalchemy import text
+        saved=self.post('documents',self.save).json()
+        saved['lesson']['version']='tbm-rag-composition-v2'
+        saved['lesson']['cards'][0]['scenario']='지게차가 부서져 작업자가 부상당할 수 있습니다.'
+        with self.app.state.engine.begin() as conn:
+            conn.execute(text('UPDATE tbm_mvp_revisions SET snapshot=:snapshot WHERE id=:id AND version=1'),
+                         {'id':saved['tbm_id'],'snapshot':json.dumps(saved)})
+        response=self.client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1')
+        self.assertEqual(response.status_code,422)
 
     def test_review_and_dates_and_token_required(self):
         self.assertEqual(self.post('documents',{**self.save,'reviewed':False}).status_code,422)

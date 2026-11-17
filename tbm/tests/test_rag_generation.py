@@ -15,10 +15,9 @@ class Provider:
         if context['task']=='select_tbm_actions':
             return json.dumps({'action_ids':[next(iter(context['actions']))]})
         if context['task']=='compose_tbm_lesson':
-            ref=context['sources'][0]
-            return json.dumps({'cards':[{'stage':'물품 운반 준비','scenario':'통로에 장애물이 있으면 운반 중 부딪힘 위험이 있습니다.',
-                'check':'작업 전에 운반 통로와 장애물을 확인합니다.','method':'근거에 없는 작업을 실행한다.' if self.invalid_action else ref['safe_actions'][0],
-                'question':'오늘 운반 경로에 장애물이 있는지 확인했습니까?','reference_id':ref['id']}],'missing_information':[]})
+            return json.dumps({'cards':[{'stage':'물품 운반 준비','scenario':'통로에 장애물이 있으면 운반 중 부딪힐 수 있습니다.',
+                'action_id':'foreign-action' if self.invalid_action else next(iter(context['selected_actions'])),
+                'question':'오늘 운반 경로에 장애물이 있는지 확인했습니까?'}],'missing_information':[]})
         return json.dumps({'checks':[{'card_index':0,'supported':not self.deny,'reason':'explicit test audit result'}]})
 
 class RagService(unittest.TestCase):
@@ -58,6 +57,67 @@ class RagService(unittest.TestCase):
             async def json_chat(self,*args):raise AssertionError('No model call should occur')
         lesson=asyncio.run(compose_lesson(Forbidden(),'알 수 없는 작업',[]))
         self.assertFalse(lesson['ready']);self.assertEqual(lesson['cards'],[])
+
+    def test_malformed_composition_can_retry_without_losing_the_original_error(self):
+        class InitiallyMalformed(Provider):
+            attempts=0
+            async def json_chat(self,system,context,schema):
+                if context['task']=='compose_tbm_lesson':
+                    self.attempts+=1
+                    if self.attempts==1:return '{invalid JSON'
+                    self.recovery=context
+                return await super().json_chat(system,context,schema)
+        provider=InitiallyMalformed()
+        ref=next(r for r in self.rows if r['id']=='transport-2020-26-a3')
+        lesson=asyncio.run(compose_lesson(provider,'수작업으로 상자 운반',[ref]))
+        self.assertTrue(lesson['ready'])
+        self.assertEqual(provider.attempts,2)
+        self.assertEqual(provider.recovery['previous_attempt']['invalid_json'],'{invalid JSON')
+
+    def test_unsupported_breakage_and_missing_product_capacity_fail_without_an_llm_audit(self):
+        ref=next(r for r in self.rows if r['id']=='nlic-rolltainer-load')
+        card={'stage':'작업 전 확인','scenario':'허용하중을 넘으면 롤테이너가 부서져 작업자가 부상당할 수 있습니다.',
+              'check':'상자 중량과 제품의 허용하중을 확인합니다.','method':source_actions(ref)[0],
+              'question':'오늘 상자 중량과 제품 허용하중을 어디에서 확인하나요?','reference_id':ref['id']}
+        work='롤테이너에 상자를 수작업으로 적재'
+        with self.assertRaisesRegex(ValueError,'파손'):
+            validate(Composition(cards=[card],missing_information=[]),work,[ref])
+        card['scenario']='허용하중을 넘겨 적재하면 화물이 불안정해져 작업자가 다칠 위험이 있습니다.'
+        card['check']='상자의 중량을 확인합니다.'
+        with self.assertRaisesRegex(ValueError,'허용하중'):
+            validate(Composition(cards=[card],missing_information=[]),work,[ref])
+        card['check']='상자 중량과 제품의 허용하중을 확인합니다.'
+        validate(Composition(cards=[card],missing_information=[]),work,[ref])
+        card['scenario']='상자의 중량이 허용하중을 초과할 경우, 롤테이너의 구조가 손상될 수 있습니다.'
+        with self.assertRaisesRegex(ValueError,'파손'):
+            validate(Composition(cards=[card],missing_information=[]),work,[ref])
+        card['question']='今天确认了哪些物品的重量和允许的最大重量？'
+        with self.assertRaises(ValueError):Composition(cards=[card],missing_information=[])
+
+    def test_unconfirmed_temperature_is_not_invented_from_a_heat_guidance_title(self):
+        ref=next(r for r in self.rows if r['id']=='logistics-reviewed-heat-prevention-2026-temperature')
+        card={'stage':'분류 전 확인','scenario':'기온이 40℃에 이르면 온열질환이 생길 위험이 있습니다.',
+              'check':'작업장의 체감온도를 측정하여 기록합니다.','method':source_actions(ref)[0],
+              'question':'오늘 체감온도를 어디에서 확인하나요?','reference_id':ref['id']}
+        with self.assertRaises(ValueError):
+            validate(Composition(cards=[card],missing_information=[]),'폭염 속 물류창고 상자 분류',[ref])
+
+    def test_heat_health_decline_is_not_misclassified_as_a_mere_work_description(self):
+        ref=next(r for r in self.rows if r['id']=='logistics-reviewed-heat-prevention-2026-temperature')
+        card={'stage':'온도 확인','scenario':'체감온도가 높은 상태에서 작업을 진행하면 작업자의 신체 상태가 악화될 수 있습니다.',
+              'check':'작업장 체감온도를 측정하고 조치사항을 기록합니다.','method':source_actions(ref)[0],
+              'question':'오늘 측정한 작업장 체감온도는 어디에서 확인하나요?','reference_id':ref['id']}
+        validate(Composition(cards=[card],missing_information=[]),'폭염 속 물류창고 상자 분류',[ref])
+        card['check']='작업장소에 온습도계를 비치하여 체감온도를 측정하고 조치사항을 기록하고 있습니다.'
+        with self.assertRaisesRegex(ValueError,'현장 상태'):
+            validate(Composition(cards=[card],missing_information=[]),'폭염 속 물류창고 상자 분류',[ref])
+
+    def test_over_capacity_is_a_grounded_risk_condition_even_without_the_word_danger(self):
+        ref=next(r for r in self.rows if r['id']=='nlic-rolltainer-load')
+        card={'stage':'하중 확인','scenario':'화물 중량이 아직 확인되지 않아 허용하중을 넘는 화물을 적재할 수 있습니다.',
+              'check':'화물 중량과 롤테이너 허용하중을 확인합니다.','method':source_actions(ref)[0],
+              'question':'오늘 적재할 화물의 중량은 어디에서 확인하나요?','reference_id':ref['id']}
+        validate(Composition(cards=[card],missing_information=[]),'롤테이너에 상자 적재',[ref])
 
     def test_local_model_configuration_rejects_external_endpoint(self):
         with patch.dict('os.environ',{'TBM_MVP_OLLAMA_ENDPOINT':'https://external.example/api/chat'}):

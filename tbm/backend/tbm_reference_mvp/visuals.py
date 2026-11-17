@@ -14,7 +14,7 @@ def select_visuals(snapshot):
     tags=list(dict.fromkeys(catalog[c['reference_id']]['tag'] for c in snapshot['lesson']['cards']))
     if not any(t in ('지게차','컨베이어','크레인') for t in tags):
         if '롤테이너' in equipment_tags(work):tags=['롤테이너']
-        elif '손수레' in work or '핸드카트' in work:tags=['손수레']
+        elif '손수레' in equipment_tags(work):tags=['손수레']
         elif re.search('수작업|손으로|인력',work):tags=['인력운반']
     rights=json.loads((ASSETS/'rights.json').read_text(encoding='utf-8'))
     result=[]
