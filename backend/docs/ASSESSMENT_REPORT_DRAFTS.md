@@ -25,6 +25,11 @@ All endpoints require an administrator. Paths use `/api/v1`.
   Text is escaped against spreadsheet formula injection. The authenticated file
   contains selected confidential source content; keep exports private.
 
+New reports use provisional CSV v2, which includes the editable report title and
+commentary. Existing v1 reports retain their original 15-column export so a new
+formatter does not silently rewrite an old report's CSV. Source fields and
+approval metadata are unchanged in either format.
+
 Mutations require Idempotency-Key, and amendments use optimistic version checks.
 Same key/content returns the original response; conflicting reuse returns 409.
 Account workflow tables store snapshots/events; business source remains unchanged.

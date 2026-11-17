@@ -10,7 +10,8 @@ from .access_store import work_items,work_events
 from .workflow_api import ID,command,canonical
 
 KIND='assessment_report'
-FORMAT='provisional-approved-assessment-csv-v1'
+FORMAT='provisional-approved-assessment-csv-v2'
+LEGACY_FORMAT='provisional-approved-assessment-csv-v1'
 
 class NewReport(StrictModel):
     title:Annotated[str,Field(min_length=1,max_length=300)]
@@ -29,16 +30,23 @@ def safe_cell(value):
 
 def csv_content(doc):
     stream=io.StringIO(newline='');w=csv.writer(stream)
-    w.writerow(['보고서ID','보고서버전','요청ID','승인요청버전','평가표ID','평가표버전','현장ID','평가표제목',
-                '작업','위험항목ID','위험요인','현재안전조치','기록된위험등급','추가대책','서식'])
+    fmt=doc['format']
+    if fmt not in (FORMAT,LEGACY_FORMAT):raise DomainError('REPORT_FORMAT_UNSUPPORTED','보고서 출력 서식을 확인하세요.',503)
+    headings=['보고서ID','보고서버전']
+    if fmt==FORMAT:headings+=['보고서제목','보고서설명']
+    headings+=['요청ID','승인요청버전','평가표ID','평가표버전','현장ID','평가표제목',
+                '작업','위험항목ID','위험요인','현재안전조치','기록된위험등급','추가대책','서식']
+    w.writerow(headings)
     for selected in doc['selections']:
         a=selected['assessment']
         for task in a['tasks']:
             for risk in task['risk_items']:
-                values=[doc['work_id'],doc['version'],selected['request_id'],selected['approved_request_version'],
+                values=[doc['work_id'],doc['version']]
+                if fmt==FORMAT:values+=[doc['title'],doc['commentary']]
+                values+=[selected['request_id'],selected['approved_request_version'],
                     a['assessment_id'],a['version'],a['site_id'],a['title'],task['name'],risk['risk_item_id'],
                     risk['hazard'],risk.get('current_measures'),risk.get('current_risk_level'),
-                    '\n'.join(m['text'] for m in risk.get('measures',[])),FORMAT]
+                    '\n'.join(m['text'] for m in risk.get('measures',[])),fmt]
                 w.writerow([safe_cell(v) for v in values])
     return '\ufeff'+stream.getvalue()
 
@@ -119,4 +127,4 @@ def install_routes(api,available,admin,repo):
         doc=get(work_id,expected_version)
         return Response(csv_content(doc),media_type='text/csv; charset=utf-8',headers={'Cache-Control':'no-store',
             'Content-Disposition':f'attachment; filename="assessment-report-v{expected_version}.csv"',
-            'X-Report-Format':FORMAT,'X-Official-Template-Confirmed':'false','X-Content-Type-Options':'nosniff'})
+            'X-Report-Format':doc['format'],'X-Official-Template-Confirmed':'false','X-Content-Type-Options':'nosniff'})
