@@ -117,5 +117,67 @@
     "run_id": "run_03bf835984ea44579cfde4aa6a6ca139",
     "generated_candidates": 5,
     "original_source_hazards_preserved": true
-  }
+  },
+  "final_three_hazard_verification": {
+    "completed": true,
+    "scope": "final_abstention_preserving_runtime",
+    "backend_commit": "39de5a7fad36b151940249cfe8e34ebc0d9006e5",
+    "elapsed_seconds": 18.08078070002375,
+    "generated_candidates": 3,
+    "run_id": "run_ab5099bb73c146488aaebf1150b5770c",
+    "hazard_and_citation_match": true
+  },
+  "final_chrome_verification": {
+    "scope": "team_https",
+    "completed": true,
+    "stage": "complete",
+    "assessment_entry": "e5_draft",
+    "backend_commit": "39de5a7fad36b151940249cfe8e34ebc0d9006e5",
+    "access_backend": {
+      "workspace": true,
+      "inbox": true,
+      "sse": true,
+      "overview": true,
+      "notifications_sent": false,
+      "administrator_notification_ui_added": false
+    },
+    "login_ui": "frontend_environment_comparison; server_auth_not_connected",
+    "analyst_evidence_bundle_verified": true,
+    "generated_proposal_count": 2,
+    "generated_proposals_and_evidence_visible": true,
+    "simulated_save_failure_preserved_input": true,
+    "assessment_id": "assessment_aed298168afb478c8043595e72a73201",
+    "search_engine": "e5",
+    "saved_draft_id": "run_29a558ce8dec48eda087900ba1e835fb",
+    "selected_citation_verified": true,
+    "source_measure_fields_verified": true,
+    "excel_content_verified": true,
+    "tbm_id": "tbm_60207f547a4340eb894b3dcc68985d97",
+    "exports": [
+      {
+        "version": 2,
+        "slides": 8,
+        "file": "tbm-education-v2.pptx",
+        "sha256": "18cb53d7b52c0446ded73b614526093a6327f169e3a6bf44d30fd55c263f6cd1"
+      },
+      {
+        "version": 3,
+        "slides": 10,
+        "file": "tbm-education-v3.pptx",
+        "sha256": "57fbcd9c3405aa9482a37508230c0c797cbc3fb04daaf5269a29e68d7cf0742e"
+      }
+    ],
+    "telemetry": {
+      "browser_to_database_verified": true,
+      "events": 23,
+      "groups": "verification",
+      "ui_versions": [
+        "d916a170faad2d48c781d81c5a21a63437723fa1"
+      ],
+      "automatic_customer_dropout_inference": false
+    }
+  },
+  "final_runtime_backend_commit": "39de5a7fad36b151940249cfe8e34ebc0d9006e5",
+  "abstention_preserved": true,
+  "initial_records_are_preserved_not_relabelled_as_final": true
 }
