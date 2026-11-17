@@ -6,7 +6,7 @@ from starlette.responses import RedirectResponse
 
 
 class ServiceBridge:
-    """Inject a local navigation/review helper into HTML only, not API/downloads."""
+    """Connect only the TBM menu; never intercept assessment APIs or draft data."""
     def __init__(self, app):
         self.app = app
 
@@ -32,7 +32,7 @@ class ServiceBridge:
                 parts.append(message.get('body', b''))
                 if not message.get('more_body', False):
                     body = b''.join(parts)
-                    helper = b'<script src="/tbm/assets/service-bridge.js" defer></script>'
+                    helper = b'<script src="/tbm/assets/main-navigation.js" defer></script>'
                     if b'</head>' in body:
                         body = body.replace(b'</head>', helper + b'</head>', 1)
                     else:

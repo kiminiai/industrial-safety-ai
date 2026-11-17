@@ -93,3 +93,8 @@ v13은 고정장치 근거의 원치 않는 이동을 안전상 제동 위험으
 - Python 85개, JS 2개 통과. 서버 시간 초과 504와 미저장 시험 포함. 실제 Chrome 시험의 일회성 503은 재시도 UI 확인용 합성 오류이며, 최종 생성 응답은 실제 모델 200임.
 - 운영 반영 주소: https://desktop-dvrjegp.tailf0cb1c.ts.net:8443/ . 이 기록 시점 세이프플로우 본 서비스 /tbm 통합은 아직 완료 아님.
 - 시험 근거: tests/results/button_visual_20261117.json. PPTX 및 화면은 로컬 output/tbm-button-final-1117. 안전 전문가의 내용 품질 승인을 뜻하지 않음.
+
+
+## 본 서비스 연결 완료
+
+본 서비스 TBM 메뉴를 tbm 폴더의 v14로 연결했습니다. 새 공유 주소: https://desktop-dvrjegp.tailf0cb1c.ts.net/tbm/ . 기존 서비스 프론트·분석 코드는 변경하지 않았고 예전 TBM 소스·자료·API 및 :8443 주소는 보존했습니다. 실제 생성·사람 그림·MySQL 저장·6쪽 PPTX 다운로드·재열기·홈 복귀 확인. 운영 재실행 방식과 시험 범위는 MAIN_SERVICE_INTEGRATION_20261117.md 및 tests/results/main_integration_20261117.json 참조.

@@ -40,7 +40,8 @@ class IntegratedWorkflow(unittest.TestCase):
         for path in ('/', '/assessment/new'):
             response = self.client.get(path)
             self.assertIn('existing assessment UI', response.text)
-            self.assertIn('/tbm/assets/service-bridge.js', response.text)
+            self.assertIn('/tbm/assets/main-navigation.js', response.text)
+            self.assertNotIn('/tbm/assets/service-bridge.js', response.text)
             self.assertEqual(int(response.headers['content-length']), len(response.content))
         self.assertEqual(self.client.get('/api/v1/synthetic').json(), {'original': True})
         self.assertEqual(self.client.post('/api/v1/synthetic', json={'keep':'value'}).json(), {'keep':'value'})
@@ -53,7 +54,7 @@ class IntegratedWorkflow(unittest.TestCase):
         html = self.client.get('/tbm/').text
         self.assertIn('href="assets/style.css"', html)
         self.assertIn('source-review', html)
-        for path in ('/tbm/assets/app.js', '/tbm/assets/style.css', '/tbm/assets/service-bridge.js'):
+        for path in ('/tbm/assets/app.js', '/tbm/assets/style.css', '/tbm/assets/main-navigation.js'):
             self.assertEqual(self.client.get(path).status_code, 200)
         preview = self.client.post('/tbm/api/preview', headers=self.token, json=self.fixture.data).json()
         basis = preview['review_basis']
@@ -113,6 +114,6 @@ class IntegratedWorkflow(unittest.TestCase):
             self.assertEqual(client.get('/',headers={**approved,'Tailscale-User-Login':'outsider@example.com'}).status_code,403)
             response=client.get('/',headers=approved)
             self.assertEqual(response.status_code,200)
-            self.assertIn('/tbm/assets/service-bridge.js',response.text)
+            self.assertIn('/tbm/assets/main-navigation.js',response.text)
             self.assertEqual(client.get('/api/v1/ready',headers=approved).json(),{'unchanged_upstream':True})
             self.assertEqual(client.post('/api/v1/assessments',headers={**approved,'Origin':'https://attacker.example'},json={}).status_code,403)

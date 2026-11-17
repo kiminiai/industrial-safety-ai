@@ -227,6 +227,18 @@ class Workflow(unittest.TestCase):
             self.assertEqual(self.client.get('/api/documents').json(),[])
         finally:Provider.json_chat=original
 
+    def test_each_team_identity_can_generate_save_and_export(self):
+        for index,login in enumerate(('owner@example.com','front@example.com','analyst@example.com')):
+            h={'Host':'test.tailnet.ts.net:8443','Tailscale-User-Login':login,'Origin':'https://test.tailnet.ts.net:8443'}
+            h['X-TBM-Token']=self.client.get('/api/status',headers=h).json()['token']
+            preview=self.client.post('/api/preview',headers=h,json=self.data)
+            self.assertEqual(preview.status_code,200,preview.text)
+            saved=self.client.post('/api/documents',headers=h,json={**self.save,'preview_id':preview.json()['preview_id'],'request_id':'team-permission-test-'+str(index)})
+            self.assertEqual(saved.status_code,200,saved.text)
+            export=self.client.get('/api/documents/'+saved.json()['tbm_id']+'/export.pptx?version=1',headers=h)
+            self.assertEqual(export.status_code,200)
+            self.assertTrue(export.content.startswith(b'PK'))
+
     def test_approved_team_accounts_and_unapproved_requests(self):
         host={'Host':'test.tailnet.ts.net:8443'}
         self.assertEqual(self.client.get('/api/status',headers=host).status_code,403)

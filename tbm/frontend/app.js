@@ -1,5 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
+if(location.pathname.startsWith('/tbm/'))document.querySelector('header a.mark').href='/homepage';
 const apiUrl=path=>{const url=new URL('api/'+path,document.baseURI);return url.pathname+url.search;};
 function resourceLinks(target,resources,title){const details=document.createElement('details');const summary=document.createElement('summary');summary.textContent=title+' · '+resources.length+'건';details.append(summary);for(const item of resources){const p=document.createElement('p');const a=document.createElement('a');a.textContent=item.title;a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';const note=document.createElement('small');note.textContent=' — '+item.publisher+' | '+item.rights_status;p.append(a,note);details.append(p);}target.append(details);}
 async function loadResourceLibrary(){const area=$('resource-library');if(!area)return;const data=await call('source-catalog');area.replaceChildren();const p=document.createElement('p');p.textContent='생성용 본문: '+data.indexed_documents+'문서 / '+data.indexed_passages+'개 항목. 원문 연결은 별도로 표시합니다.';area.append(p);resourceLinks(area,data.resources,'물류 주제별 원문 자료');}

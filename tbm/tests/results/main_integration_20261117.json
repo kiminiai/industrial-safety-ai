@@ -1,0 +1,70 @@
+{
+  "origin": "https://desktop-dvrjegp.tailf0cb1c.ts.net/tbm",
+  "completed": true,
+  "errors": [],
+  "mock_generation": false,
+  "main_menu": true,
+  "metadata_selection_preserved": true,
+  "missing_date_recovery": true,
+  "failure_retry_enabled": true,
+  "preview_status": 200,
+  "education_version": "tbm-rag-composition-v14-source-coverage",
+  "visual": "handcart_transport",
+  "document_id": "513223a2-2fea-48e3-a3ef-113fc55659ee",
+  "document_version": 1,
+  "download_sha256": "6dd892801972f47b92e2baffe9438e55b0845af975fc5aeaa432d02e2310ce3c",
+  "saved_preview_invalidated": true,
+  "work_change_requires_research": true,
+  "pptx_person_diagram_exact_bytes": true,
+  "pptx_slides": 6,
+  "pptx_provenance_document_id_verified": true,
+  "reopen": {
+    "reopened_id": "513223a2-2fea-48e3-a3ef-113fc55659ee",
+    "person_diagram": true,
+    "returned_home": true
+  },
+  "team_save_export": [
+    {
+      "login": "ms48764876@gmail.com",
+      "tested_via": "operator loopback with trusted Tailscale identity headers; not team member PC",
+      "generation": "reused existing real-model reviewed preview, not a fresh inference",
+      "save_status": 200,
+      "export_status": 200,
+      "document_id": "3ababa21-78e8-4f73-8d7d-ee50fb17da74",
+      "sha256": "61bcca4dab64e664f2d3d77af5cf74eff2805e5a2a754d11ba71efa2691661da"
+    },
+    {
+      "login": "dagyoung2755@gmail.com",
+      "tested_via": "operator loopback with trusted Tailscale identity headers; not team member PC",
+      "generation": "reused existing real-model reviewed preview, not a fresh inference",
+      "save_status": 200,
+      "export_status": 200,
+      "document_id": "7b7ec217-aaa4-45eb-a535-7edaf2dc5d96",
+      "sha256": "572813f9e08db298d62ddef1400a84f813c46bf38bfcd3d0a6e6c721238390f0"
+    }
+  ],
+  "main_preservation": {
+    "main_preserved": {
+      "/service-release": 200,
+      "/api/v1/capabilities": 200
+    },
+    "team_access": [
+      {
+        "login": "ms48764876@gmail.com",
+        "status": 200,
+        "search": 200,
+        "documents": 200
+      },
+      {
+        "login": "dagyoung2755@gmail.com",
+        "status": 200,
+        "search": 200,
+        "documents": 200
+      }
+    ],
+    "frontend_external_worktree_status": "M tests/funnel-live.cjs",
+    "frontend_src_diff": "",
+    "analysis_external_worktree_status": "",
+    "analysis_src_diff": ""
+  }
+}
