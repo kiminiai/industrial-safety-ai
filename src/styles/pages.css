@@ -443,7 +443,8 @@
 }
 
 .hazard-info p {
-  margin: 5px 0;
+    padding-top: 8px;
+  margin: 1px;
   color: var(--text-sub);
   font-size: 11px;
   line-height: 1.5;
@@ -543,7 +544,7 @@
 
   width: 87%;
   min-width: 0;
-  padding: 4px 10px;
+  padding: 6px 10px;
 
   border: 1px solid #e8ecf3;
   border-radius: 7px;
@@ -557,7 +558,7 @@
 
 .chat-page .api-reference summary {
   position: relative;
-  padding: 1px 18px 1px 0;
+  padding: 8px 18px 8px 0;
 
   color: #64748b;
   font-size: 10px;

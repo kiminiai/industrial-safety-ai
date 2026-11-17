@@ -568,10 +568,6 @@ export default function TaskInputPage() {
 
                                             {r.review_flags?.includes(
                                                 "REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING"
-                                            ) && (
-                                                <p className="api-notice">
-                                                    대표 사례에 추가 대책이 미기재되어 있습니다.
-                                                </p>
                                             )}
 
                                             <p>{r.evidence.text}</p>
