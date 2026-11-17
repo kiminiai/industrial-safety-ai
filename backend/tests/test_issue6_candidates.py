@@ -293,7 +293,7 @@ def test_cli_private_files_unchanged_and_no_private_text_in_summary(tmp_path,cap
     for obj in (d,r,j):obj.corpus_sha256=sha
     paths={}
     for name,obj in [('dataset',d),('run',r),('judgments',j)]:
-        p=tmp_path/(name+'.json');p.write_text(obj.model_dump_json());paths[name]=p
+        p=tmp_path/(name+'.json');p.write_text(obj.model_dump_json(), encoding='utf-8');paths[name]=p
     paths['documents']=tmp_path/'documents.jsonl';paths['documents'].write_bytes(corpus)
     before={k:p.read_bytes() for k,p in paths.items()}
     args=[a for k,p in paths.items() for a in ('--'+k,str(p))]
@@ -301,7 +301,7 @@ def test_cli_private_files_unchanged_and_no_private_text_in_summary(tmp_path,cap
     out=capsys.readouterr().out
     assert '가상 운반' not in out and '합성 평가 후보' not in out
     assert all(p.read_bytes()==before[k] for k,p in paths.items())
-    paths['documents'].write_text('invalid private original')
+    paths['documents'].write_text('invalid private original', encoding='utf-8')
     assert main(args)==2
     assert 'private original' not in capsys.readouterr().out
 

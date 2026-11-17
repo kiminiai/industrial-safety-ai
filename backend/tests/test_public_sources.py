@@ -65,7 +65,7 @@ def test_shared_bytes_stored_once_and_replays_preserve_original(tmp_path):
     assert len(list(root.glob('*.bin'))) == 1
     assert len(list(root.glob('*.json'))) == 2
     assert original.read_bytes() == data
-    manifest = json.loads((root / first['manifest_filename']).read_text())
+    manifest = json.loads((root / first['manifest_filename']).read_text(encoding='utf-8'))
     assert manifest['usage_label'] == '공통'
     assert manifest['raw_sha256'] == hashlib.sha256(data).hexdigest()
     assert not manifest['api_called'] and not manifest['db_ingested'] and not manifest['generation_ready']
@@ -128,7 +128,7 @@ def test_symlinks_rejected(tmp_path):
 
 def test_cli_has_no_claim_of_api_or_db_success(tmp_path):
     p = tmp_path / 'raw.txt'; p.write_bytes(b'synthetic')
-    metadata = tmp_path / 'manifest.json'; metadata.write_text(json.dumps(BASE))
+    metadata = tmp_path / 'manifest.json'; metadata.write_text(json.dumps(BASE), encoding='utf-8')
     result = subprocess.run([sys.executable, '-X', 'utf8', '-m', 'app.public_sources', '--manifest', str(metadata),
                              '--input', str(p), '--archive-dir', str(tmp_path / 'private')], capture_output=True, text=True,encoding='utf-8')
     assert result.returncode == 0, result.stderr

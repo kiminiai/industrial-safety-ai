@@ -32,7 +32,7 @@ def test_exact_restoration_of_saved_records_and_corpus_without_source_changes(so
     assert restored['table_counts']['assessments'] == 1
     assert backup_snapshot(empty_target) == before == backup_snapshot(source[0])
     assert Path(restored['corpus_file']).read_bytes() == source[1]['corpus'].read_bytes()
-    receipt = json.loads((Path(restored['staging_folder']) / 'restore-result.json').read_text())
+    receipt = json.loads((Path(restored['staging_folder']) / 'restore-result.json').read_text(encoding='utf-8'))
     assert receipt == restored
     assert not any(restored[k] for k in ('service_config_changed', 'current_records_merged',
         'access_database_restored', 'model_inference_tested', 'live_workflow_tested'))
@@ -82,7 +82,7 @@ def test_git_output_refused_before_schema_initialization(source, empty_target, t
     result, options = exported(source)
     checkout = tmp_path / 'checkout'
     checkout.mkdir()
-    (checkout / '.git').write_text('gitdir: synthetic')
+    (checkout / '.git').write_text('gitdir: synthetic', encoding='utf-8')
     options['output_dir'] = checkout / 'private'
     with pytest.raises(ValueError, match='outside Git'):
         transfer.restore_staging(result['bundle_file'], empty_target, **options)
@@ -108,7 +108,7 @@ def test_restore_failure_is_recorded_without_claiming_success(source, empty_targ
     def fail(*args): raise ValueError('private-source-error-must-not-leak')
     monkeypatch.setattr(app.migration, 'restore_snapshot', fail)
     with pytest.raises(ValueError): transfer.restore_staging(result['bundle_file'], empty_target, **options)
-    failure = next(options['output_dir'].glob('*/restore-failure.json')).read_text()
+    failure = next(options['output_dir'].glob('*/restore-failure.json')).read_text(encoding='utf-8')
     assert 'private-source-error' not in failure
     assert json.loads(failure)['business_restore_committed'] is False
     assert not list(options['output_dir'].glob('*/restore-result.json'))

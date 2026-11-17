@@ -130,7 +130,7 @@ def test_key_only_request_not_artifacts(tmp_path, encoded):
     result = run(plan(key_env='KOSHA_SERVICE_KEY'), tmp_path, handler, environ={'KOSHA_SERVICE_KEY': key})
     assert result['error_code'] == 'PUBLIC_RESPONSE_CONTAINS_SECRET'
     assert not list(tmp_path.glob('*.bin'))
-    assert all(key not in f.read_text() for f in tmp_path.glob('*.json'))
+    assert all(key not in f.read_text(encoding='utf-8') for f in tmp_path.glob('*.json'))
 
 
 @pytest.mark.parametrize('body,code', [
@@ -217,7 +217,7 @@ def test_paged_download_keeps_endpoint_filters_with_paging_and_private_key(tmp_p
                       params={'format': 'json'}, key_env='TEST_PUBLIC_KEY')
     result = run(configured, tmp_path, handler, environ={'TEST_PUBLIC_KEY': key})
     assert result['status'] == 'complete' and seen == ['1', '2']
-    assert all(key not in file.read_text() for file in tmp_path.glob('*.json'))
+    assert all(key not in file.read_text(encoding='utf-8') for file in tmp_path.glob('*.json'))
 
 
 @pytest.mark.parametrize('key', ['format', 'Format'])

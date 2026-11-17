@@ -168,3 +168,7 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ## WBS 담당 전수 대조·검토시간 관찰 지원 · 2026-11-17
 
 [담당 101개 항목](WBS_OWNER_REVIEW_20261117.md)을 대조하고 WBS 188행의 [관리자 검토 관찰 API](REVIEW_ACTIVITY_20261117.md)를 보완했다. 실제 검토 결정과 평가표 버전을 연결하며 반복 활동·대기·미측정을 구분한다. 기존 계정 DB 표를 재사용하고 프론트/분석은 변경하지 않는다. 운영 확인과 잔여 공동 작업은 두 문서에 기록한다.
+
+## 종단 추적·전체 회귀 후속 · 2026-11-18
+
+[후속 인계서](WORKFLOW_CLOSEOUT_20261118.md)에 Windows 테스트 8건 수정, 승인 버전별 종단 추적 API, 실제 HTTPS 시간순 검증 실행기와 배포 증빙을 기록한다. 과거 승인 묶음과 현재 승인 묶음의 완전성을 구분하며 합성 API 시험을 실제 사용자 교육·조치 완료로 계산하지 않는다.

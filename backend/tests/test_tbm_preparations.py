@@ -75,7 +75,7 @@ def public_reference(db, root, usage='common'):
     result = stage_public_source(source, path, root / 'archive')
     h = PublicHandoff(source=source, raw_sha256=result['raw_sha256'], extraction_version='synthetic-v1',
         reviewed_by='synthetic-reviewer', excerpts=[PublicExcerpt(excerpt_id='example-1', locator='가상 1쪽',
-        text=path.read_text(), work_tags=['합성'])])
+        text=path.read_text(encoding='utf-8'), work_tags=['합성'])])
     return ingest_public(db, h, root / 'archive')['chunk_ids'][0]
 
 
