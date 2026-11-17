@@ -1,0 +1,113 @@
+{
+  "runtime_commit": "bfdc48c868cc8972f480c416240922034c3b3fdf",
+  "implementation_commit": "085a63e",
+  "frontend_commit": "bc4c7ff8cb960112bdbab1e16ced7e56acc66d3d",
+  "analysis_commit": "e0a585016a92705ee03ae87a5f6acae3b4e5bb68",
+  "related_tests": 38,
+  "release": {
+    "ready": true,
+    "expected_backend": "bfdc48c868cc8972f480c416240922034c3b3fdf",
+    "running_backend": "bfdc48c868cc8972f480c416240922034c3b3fdf",
+    "tbm_request_adaptation": true,
+    "frontend_files_checked": 4,
+    "frontend_mismatches": [],
+    "database_writes_requested": false,
+    "browser_workflow_tested": false,
+    "gateway_matches_backend": true,
+    "frontend_unchanged": true,
+    "expected_frontend_build": "90a34e77e2acc1bca9ff6ac8e381c20ecfbf312226914255961f5ad562823f92",
+    "frontend_reference": "existing_served_assets",
+    "frontend_source_commit_inferred": false
+  },
+  "chrome": {
+    "scope": "team_https",
+    "test_title": "배포시험 대차 운반 b63e277d-e7c",
+    "completed": true,
+    "stage": "complete",
+    "assessment_entry": "e5_draft",
+    "backend_commit": "bfdc48c868cc8972f480c416240922034c3b3fdf",
+    "access_backend": {
+      "workspace": true,
+      "inbox": true,
+      "sse": true,
+      "overview": true,
+      "notifications_sent": false,
+      "administrator_notification_ui_added": false
+    },
+    "login_ui": "frontend_environment_comparison; server_auth_not_connected",
+    "analyst_evidence_bundle_verified": true,
+    "generated_proposal_count": 1,
+    "new_draft_description_verified": true,
+    "generated_proposals_and_evidence_visible": true,
+    "simulated_save_failure_preserved_input": true,
+    "assessment_id": "assessment_b1939d24a3fe45b7b5c1eb66b4140860",
+    "search_engine": "e5",
+    "saved_draft_id": "run_0743785fa8c44329ab18ca530e763959",
+    "selected_citation_verified": true,
+    "source_measure_fields_verified": true,
+    "excel_content_verified": true,
+    "tbm_id": "tbm_a0211c65d19445198943d4ba69cdd3a7",
+    "exports": [
+      {
+        "version": 2,
+        "template": "tbm-review-pptx-v2",
+        "slides": 8,
+        "file": "tbm-education-v2.pptx",
+        "sha256": "ee42265467719556392671ab6536287e0c0d024dd02a3bc31ad37f2f1e64af80"
+      },
+      {
+        "version": 3,
+        "template": "tbm-review-pptx-v2",
+        "slides": 10,
+        "file": "tbm-education-v3.pptx",
+        "sha256": "cc95be192ed527967437f44d48bc16bc9b8441db47800edad65ac76c6a1c2db9"
+      }
+    ],
+    "telemetry": {
+      "browser_to_database_verified": true,
+      "events": 34,
+      "groups": "verification",
+      "ui_versions": [
+        "bc4c7ff8cb960112bdbab1e16ced7e56acc66d3d"
+      ],
+      "automatic_customer_dropout_inference": false,
+      "event_summary_api_verified": true
+    }
+  },
+  "long_input": {
+    "completed": true,
+    "scope": "actual_team_https_chrome_download",
+    "synthetic": true,
+    "tbm_id": "tbm_289eeabb55ae48c4826b0244a3c27c8c",
+    "version": 2,
+    "slides": 8,
+    "template": "tbm-review-pptx-v2",
+    "original_crlf_tabs_preserved": true,
+    "document_unchanged": true,
+    "sha256": "300691447121d468877d2b4ef7228956b4ff9d6a82e51e3c20fb9580275f946d"
+  },
+  "legacy_v1_download_checked_pages": 10,
+  "source_modified": {
+    "frontend": false,
+    "analysis": false,
+    "analyst_prompt": false
+  },
+  "independent_tbm_changed": false,
+  "home_server_updated": false,
+  "render_engine": "artifact_tool_pptx_import",
+  "visual_checks": {
+    "before_crlf_escape_and_footer_wrap_observed": true,
+    "after_boundary_pages_reviewed": 2,
+    "live_long_body_pages_reviewed": 2,
+    "live_long_deck_rendered_pages": 8,
+    "existing_deck_rendered_pages": 10
+  },
+  "artifacts": {
+    "existing.pptx": "f9189236639e79fd229f8fbdda9d8f397fc360d969962035ee71e888f0ef4e77",
+    "synthetic-before.pptx": "53008c3e1ca04493d0d0da12607867d6a39f5baf5861f8273f5a2773091a28c0",
+    "synthetic-long.pptx": "228eebc8a3313e6d579cbcc9e8d75011850055dabae2e210c049cfd3ea0f5b47",
+    "live-long\\long-work.pptx": "300691447121d468877d2b4ef7228956b4ff9d6a82e51e3c20fb9580275f946d",
+    "chrome\\verification-HO0mw1\\tbm-education-v2.pptx": "ee42265467719556392671ab6536287e0c0d024dd02a3bc31ad37f2f1e64af80",
+    "chrome\\verification-HO0mw1\\tbm-education-v3.pptx": "cc95be192ed527967437f44d48bc16bc9b8441db47800edad65ac76c6a1c2db9"
+  }
+}
