@@ -30,7 +30,8 @@ def selected_schema(schema,passages):
                 for child in value:loosen_strings(child)
         loosen_strings(item);variants.append(item)
     return {'type':'object','additionalProperties':False,'required':['candidates'],'properties':{
-        'candidates':{'type':'array','prefixItems':variants,'minItems':len(variants),'maxItems':len(variants)}}}
+        'candidates':{'anyOf':[{'type':'array','prefixItems':variants,'minItems':len(variants),'maxItems':len(variants)},
+                               {'type':'array','maxItems':0}]}}}
 
 
 def generate(request,messages,base_url,*,transport=None,output_schema=None,reference_passages=()):

@@ -45,13 +45,15 @@ def test_selected_sources_stay_separate_and_input_schema_is_unchanged():
     passages=[{'chunk_id':'a','text':'유해·위험요인: 합성 충돌\n사고 유형: 합성'},
               {'chunk_id':'b','text':'유해·위험요인: 합성 낙하\n현재 안전조치: 합성'},
               {'chunk_id':'c','text':'유해·위험요인: 합성  충돌\n사고 유형: 합성'}]
-    result=selected_schema(schema,passages)['properties']['candidates']
+    alternatives=selected_schema(schema,passages)['properties']['candidates']['anyOf']
+    result=alternatives[0]
+    assert alternatives[1]=={'type':'array','maxItems':0} # Preserve model abstention.
     assert result['minItems']==result['maxItems']==2
     assert result['prefixItems'][0]['properties']['citation_chunk_ids']['items']['enum']==['a','c']
     assert result['prefixItems'][0]['properties']['hazard']['const']=='합성 충돌'
     assert result['prefixItems'][1]['properties']['citation_chunk_ids']['items']['enum']==['b']
     assert json.dumps(schema,sort_keys=True)==before
     assert selected_schema(schema,[{'chunk_id':'x','text':'unstructured public text'}]) is None
-    single=selected_schema(schema,passages[:1])['properties']['candidates']
+    single=selected_schema(schema,passages[:1])['properties']['candidates']['anyOf'][0]
     assert single['minItems']==single['maxItems']==1
     assert single['prefixItems'][0]['properties']['hazard']['const']=='합성 충돌'
