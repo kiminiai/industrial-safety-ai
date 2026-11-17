@@ -94,6 +94,12 @@ async function main() {
     expect(events.headers()['content-type']).toContain('text/event-stream');
     report.access_backend={workspace:true,inbox:true,sse:true,overview:workspace.administrator.available,
       notifications_sent:false,administrator_notification_ui_added:false};
+    // Newer UI has a display-only login. Do not invent credentials or label
+    // a direct workflow route as a successful server-authenticated login.
+    if (await page.locator('form.login-form').count()) {
+      report.login_ui='frontend_environment_comparison; server_auth_not_connected';
+      await page.goto(url.origin+'/homepage?measurement=verification');
+    }
     report.stage='assessment';
     await button('작성 시작').click();
     await expect(page.locator('textarea').first()).toBeVisible();
@@ -153,27 +159,32 @@ async function main() {
       selection = await selectDraft();
     }
     if(modern)await button('다음 단계').click();
-    await expect(label('현재 안전보건조치')).toHaveValue('');
-    await label('현재 안전보건조치').fill('시험 입력 · 통행로 구분');
+    const currentMeasure = page.getByRole('textbox',{name:/^(현재 안전보건조치|현재 시행 중인 조치)$/});
+    await expect(currentMeasure).toHaveValue('');
+    await currentMeasure.fill('시험 입력 · 통행로 구분');
     if(modern) {
       await button('이전 단계').click();await button('다음 단계').click();
-      await expect(label('현재 안전보건조치')).toHaveValue('시험 입력 · 통행로 구분');
+      await expect(currentMeasure).toHaveValue('시험 입력 · 통행로 구분');
     }
     report.stage='save_assessment';
     await button('최종 검토').click();
     await label('저장 상태').selectOption('saved');
-    await button('입력 누락 확인').click();
-    await page.getByLabel('확인사항을 검토했습니다.').check();
+    const modalSave = await button('입력 누락 확인').count() === 0;
+    async function acknowledgeSave() {
+      await button(modalSave?'서버에 저장':'입력 누락 확인').click();
+      await page.getByLabel(modalSave?'확인사항을 검토했으며 저장 내용을 확인했습니다.':'확인사항을 검토했습니다.',{exact:true}).check();
+    }
+    await acknowledgeSave();
     if(modern) {
       await page.route(url.origin+'/api/v1/assessments',route=>route.fulfill({status:503,
         headers:{'Content-Type':'application/json','X-Team-Request-ID':'synthetic-save-failure'},
         body:JSON.stringify({error:{code:'SYNTHETIC_SAVE_FAILURE',message:'합성 저장 실패 시험'}})}),{times:1});
-      await submit('서버에 저장','POST','/api/v1/assessments',503);
+      await submit(modalSave?'확인 후 저장':'서버에 저장','POST','/api/v1/assessments',503);
       await expect(page.getByRole('alert')).toContainText('합성 저장 실패 시험');
       expect(stepEvents.some(e=>e.flow_id==='assessment'&&e.event_type==='flow_complete')).toBe(false);
       report.simulated_save_failure_preserved_input=true;
     }
-    const assessment = await submit('서버에 저장','POST','/api/v1/assessments',201);
+    const assessment = await submit(modalSave?'확인 후 저장':'서버에 저장','POST','/api/v1/assessments',201);
     expect(assessment.title).toBe(title);
     report.assessment_id=assessment.assessment_id;
     const stored = await get('/api/v1/assessments/'+assessment.assessment_id+'/revisions/'+assessment.version);
