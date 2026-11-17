@@ -58,6 +58,18 @@ class Workflow(unittest.TestCase):
 
     def post(self,path,data):return self.client.post('/api/'+path,json=data,headers=self.headers)
 
+    def test_generation_timeout_does_not_save(self):
+        from unittest.mock import patch
+        import asyncio
+        async def timed_out(awaitable, timeout):
+            self.assertEqual(timeout,420)
+            awaitable.close()
+            raise asyncio.TimeoutError()
+        with patch('tbm_reference_mvp.service.asyncio.wait_for',side_effect=timed_out):
+            response=self.post('preview',self.data)
+        self.assertEqual(response.status_code,504)
+        self.assertEqual(self.client.get('/api/documents').json(),[])
+
     def test_retry_survives_removed_preview(self):
         from sqlalchemy import text
         saved=self.post('documents',self.save).json()

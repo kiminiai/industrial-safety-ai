@@ -1,4 +1,5 @@
 """Small independent TBM API with immutable reviewed revisions and local-only model."""
+import asyncio
 import hashlib
 import io
 import json
@@ -277,7 +278,9 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         content=draft(data)
         general_only=all(r['kind']=='진행기준' for r in content['references'])
         try:
-            lesson=await compose_lesson(provider,data.work_text,content['references'])
+            lesson=await asyncio.wait_for(compose_lesson(provider,data.work_text,content['references']),timeout=420)
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(504,'교육자료 생성이 7분을 초과해 중단됐습니다. 저장하지 않았습니다. 선택한 원문 수를 줄여 다시 시도해 주세요.') from exc
         except Exception as exc:
             raise HTTPException(502,'교육 내용과 근거 연결을 검증하지 못했습니다. 저장하지 않았습니다. '+str(exc)[:1200]) from exc
         proposals=[{'item_id':'llm-card-'+str(i),'reference_id':c['reference_id'],'quote':c['quote']} for i,c in enumerate(lesson['cards'],1)]

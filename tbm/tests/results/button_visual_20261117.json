@@ -1,0 +1,32 @@
+{
+  "origin": "https://desktop-dvrjegp.tailf0cb1c.ts.net:8443",
+  "completed": true,
+  "errors": [],
+  "mock_generation": false,
+  "metadata_selection_preserved": true,
+  "missing_date_recovery": true,
+  "failure_retry_enabled": true,
+  "preview_status": 200,
+  "education_version": "tbm-rag-composition-v14-source-coverage",
+  "visual": "handcart_transport",
+  "document_id": "174b91c5-7dca-437e-bc4e-1f9c192a738f",
+  "document_version": 1,
+  "download_sha256": "2eaabd858659f7fe13cad7f1d35b0d925fe4affeac87c0b35617fc37d0d75ed3",
+  "saved_preview_invalidated": true,
+  "work_change_requires_research": true,
+  "pptx_exact_diagram": [
+    "ppt/media/image1.png"
+  ],
+  "team_access": [
+    {
+      "login": "ms48764876@gmail.com",
+      "status": 200,
+      "export": 200
+    },
+    {
+      "login": "dagyoung2755@gmail.com",
+      "status": 200,
+      "export": 200
+    }
+  ]
+}
