@@ -8,7 +8,7 @@ export default function TbmFormatRequest({doc, busy, operation, onSave}) {
   const changed = preview && JSON.stringify(preview.sections) !== JSON.stringify(doc.education.sections);
 
   function propose() {
-    telemetry.enter('tbm','c');
+    telemetry.enter('tbm','tbm_education_review');
     setPreview(null);
     return operation(async () => {
       setPreview(await telemetry.wait(()=>getApi().previewTbmFormat(doc.tbm_id, doc.version, instruction.trim())));

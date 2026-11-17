@@ -21,7 +21,7 @@ test('one attempt follows A-B-C-D, repeated mount does not duplicate entry, succ
  assert.equal(new Set(delivered.map(e=>e.attempt_id)).size,1);
  assert.equal(delivered.at(-1).event_type,'flow_complete');
  assert.equal(delivered.at(-1).elapsed_ms,500);
- assert(delivered.every(e=>e.flow_version==='assessment-v2-verification'));
+ assert(delivered.every(e=>e.flow_version==='assessment-v3-verification'));
  assert(delivered.every((e,i)=>e.event_index===i+1));
  t.enter('assessment','a');await t.flush();assert.notEqual(delivered.at(-1).attempt_id,delivered[0].attempt_id);
 });
@@ -30,7 +30,7 @@ test('hidden time is elapsed only, waits are cumulative and do not double count'
  const {tracker:t,delivered,advance}=setup();t.enter('assessment','a');advance(1000);
  t.setActive(false);advance(5000);t.setActive(true);
  await t.waitFor(async()=>{advance(2000);});t.heartbeat();await t.flush();
- const e=delivered.at(-1);assert.equal(e.elapsed_ms,8000);assert.equal(e.active_ms,3000);assert.equal(e.wait_ms,2000);
+ const e=delivered.at(-1);assert.equal(e.elapsed_ms,8000);assert.equal(e.active_ms,1000);assert.equal(e.wait_ms,2000);
  assert(!delivered.some(e=>e.outcome==='abandoned'));
 });
 
@@ -98,4 +98,18 @@ test('storage namespaces keep pending events isolated between login accounts',as
  const other=createStepTracker({...s.config,storageKey:'test-owner-b',send:async b=>ack(b)});
  assert.equal(other.snapshot().pending,0);
  const restored=createStepTracker({...s.config,storageKey:'test-owner-a'});assert.equal(restored.snapshot().pending,1);
+});
+
+
+test('TBM descriptive stages use v4 and never resume the legacy v3 attempt',async()=>{
+ const s=setup();const old={id:'legacy-tbm-attempt',index:1,version:'tbm-v3-verification',ui:'ui-1',closed:false};
+ const legacy={event_id:'legacy-event',attempt_id:old.id,flow_id:'tbm',flow_version:old.version};
+ s.storage.setItem('safemate-step-events-v1',JSON.stringify({version:1,session:'old-session',attempts:{tbm:old},queue:[legacy],lost:0}));
+ const t=createStepTracker(s.config);t.enter('tbm','tbm_basic_info',{resume:true});t.pageEnter('tbm_basic_info');
+ t.advance('tbm','tbm_work_info');t.pageEnter('tbm_work_info');t.enter('tbm','tbm_education_review');t.finish('tbm');await t.flush();
+ assert.deepEqual(s.delivered[0],legacy);
+ const fresh=s.delivered.filter(e=>e.event_id!=='legacy-event');
+ assert(fresh.every(e=>e.flow_version==='tbm-v4-verification'&&e.attempt_id!==old.id));
+ assert.equal(new Set(fresh.map(e=>e.attempt_id)).size,1);
+ assert.deepEqual(fresh.filter(e=>e.event_type==='step_enter').map(e=>e.step_id),['tbm_basic_info','tbm_work_info','tbm_education_review']);
 });
