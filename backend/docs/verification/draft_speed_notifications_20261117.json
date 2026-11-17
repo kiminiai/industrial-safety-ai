@@ -1,0 +1,121 @@
+{
+  "date": "2026-11-17",
+  "python_related_tests_passed": 119,
+  "javascript_access_client_tests_passed": 13,
+  "frontend_commit": "d916a170faad2d48c781d81c5a21a63437723fa1",
+  "frontend_changed": false,
+  "analysis_changed": false,
+  "performance": {
+    "completed": true,
+    "baseline_run_id": "run_a306ae58967141a98ef5f76a1900e2ab",
+    "baseline_elapsed_ms": 84087.54630002659,
+    "baseline_kind": "previous_observed_request; not_controlled_benchmark",
+    "frontend_unchanged": true,
+    "analysis_unchanged": true,
+    "backend_commit": "40505ee25e342b7ca16e34dce800887d6f528dc7",
+    "new_http_seconds": 18.211267800012138,
+    "new_run_id": "run_c8e6de76523d4cb0a6663fc27a6cfd70",
+    "selected_hazards": 3,
+    "generated_candidates": 3,
+    "hazards_and_citations_preserved": true,
+    "new_recorded_elapsed_ms": 18196.6218999587,
+    "duplicated_title_removed_without_model_call": true,
+    "assessment_id": "assessment_4884fe1e79ea4051b80950b9754d8b1b",
+    "saved_risk_count": 3,
+    "excel_three_hazards_verified": true,
+    "excel_sha256": "7701048c23643c3729122385a98694ce558153e91a7d8a4e39e0a819ebcd0653"
+  },
+  "notification": {
+    "completed": true,
+    "self_notification_only": true,
+    "notifications_to_teammates": 0,
+    "frontend_modified": false,
+    "backend_commit": "40505ee25e342b7ca16e34dce800887d6f528dc7",
+    "admin_in_recipient_directory": true,
+    "assessment_id": "assessment_d62f71aaf6a549a58e0926c60e3ca727",
+    "admin_recipient_status": 201,
+    "idempotency_no_duplicate": true,
+    "sse_and_reconnect_cursor_verified": true,
+    "read_idempotency_verified": true,
+    "assessment_unchanged": true
+  },
+  "chrome": {
+    "scope": "team_https",
+    "completed": true,
+    "stage": "complete",
+    "assessment_entry": "e5_draft",
+    "backend_commit": "40505ee25e342b7ca16e34dce800887d6f528dc7",
+    "access_backend": {
+      "workspace": true,
+      "inbox": true,
+      "sse": true,
+      "overview": true,
+      "notifications_sent": false,
+      "administrator_notification_ui_added": false
+    },
+    "login_ui": "frontend_environment_comparison; server_auth_not_connected",
+    "analyst_evidence_bundle_verified": true,
+    "generated_proposal_count": 2,
+    "generated_proposals_and_evidence_visible": true,
+    "simulated_save_failure_preserved_input": true,
+    "assessment_id": "assessment_c95ee023de694992845942bde26d3571",
+    "search_engine": "e5",
+    "saved_draft_id": "run_259690befd9a4d72bd21e78553ffd85f",
+    "selected_citation_verified": true,
+    "source_measure_fields_verified": true,
+    "excel_content_verified": true,
+    "tbm_id": "tbm_80490011f75d45068c980b12710ba886",
+    "exports": [
+      {
+        "version": 2,
+        "slides": 8,
+        "file": "tbm-education-v2.pptx",
+        "sha256": "33ef65eba972b57243d17fbf590993a5aa1d8ec2372239bca3894affe77dd2f2"
+      },
+      {
+        "version": 3,
+        "slides": 10,
+        "file": "tbm-education-v3.pptx",
+        "sha256": "ec243cbe6ae9640c6ea8ee1ba03dd7f96f2b032dcef41cf09abde16217d756a0"
+      }
+    ],
+    "telemetry": {
+      "browser_to_database_verified": true,
+      "events": 23,
+      "groups": "verification",
+      "ui_versions": [
+        "d916a170faad2d48c781d81c5a21a63437723fa1"
+      ],
+      "automatic_customer_dropout_inference": false
+    }
+  },
+  "model": {
+    "repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+    "revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    "filename": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "bytes": 1117320736
+  },
+  "runtime": {
+    "engine": "llama.cpp CPU Q4_K_M via validating local gateway",
+    "alias": "qwen2.5-1.5b-q4km-fast",
+    "raw_port": 8062,
+    "gateway_port": 8001,
+    "threads": 6,
+    "max_tokens": 1500,
+    "temperature": 0,
+    "prompt_version": "risk-draft-v2",
+    "selected_source_decoding": "selected_evidence_v1",
+    "prompt_sha256": "d0c6d3c07a116032ece46821c6df42353838a90e0212c84b7d40d96170d68037"
+  },
+  "safety_quality_validated": false,
+  "all_returned_candidates_test": {
+    "completed": true,
+    "scope": "all_returned_candidates_up_to_five; not_safety_validation",
+    "selected_source_count": 5,
+    "elapsed_seconds": 27.206723899987992,
+    "run_id": "run_03bf835984ea44579cfde4aa6a6ca139",
+    "generated_candidates": 5,
+    "original_source_hazards_preserved": true
+  }
+}
