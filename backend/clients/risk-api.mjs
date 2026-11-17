@@ -135,7 +135,7 @@ export function createRiskApi({baseUrl,getProjectKey,getAccessToken,sameOriginPr
     currentUser:(o={})=>request('GET',`${p}/auth/me`,o),
     adminOverview:(o={})=>request('GET',`${p}/admin/overview`,o),
     listIncompleteAssessments:(q={},o={})=>request('GET',`${p}/admin/assessments/incomplete`,{...o,query:page(q)}),
-    listReminderRecipients:(q={},o={})=>request('GET',`${p}/admin/users`,{...o,query:page({...q,role:'worker'})}),
+    listReminderRecipients:(q={},o={})=>request('GET',`${p}/admin/users`,{...o,query:page({...q,role:q.role??'all'})}),
     sendReminder:(v,k,o={})=>request('POST',`${p}/notifications/reminders`,{...o,body:object(v),requestKey:key(k)}),
     listNotifications:(q={},o={})=>request('GET',`${p}/notifications`,{...o,query:page(q)}),
     markNotificationRead:(i,o={})=>request('PUT',`${p}/notifications/${id(i)}/read`,o),

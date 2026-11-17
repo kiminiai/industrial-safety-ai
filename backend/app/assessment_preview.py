@@ -12,6 +12,27 @@ NOTICE = ('AI 참고 초안입니다. 과거 사례와 제안은 현재 현장�
           '현장 적합성과 위험성 수준은 사람이 확인해야 합니다.')
 
 
+def task_description(work_text, task_name, conditions):
+    """Remove only copied boundary fields, never deduplicate actual work steps.
+
+    The generation record remains verbatim. A nonempty description is required
+    before applying this display projection, so title-only input is preserved.
+    """
+    lines=work_text.splitlines(keepends=True)
+    offset=0
+    for line in lines:
+        if line.strip()!=task_name.strip():break
+        offset+=len(line)
+    body=work_text[offset:]
+    ending=conditions.strip()
+    trimmed=body.rstrip()
+    if ending and trimmed.endswith(ending):
+        start=len(trimmed)-len(ending)
+        if start==0 or trimmed[start-1] in '\r\n':
+            body=trimmed[:start].rstrip('\r\n')
+    return body if body.strip() else work_text
+
+
 class PreviewRequest(StrictModel):
     site_id: Identifier
     title: Short
@@ -84,6 +105,6 @@ def build_preview(run: dict, request: PreviewRequest) -> AssessmentPreview:
             suggested_current_measures=candidate.suggested_current_measures,
             proposed_reduction_measures=candidate.proposed_reduction_measures))
     payload = AssessmentInput(site_id=request.site_id, title=request.title, author_name=request.author_name,
-        document_state='draft', tasks=[{'name': request.task_name, 'description': work_text,
+        document_state='draft', tasks=[{'name': request.task_name, 'description': task_description(work_text,request.task_name,request.conditions),
                                       'conditions': request.conditions, 'risk_items': risks}])
     return AssessmentPreview(payload=payload, review=PreviewReview(run_id=run['run_id'], items=reviews))

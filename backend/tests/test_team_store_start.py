@@ -83,7 +83,7 @@ def test_python_model_restart_preserves_offline_boundary_and_waits_for_health(tm
     def wait(name, check, process):
         assert process is child
         waited.append((name, check()))
-    start_team_store.start_python_model(SimpleNamespace(ports={'llm': 8001}),
+    start_team_store.start_python_model(SimpleNamespace(ports={'llm': 8001},model='qwen-local-dev'),
         {'model_python': str(python), 'model_path': str(model)}, backend,
         launch, wait, lambda port, route, status: (port, route, status))
     assert len(launched) == 1
@@ -94,6 +94,37 @@ def test_python_model_restart_preserves_offline_boundary_and_waits_for_health(tm
     assert env['HF_HUB_OFFLINE'] == env['TRANSFORMERS_OFFLINE'] == '1'
     assert env['PYTHONPATH'] == ''
     assert waited == [('Python local model', (8001, '/health', 'ok'))]
+
+
+@pytest.mark.parametrize('fault',['none','hash','tbm_port','alias'])
+def test_quantized_restart_verifies_weights_and_does_not_take_tbm_port(tmp_path,monkeypatch,fault):
+    import hashlib
+    exe=tmp_path/'llama.exe';exe.write_bytes(b'placeholder-not-executed')
+    weights=tmp_path/'model.gguf';weights.write_bytes(b'synthetic-test-weights')
+    python=tmp_path/'python.exe';python.write_bytes(b'placeholder-not-executed')
+    model_dir=tmp_path/'tokenizer';model_dir.mkdir()
+    cfg=SimpleNamespace(ports={'llm':8001,'mysql':3307,'api':8000,'ui':5173},model='synthetic-fast')
+    paths={'model_engine':'llama_cpp','llama_executable':str(exe),'llama_model_path':str(weights),
+           'llama_model_sha256':'0'*64 if fault=='hash' else hashlib.sha256(weights.read_bytes()).hexdigest(),
+           'llama_port':8054 if fault=='tbm_port' else 8062,'backend_python':str(python),'model_path':str(model_dir)}
+    launched=[];waited=[]
+    monkeypatch.setattr(start_team_store,'listening_model',lambda port:False)
+    original=httpx.Client
+    def respond(request):return httpx.Response(200,json={'data':[{'id':'wrong' if fault=='alias' else cfg.model}]})
+    monkeypatch.setattr(start_team_store.httpx if hasattr(start_team_store,'httpx') else httpx,'Client',lambda **kw:original(**kw,transport=httpx.MockTransport(respond)))
+    backend=Path(start_team_store.__file__).resolve().parents[1]
+    def launch(*args):launched.append(args);return object()
+    def wait(name,probe,child):waited.append(name);assert probe()
+    if fault!='none':
+        with pytest.raises(ValueError):start_team_store.start_python_model(cfg,paths,backend,launch,wait,lambda *a:True)
+        assert not any(row[0]=='model-python' for row in launched)
+    else:
+        start_team_store.start_python_model(cfg,paths,backend,launch,wait,lambda *a:True)
+        assert [row[0] for row in launched]==['model-llama','model-python']
+        assert '--host' in launched[0][1] and '127.0.0.1' in launched[0][1]
+        env=launched[1][3]
+        assert env['LOCAL_MODEL_PORT']=='8001' and env['LOCAL_MODEL_QUANTIZED_BASE_URL']=='http://127.0.0.1:8062/v1'
+        assert env['LOCAL_MODEL_ALIAS']==cfg.model and env['LOCAL_MODEL_ENGINE']=='llama_cpp'
 
 
 @pytest.mark.parametrize('port', [8001, 8002])

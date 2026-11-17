@@ -84,6 +84,7 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
                 'permissions_scope':'role_authorization_only_check_capabilities_for_features',
                 'administrator':{'available':user['role']=='admin','overview_url':'/api/v1/admin/overview' if user['role']=='admin' else None},
                 'notifications':{'inbox_url':'/api/v1/notifications','events_url':'/api/v1/notifications/events',
+                                 'recipient_directory_url':'/api/v1/admin/users?role=all' if user['role']=='admin' else None,
                                  'delivery':'in_app_and_sse','external_push':False}}
 
     @api.get('/admin/overview')
@@ -110,13 +111,15 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
         private(response);return available().create_user(data.username.lower(),data.password,data.display_name,data.role)
 
     @api.get('/admin/users')
-    def recipients(response:Response,user=Depends(admin),role:Literal['admin','worker']='worker',
+    def recipients(response:Response,user=Depends(admin),role:Literal['admin','worker','all']='worker',
                    limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0,le=100000)):
         with available().engine.connect() as c:
-            rows=c.execute(select(users).where(users.c.role==role,users.c.active==1)
+            filters=[users.c.active==1]
+            if role!='all':filters.append(users.c.role==role)
+            rows=c.execute(select(users).where(*filters)
                 .order_by(users.c.username).limit(limit).offset(offset)).mappings()
             result=[available().public(row) for row in rows]
-            total=c.execute(select(func.count()).select_from(users).where(users.c.role==role,users.c.active==1)).scalar()
+            total=c.execute(select(func.count()).select_from(users).where(*filters)).scalar()
         private(response);return {'items':result,'total':total,'limit':limit,'offset':offset}
 
     @api.put('/admin/users/{user_id}')
@@ -160,8 +163,8 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
             if previous:
                 if previous['request_hash']!=digest:raise DomainError('IDEMPOTENCY_CONFLICT','다른 내용으로 요청 키가 재사용됐습니다.',409)
                 private(response);return json.loads(previous['response_json'])
-            targets=list(c.execute(select(users.c.user_id).where(users.c.user_id.in_(ids),users.c.role=='worker',users.c.active==1)).scalars())
-            if set(targets)!=set(ids):raise DomainError('INVALID_RECIPIENT','활성 실무자 계정을 지정해 주세요.',422)
+            targets=list(c.execute(select(users.c.user_id).where(users.c.user_id.in_(ids),users.c.active==1)).scalars())
+            if set(targets)!=set(ids):raise DomainError('INVALID_RECIPIENT','활성 팀 구성원을 지정해 주세요.',422)
             with repo.db.session() as core:
                 document=core.execute(select(business.assessments).where(business.assessments.c.assessment_id==data.assessment_id).with_for_update()).fetchone()
                 if document is None:raise DomainError('NOT_FOUND','평가표를 찾지 못했습니다.',404)

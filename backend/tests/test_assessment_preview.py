@@ -43,6 +43,31 @@ def call(preview,request=None):
     return client.post(f"/api/v1/drafts/{run['run_id']}/assessment-preview",json=data if request is None else request)
 
 
+@pytest.mark.parametrize('raw,title,conditions,expected',[
+    ('물품 운반\n물품 운반\n대차로 상자를 옮깁니다.','물품 운반','','대차로 상자를 옮깁니다.'),
+    ('물품 운반\n대차로 상자를 옮깁니다.\n통로가 좁습니다.','물품 운반','통로가 좁습니다.','대차로 상자를 옮깁니다.'),
+    ('제목\r\n제목\r\n첫 작업\r\n첫 작업\r\n다음 작업','제목','','첫 작업\r\n첫 작업\r\n다음 작업'),
+    ('첫 작업\n제목\n다음 작업','제목','','첫 작업\n제목\n다음 작업'),
+    ('작업 중 통로가 좁습니다.','작업','통로가 좁습니다.','작업 중 통로가 좁습니다.'),
+    ('제목','제목','','제목'),
+    ('통로가 좁습니다.','다른 제목','통로가 좁습니다.','통로가 좁습니다.'),
+])
+def test_display_projection_only_removes_exact_boundary_fields(raw,title,conditions,expected):
+    from app.assessment_preview import task_description
+    assert task_description(raw,title,conditions)==expected
+
+
+def test_duplicate_title_preview_preserves_original_run_and_does_not_call_model(preview):
+    client,db,model,run,request=preview
+    original='1. 물류창고 롤테이너 물류 이관\n1. 물류창고 롤테이너 물류 이관\n2. 롤테이너를 통해 택배상자 이동\n3. 장갑끼고 함.'
+    with db.session(write=True) as c:
+        c.execute(update(t.ai_runs).where(t.ai_runs.c.run_id==run['run_id']).values(work_text=original))
+    result=call(preview,{**request,'task_name':'1. 물류창고 롤테이너 물류 이관'}).json()
+    assert result['payload']['tasks'][0]['description']=='2. 롤테이너를 통해 택배상자 이동\n3. 장갑끼고 함.'
+    assert client.get('/api/v1/drafts/'+run['run_id']).json()['work_text']==original
+    assert model.calls==1 and result['model_called'] is False
+
+
 def counts(db):
     with db.session() as c:
         return {table.name:c.execute(select(func.count()).select_from(table)).scalar() for table in t.metadata.tables.values()}

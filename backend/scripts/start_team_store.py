@@ -112,7 +112,31 @@ def start_python_model(cfg, paths, backend, launch, wait, ready):
     """Resume the explicitly configured offline Python model after a reboot."""
     if cfg.ports['llm'] != 8001:
         raise ValueError('The Python development model binds loopback port 8001.')
-    python = Path(paths.get('model_python', ''))
+    engine=paths.get('model_engine','transformers')
+    if engine not in ('transformers','llama_cpp'):raise ValueError('Unknown configured model engine')
+    if engine=='llama_cpp':
+        import hashlib
+        import re
+        import httpx
+        executable=Path(paths.get('llama_executable',''))
+        weights=Path(paths.get('llama_model_path',''))
+        expected=paths.get('llama_model_sha256','')
+        threads=paths.get('llama_threads',6)
+        port=paths.get('llama_port',8062)
+        if (not executable.is_file() or not weights.is_file() or not re.fullmatch('[0-9a-f]{64}',expected)
+                or type(threads) is not int or not 1<=threads<=20 or type(port) is not int
+                or not 1024<=port<=65535 or port in (*cfg.ports.values(),8040,8051,8054)):
+            raise ValueError('Configure explicit verified quantized model paths, threads and a separate loopback port')
+        with weights.open('rb') as stream:
+            if hashlib.file_digest(stream,'sha256').hexdigest()!=expected:raise ValueError('Quantized model hash mismatch')
+        if not listening_model(port):
+            raw=launch('model-llama',[str(executable),'--model',str(weights),'--host','127.0.0.1','--port',str(port),
+                '--alias',cfg.model,'--ctx-size','8192','--threads',str(threads),'--parallel','1','--jinja'],backend,os.environ)
+            wait('Quantized model',lambda:ready(port,'/health','ok'),raw)
+        with httpx.Client(trust_env=False,follow_redirects=False,timeout=10) as client:
+            response=client.get(f'http://127.0.0.1:{port}/v1/models');response.raise_for_status()
+            if cfg.model not in {row['id'] for row in response.json()['data']}:raise ValueError('Quantized model alias mismatch')
+    python = Path(paths.get('backend_python' if engine=='llama_cpp' else 'model_python', ''))
     model_path = Path(paths.get('model_path', ''))
     script = backend / 'scripts/local_model_server.py'
     if not python.is_file() or not script.is_file() or not model_path.is_dir():
@@ -120,8 +144,15 @@ def start_python_model(cfg, paths, backend, launch, wait, ready):
     environment = {**os.environ, 'PYTHONPATH': '', 'PYTHONUTF8': '1',
                    'LOCAL_MODEL_PATH': str(model_path.resolve()),
                    'HF_HUB_OFFLINE': '1', 'TRANSFORMERS_OFFLINE': '1'}
+    environment.update(LOCAL_MODEL_ENGINE=engine,LOCAL_MODEL_ALIAS=cfg.model,LOCAL_MODEL_PORT='8001')
+    if engine=='llama_cpp':environment['LOCAL_MODEL_QUANTIZED_BASE_URL']=f'http://127.0.0.1:{port}/v1'
     model = launch('model-python', [str(python.resolve()), str(script)], backend, environment)
     wait('Python local model', lambda: ready(8001, '/health', 'ok'), model)
+
+
+def listening_model(port):
+    from scripts.start_local_stack import listening
+    return listening(port)
 
 
 def dependencies_ready(cfg):

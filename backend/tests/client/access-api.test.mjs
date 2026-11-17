@@ -16,6 +16,16 @@ for(const [name,args,method,route] of methods)test('access client '+name,async()
  assert.equal(calls[0].options.method,method);assert.equal(calls[0].options.headers.Authorization,'Bearer synthetic_session_token_123456');
  assert.equal(new URL(calls[0].url).searchParams.has('access_token'),false);
  if(name==='sendReminder')assert.equal(calls[0].options.headers['Idempotency-Key'],'reminder-key-001');
+ if(name==='listReminderRecipients')assert.equal(new URL(calls[0].url).searchParams.get('role'),'all');
+});
+
+test('recipient directory supports explicit worker filtering without forcing it for every team',async()=>{
+ let requested;
+ const api=createRiskApi({baseUrl:'http://127.0.0.1:8000',getProjectKey:()=> 'synthetic-project-key-only-123456789',
+  fetchImpl:async(url)=>{requested=url;return new Response('{}');}});
+ await api.listReminderRecipients({role:'worker',limit:1,offset:2});
+ const params=new URL(requested).searchParams;
+ assert.equal(params.get('role'),'worker');assert.equal(params.get('limit'),'1');assert.equal(params.get('offset'),'2');
 });
 test('handoff client preserves extended current controls and implementation metadata',()=>{
  const detail={version:2,tasks:[{name:'test',risk_items:[{hazard:'test',current_measures:'a',current_measure_items:['a'],

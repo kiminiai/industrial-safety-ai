@@ -155,7 +155,24 @@ def test_notification_targeting_deduplication_read_idor_and_sse(access):
     assert client.get('/api/v1/assessments/'+document['assessment_id'],headers=auth(tokens)).json()==before
     assert send(access,document,recipients=[other['user_id']]).status_code==409
     assert send(access,{**document,'version':99},key='stale-version-test').status_code==409
-    assert send(access,document,key='admin-target-test',recipients=[admin['user_id']]).status_code==422
+    assert send(access,document,key='admin-target-test',recipients=[admin['user_id']]).status_code==201
+    own=client.get('/api/v1/notifications',headers=auth(tokens)).json()
+    assert len(own['items'])==1 and own['items'][0]['recipient_id']==admin['user_id']
+
+
+def test_all_role_recipient_directory_is_paged_and_excludes_disabled_accounts(access):
+    client,store,admin,worker,other,tokens=access
+    with store.transaction() as c:c.execute(update(users).where(users.c.user_id==other['user_id']).values(active=0))
+    result=client.get('/api/v1/admin/users?role=all&limit=1',headers=auth(tokens)).json()
+    assert result['total']==2 and len(result['items'])==1
+    second=client.get('/api/v1/admin/users?role=all&limit=1&offset=1',headers=auth(tokens)).json()
+    assert {result['items'][0]['user_id'],second['items'][0]['user_id']}=={admin['user_id'],worker['user_id']}
+    workspace=client.get('/api/v1/workspace',headers=auth(tokens)).json()
+    assert workspace['notifications']['recipient_directory_url']=='/api/v1/admin/users?role=all'
+    document=draft(client,tokens)
+    assert send(access,document,key='disabled-target',recipients=[other['user_id']]).status_code==422
+    assert send(access,document,key='missing-target-1',recipients=['missing']).status_code==422
+    assert client.get('/api/v1/admin/users?role=all',headers=auth(tokens,'worker')).status_code==403
 
 
 def test_accounts_cannot_be_created_by_worker_or_self_registration(access):
