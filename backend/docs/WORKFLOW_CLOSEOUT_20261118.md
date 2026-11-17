@@ -31,7 +31,41 @@ python -m scripts.check_end_to_end_workflow --runtime-dir $runtimeDir --origin $
 
 전체 회귀는 **1,396 통과·26 건너뜀·실패 0**(193.75초)이다. 건너뜀 중 MySQL 10건은 새 임시 DB·제한된 시험 계정에서 별도로 전부 통과했고 시험 자원을 삭제했다. 분석 경로 설정이 필요했던 14건은 분석 코드를 읽기 전용으로 참조한 관련 42건 실행에서 전부 통과했다. 중복 실행을 제외하면 **1,420개 고유 테스트 통과·2개 미검증**이다. 남은 2개는 Windows 심볼릭 링크 생성 권한이 없어 건너뛴 경로 보호 시험이며 통과로 집계하지 않는다. Starlette의 AnyIO 별칭 사용에 대한 폐기 예정 경고 1종이 있다.
 
-로컬 실행 증빙은 워크스페이스의 `output/backend-closeout-1118/{pytest-fixed,mysql,analysis-contract}.xml`에 있다. 원본·비밀 설정은 포함하지 않는다. 실서버 실행 후 아래에 실제 결과를 추가한다. 현재 작성 단계에서 배포·실서버 통과를 선기록하지 않는다.
+로컬 실행 증빙은 워크스페이스의 `output/backend-closeout-1118/{pytest-fixed,mysql,analysis-contract}.xml`에 있다. 세 JUnit 보고서의 테스트 클래스·이름을 키로 중복 제거해 1,420/2를 재확인했다.
+
+### 실제 서버 결과
+
+- 접속: **https://desktop-qtp7f26.tailf0cb1c.ts.net**. 실행 API·게이트웨이 커밋 `ba93002e758e0ae7b7815ab56561b2152d2191e3` 일치. 이 커밋 이후 추가 변경은 결과 기록 문서뿐이다.
+- 기존 프론트 4개 파일을 HTTPS로 내려받아 동일함을 확인했다. 빌드 지문 `bb6728baa42c5411f89d0d9784506cba3e1f2de27ae6169e558b2158aebdcd79` 유지. 화면을 새로 빌드하거나 프론트 코드를 수정하지 않았다.
+- 실제 MySQL·E5·로컬 모델을 통한 시간순 단일 요청 검증이 통과했다. 평가표 v1 제출→보완→v2 저장·재제출·승인, 승인 v2 참조 TBM 준비·변경·출력, 합성 실시보고, 연체 표시·확인, 조치 보고·최종확인, 승인 취합 CSV, 추적 JSON/CSV까지 연결했다.
+- 실무자의 승인·조치 최종확인 시도는 403이고 업무 상태가 유지됐다. 오래된 평가표 수정은 409였다. 실무자의 평가표 CSV/XLSX·취합 CSV·관리자 추적 조회는 403이었다. 재전송은 같은 결과를 반환하고 평가표 v1·TBM 원본 버전이 보존됐다. 두 계정은 시험 후 로그아웃하고 기존 토큰의 401을 확인했다.
+- TBM v2 **9장**, 변경 v3 **11장**의 본문·순서·발표자 노트 출처와 버전을 저장 응답과 대조했다. 변경본에 평가표 v2 위험·현재 조치와 마지막 작업자 질문이 반영됐다. 이는 파일 내용 검사이며 화면 렌더링·안전성 품질 평가를 뜻하지 않는다.
+- 현재 승인 추적 완전성=true, 잘못된 연결=0. 다른 승인에 연결된 기록을 차용하지 않는다. 실제 현장 실시·참석 여부=false, 자동 KPI 패킷 기록=false, 알림 발송=false다.
+
+비공개 증빙: `%USERPROFILE%/SafeMate/TeamServer/workflow-closeout-1118/verification.json` 및 같은 폴더의 `workflow-trace.json`, `workflow-trace.csv`, `assessment-v2.csv/.xlsx`, `approved-report.csv`, `tbm-v2.pptx`, `tbm-v3.pptx`.
+
+|검증 대상|식별자|
+|---|---|
+|작성 요청|`92f108b0-dc3e-4ab2-a5b7-1859380a0b33`|
+|평가표|`assessment_19d0403011464e8fa36f4cf287c45851` v1→v2|
+|TBM|`tbm_67b4996529de45eabd1a93b2b45777fc` v2→v3|
+|합성 실시보고|`ab0dc321-6bc4-463f-982d-f56bdb763921`|
+|개선조치|`3bcd82ec-23d4-4701-b3c4-e20bf8b6805e`|
+|취합 보고서|`57999b7c-5dfa-49ee-b0d4-6442a7c0a835`|
+
+증빙 파일 SHA-256:
+
+```text
+verification.json 6cf0d3973cad8dd6fa8d9239748f868c73592c33759e760b3368ce509e20521c
+tbm-v2.pptx e279e30a66773d35749c67f88691b563186890a9890db85544501309b10e27a3
+tbm-v3.pptx 78adae34704acd4f21f2c49b649cc6050c0f984f33e90c1b2207ed2985d21ea6
+```
+
+배포 전 업무 백업은 비공개 `backups/safemate-20261117T161353Z-707a870c6438.json`, 계정 DB 백업은 `backups/before-workflow-closeout-1118.json`이다. 실행 후 업무 백업 `safemate-20261117T161726Z-ae233a4b75fe.json`과 비교해 기존 19개 업무 테이블의 모든 기존 행이 그대로 남아 있음을 확인했다. 새 합성 기록만 추가됐다. 백업 무결성 확인이며 이번에 운영 DB 복원·OS 재부팅을 실행한 것은 아니다.
+
+### WBS 반영 확인
+
+[원본 WBS](https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit#gid=111600116)의 **46·48·92·193행 AA/AB 8셀**에 실제 결과와 이 인계서 링크를 추가했다. 날짜·담당·기존 달성률은 유지했다. 인접 47행을 포함한 A~AB **140셀**을 다시 읽어 지정한 8셀 내용 외 값·서식·유효성 규칙·메모가 유지됨을 대조했다. 브라우저 화면 렌더링은 확인하지 않았으며 네이티브 셀 서식 정보로 검증했다. API 합성 시험을 공동 사용자 시험의 100% 완료로 변경하지 않았다.
 
 ## 남은 공동 작업
 
