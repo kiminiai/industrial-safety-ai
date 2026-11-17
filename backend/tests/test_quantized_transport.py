@@ -52,3 +52,6 @@ def test_selected_sources_stay_separate_and_input_schema_is_unchanged():
     assert result['prefixItems'][1]['properties']['citation_chunk_ids']['items']['enum']==['b']
     assert json.dumps(schema,sort_keys=True)==before
     assert selected_schema(schema,[{'chunk_id':'x','text':'unstructured public text'}]) is None
+    single=selected_schema(schema,passages[:1])['properties']['candidates']
+    assert single['minItems']==single['maxItems']==1
+    assert single['prefixItems'][0]['properties']['hazard']['const']=='합성 충돌'

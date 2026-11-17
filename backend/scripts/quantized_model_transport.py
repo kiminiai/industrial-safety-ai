@@ -12,7 +12,7 @@ def selected_schema(schema,passages):
         if not match:return None
         group=groups.setdefault(' '.join(match[1].split()),{'hazard':match[1].strip(),'ids':[]})
         group['ids'].append(passage['chunk_id'])
-    if len(groups)<2:return None
+    if not groups:return None
     # Enforce separate selected sources during decoding, not by inventing any
     # missing hazard or measure after generation. Full validators still run.
     candidate=schema['$defs']['GroundedCandidate']
