@@ -550,8 +550,8 @@
 .warning-modal-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    max-height: 220px;
+    gap: 12px;
+    max-height: 250px;
     overflow-y: auto;
     margin: 0;
     padding: 0;
@@ -561,9 +561,9 @@
 .warning-modal-list li {
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 11px;
-    border: 1px solid #e8edf5;
+    gap: 10px;
+    padding: 15px;
+    border: 2px solid #e8edf5;
     border-radius: 8px;
 }
 
@@ -631,4 +631,206 @@
 .warning-modal-actions button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+}
+
+
+/* ==============================
+   최종 검토 페이지 보완
+================================ */
+
+.confirm-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.confirm-info-title {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.confirm-info-title > span {
+    color: #8290a5;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.confirm-info-title > strong {
+    color: var(--navy);
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.confirm-section-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.confirm-section-heading h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.confirm-section-heading p {
+    margin: 0;
+    color: #8290a5;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.confirm-measure-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.confirm-measure-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 11px;
+    border: 1px solid #e8edf5;
+    border-radius: 8px;
+    background: #fafbfe;
+}
+
+.confirm-measure-list li p {
+    margin: 0;
+    color: #526174;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.measure-status {
+    align-self: flex-start;
+    padding: 4px 8px;
+    border-radius: 20px;
+    color: #526789;
+    background: #edf2fa;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.confirm-measure-list li small {
+    color: #8290a5;
+    font-size: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.confirm-no-warning {
+    padding: 15px 12px;
+    border: 1px solid #e5eaf3;
+    border-radius: 8px;
+    color: #526789;
+    background: #f7f9fd;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* ==============================
+   저장 전 확인 모달
+================================ */
+
+.confirm-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(20, 34, 57, 0.48);
+    box-sizing: border-box;
+}
+
+.confirm-warning-modal {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 430px;
+    max-height: min(80vh, 650px);
+    overflow: hidden;
+    border: 1px solid #e5eaf3;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 45px rgba(20, 34, 57, 0.2);
+}
+
+.confirm-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 17px 19px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.confirm-modal-header h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.confirm-modal-header button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    color: #8290a5;
+    background: transparent;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+.confirm-modal-header button:hover:not(:disabled) {
+    color: var(--navy);
+    background: #f3f6fc;
+}
+
+.confirm-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 10px 18px;
+    overflow-y: auto;
+}
+
+.confirm-modal-body .confirm-ack {
+    margin: 0;
+}
+
+@media (max-width: 360px) {
+    .confirm-modal-overlay {
+        padding: 12px;
+    }
+
+    .confirm-warning-modal {
+        max-height: 85vh;
+    }
+
+    .confirm-modal-header {
+        padding: 15px;
+    }
+
+    .confirm-modal-body {
+        padding: 14px;
+    }
 }

@@ -482,3 +482,562 @@
     font-size: 11px;
   }
 }
+
+
+/* ==============================
+   필수 입력 표시
+================================ */
+
+.required-mark {
+    display: inline;
+    margin-left: 3px;
+    color: #e05252;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.required-guide {
+    margin: -12px 0 0;
+    color: #8290a5;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.assessment-input-page .api-fields label .required-mark {
+    color: #df5252;
+}
+
+/* ==============================
+   입력 확인 모달
+================================ */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(20, 34, 57, 0.48);
+    box-sizing: border-box;
+}
+
+.modal-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 430px;
+    max-height: min(80vh, 650px);
+    overflow: hidden;
+    border: 1px solid #e5eaf3;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 45px rgba(20, 34, 57, 0.2);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 17px 19px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.modal-header button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 7px;
+    color: #8290a5;
+    background: transparent;
+    cursor: pointer;
+}
+
+.modal-header button:hover {
+    color: var(--navy);
+    background: #f3f6fc;
+}
+
+.modal-body {
+    padding: 18px;
+    overflow-y: auto;
+}
+
+@media (max-width: 360px) {
+    .modal-overlay {
+        padding: 12px;
+    }
+
+    .modal-container {
+        max-height: 85vh;
+    }
+
+    .modal-body {
+        padding: 14px;
+    }
+}
+
+
+/* ==============================
+   Draft 페이지 섹션 구조
+================================ */
+
+.draft-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.draft-heading h2 {
+    margin: 0;
+}
+
+.draft-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+}
+
+.draft-section-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.draft-section-heading h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.draft-section-heading p {
+    margin: 0;
+    color: #8290a5;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.measure-editor-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #e5eaf3;
+    border-radius: 12px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.measure-editor-card h3 {
+    margin: 4px 0 0;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.measure-editor-card p,
+.measure-editor-card small {
+    color: #8290a5;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.measure-editor-card p {
+    margin: 0;
+}
+
+.measure-editor-card label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    color: #344563;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.measure-editor-card textarea,
+.measure-editor-card input,
+.measure-editor-card select {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+    border: 1px solid #dce3ef;
+    border-radius: 8px;
+    outline: none;
+    color: var(--text);
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    box-sizing: border-box;
+}
+
+.measure-editor-card textarea {
+    min-height: 90px;
+    resize: vertical;
+}
+
+.measure-editor-card textarea:focus,
+.measure-editor-card input:focus,
+.measure-editor-card select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(55, 110, 234, 0.08);
+}
+
+.measure-editor-card fieldset.api-fields {
+    gap: 13px;
+    padding: 14px;
+    border: 1px solid #e8edf5;
+    border-radius: 10px;
+    background: #fafbfe;
+}
+
+.measure-editor-card legend {
+    padding: 0 5px;
+    color: var(--navy);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.measure-editor-card fieldset small {
+    margin-top: -7px;
+}
+
+.measure-editor-card button {
+    min-height: 38px;
+    padding: 9px 12px;
+    border: 1px solid #dce3ef;
+    border-radius: 8px;
+    color: #526789;
+    background: #fff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.measure-editor-card button:hover:not(:disabled) {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: #f7f9ff;
+}
+
+.measure-editor-card button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.draft-empty {
+    padding: 20px 14px;
+    border: 1px dashed #cbd5e4;
+    border-radius: 10px;
+    color: #8290a5;
+    background: #fff;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+@media (max-width: 360px) {
+    .measure-editor-card {
+        padding: 13px;
+    }
+
+    .measure-editor-card fieldset.api-fields {
+        padding: 12px;
+    }
+}
+
+/* ==============================
+   위험요인 입력창 스타일
+================================ */
+
+.assessment-input-page .assessment-hazard-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 16px 18px;
+    border: 1px solid #dce6f7;
+    border-left: 3px solid var(--blue);
+    border-radius: 11px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+/* 위험요인 label */
+.assessment-input-page .assessment-hazard-card label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    color: #344563;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+/* 위험요인 textarea */
+.assessment-input-page .assessment-hazard-card textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 120px;
+    padding: 10px 12px;
+    border: 1px solid #dce3ef;
+    border-radius: 8px;
+    outline: none;
+    color: var(--text);
+    background: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.7;
+    resize: vertical;
+    box-sizing: border-box;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.assessment-input-page .assessment-hazard-card textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(55, 110, 234, 0.08);
+}
+
+
+/* ==============================
+   간결한 안전보건조치 입력
+================================ */
+
+.measure-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+}
+
+.measure-current-section,
+.measure-additional-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.measure-editor .measure-section-title h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.measure-editor .measure-section-title p {
+    margin: 4px 0 0;
+    color: #8290a5;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.measure-editor label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--navy);
+    /*color: #344563;*/
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.measure-editor textarea,
+.measure-editor input,
+.measure-editor select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    padding: 9px 11px;
+    border: 1px solid #dce3ef;
+    border-radius: 8px;
+    outline: none;
+    color: #344563;
+    background: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.6;
+    box-sizing: border-box;
+}
+
+.measure-editor textarea {
+    min-height: 70px;
+    resize: vertical;
+}
+
+.measure-editor textarea:focus,
+.measure-editor input:focus,
+.measure-editor select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(55, 110, 234, 0.08);
+}
+
+.measure-editor small {
+    color: #8290a5;
+    font-size: 10px;
+    line-height: 1.5;
+}
+
+/* 추가 대책 한 항목 */
+.measure-item {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 10px;
+    border: 1px solid #e5eaf3;
+    border-radius: 9px;
+    background: #fafbfe;
+}
+
+.measure-item-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.measure-item-heading strong {
+    color: #52627c;
+    font-size: 11px;
+}
+
+.measure-editor .measure-delete-button {
+    min-height: auto;
+    padding: 3px 7px;
+    border: none;
+    color: #9a6470;
+    background: transparent;
+    font-size: 10px;
+}
+
+.measure-input-row {
+    display: flex;
+    align-items: stretch;
+    gap: 5px;
+    width: 100%;
+}
+
+.measure-input-row textarea {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+}
+
+.measure-input-row .measure-status-select {
+    flex: 0 0 90px;
+    width: 100px;
+    min-height: 55px;
+    padding: 8px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.measure-confirm-info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    padding-top: 3px;
+}
+
+.measure-editor .measure-help {
+    margin-top: -3px;
+}
+
+.measure-editor .measure-add-button {
+    min-height: 38px;
+    border: 1px dashed #b9c9e3;
+    border-radius: 8px;
+    color: var(--blue);
+    background: #f7f9ff;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.measure-editor .measure-add-button:hover:not(:disabled) {
+    border-color: var(--blue);
+    background: #eef3ff;
+}
+
+.measure-editor button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 360px) {
+    .measure-input-row {
+        flex-direction: column;
+    }
+
+    .measure-input-row .measure-status-select {
+        flex: none;
+        width: 100%;
+        min-height: 40px;
+    }
+}
+
+.risk-level-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.risk-level-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #333;
+}
+
+.risk-level-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+.risk-level-button {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #d9e0ea;
+    border-radius: 8px;
+    background: #fff;
+    color: #555;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.risk-level-button:hover {
+    background: #f3f6fb;
+}
+
+.risk-level-button.active {
+    border-color: #1E3A8A;
+    background: #1E3A8A;
+    color: #f3f6fb;
+}

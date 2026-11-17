@@ -513,7 +513,7 @@ export default function TaskInputPage() {
                             </div>
 
                             <span className="hazard-limit">
-                                최대 10개
+                                최대 5개
                             </span>
                         </div>
 
@@ -564,10 +564,6 @@ export default function TaskInputPage() {
 
                                             {r.review_flags?.includes(
                                                 "REPRESENTATIVE_CURRENT_MEASURE_MISSING"
-                                            ) && (
-                                                <p className="api-notice">
-                                                    대표 사례에 현재 조치가 미기재되어 있습니다.
-                                                </p>
                                             )}
 
                                             {r.review_flags?.includes(
@@ -630,7 +626,7 @@ export default function TaskInputPage() {
                         {/* 선택 개수 */}
                         <div className="hazard-count">
                             <span>선택한 위험요인</span>
-                            <strong>{selected.length} / 10개</strong>
+                            <strong>{selected.length} / 5개</strong>
                         </div>
 
                         {/* AI 초안 생성 */}

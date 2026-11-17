@@ -1,30 +1,446 @@
-import {useLocation,useNavigate} from 'react-router-dom';
-import {useEffect,useRef,useState} from 'react';
-import {telemetry} from '../telemetry';
-import {getApi,errorMessage} from '../api/connection';
-import {newRequestKey} from '../api/risk-api.mjs';
+
+import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { telemetry } from '../telemetry';
+import { getApi, errorMessage } from '../api/connection';
+import { newRequestKey } from '../api/risk-api.mjs';
 import '../styles/confirm.css';
-import {measureStatuses} from '../components/MeasureEditor';
-export default function AssessmentConfirmPage(){
- const {state}=useLocation(),navigate=useNavigate(),pending=useRef(null);
- const [mode,setMode]=useState(state?.payload?.document_state||'draft'),[checks,setChecks]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[ack,setAck]=useState(false);
- useEffect(()=>{if(state?.payload)telemetry.enter('assessment','c');},[!!state?.payload]);
- if(!state?.payload)return <div><p>검토할 내용이 없습니다.</p><button onClick={()=>navigate('/assessments')}>목록으로</button></div>;
- const payload={...state.payload,document_state:mode};
- async function check(){setBusy(true);setError('');try{setChecks(await getApi().checkAssessment(payload));setAck(false);}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
- async function save(){setBusy(true);setError('');try{
- const body=state.assessmentId?{...payload,expected_version:state.version}:payload,signature=JSON.stringify(body);
- if(pending.current?.signature!==signature)pending.current={signature,key:newRequestKey()};
- telemetry.enter('assessment','d');
- const saved=await telemetry.wait(()=>state.assessmentId?getApi().updateAssessment(state.assessmentId,body,pending.current.key):getApi().createAssessment(body,pending.current.key));
- if(saved.document_state==='saved')telemetry.finish('assessment');
- navigate('/assessments',{state:{savedId:saved.assessment_id,message:'서버에 저장했습니다. 버전 '+saved.version}});
- }catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
- return <div className="assessment-confirm-page"><h2>최종 검토 및 저장</h2><div className="confirm-work-name"><strong>{payload.title}</strong></div>
- {payload.tasks.map((t,ti)=><section key={ti}><h3>{t.name}</h3><p>{t.description}</p>{t.risk_items.map((r,ri)=><article className="confirm-hazard-card" key={ri}><strong>{r.hazard}</strong><p>현재 조치: {r.current_measures||'미입력'}</p><p>현재 수준: {r.current_risk_level||'미입력'} / 개선 후: {r.expected_risk_level||'미입력'}</p><p>채택한 추가 대책:</p><ul>{r.measures.map((m,i)=><li key={i}>{m.text} · {measureStatuses[m.implementation?.status||'unconfirmed']}{m.implementation?.status==='implemented'&&<> · 확인자: {m.implementation.confirmed_by||'미입력'} · 확인일: {m.implementation.confirmed_on||'미입력'}</>}{m.implementation?.note&&<> · 메모: {m.implementation.note}</>}</li>)}</ul><p>담당: {r.assignee_name||'미입력'} · 예정일: {r.due_date||'미입력'}</p></article>)}</section>)}
- <label className="api-fields">저장 상태<select aria-label="저장 상태" disabled={busy} value={mode} onChange={e=>{setMode(e.target.value);setChecks(null);setAck(false);}}><option value="draft">작성중 (임시 저장)</option><option value="saved">저장본 (파일 출력 가능)</option></select></label>
- <p className="api-notice">저장은 제출·승인이나 안전조치 완료를 뜻하지 않습니다.</p>
- {error&&<p role="alert" className="api-notice api-error">{error}</p>}
- {checks&&<section className="api-notice"><strong>입력 확인사항 {checks.warning_count}건</strong><ul>{checks.warnings.map((w,i)=><li key={i}>{w.message} ({w.field})</li>)}</ul><p>{checks.notice}</p><label><input type="checkbox" checked={ack} disabled={busy} onChange={e=>setAck(e.target.checked)}/> 확인사항을 검토했습니다.</label></section>}
- <div className="api-actions"><button disabled={busy} onClick={()=>navigate('/assessment/draft',{state:{...state,payload}})}>내용 수정</button><button disabled={busy} onClick={check}>입력 누락 확인</button><button disabled={busy||!checks||!ack} onClick={save}>{busy?'처리 중…':'서버에 저장'}</button></div></div>;
+import { measureStatuses } from '../components/MeasureEditor';
+
+export default function AssessmentConfirmPage() {
+    const { state } = useLocation();
+    const navigate = useNavigate();
+    const pending = useRef(null);
+
+    const [mode, setMode] = useState(
+        state?.payload?.document_state || 'draft'
+    );
+    const [checks, setChecks] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const [ack, setAck] = useState(false);
+    const [modalOpen, setModalOpen] = useState(false);
+
+    useEffect(() => {
+        if (state?.payload) {
+            telemetry.enter('assessment', 'c');
+        }
+    }, [!!state?.payload]);
+
+    if (!state?.payload) {
+        return (
+            <div className="assessment-confirm-page">
+                <p>검토할 내용이 없습니다.</p>
+                <button onClick={() => navigate('/assessments')}>
+                    목록으로
+                </button>
+            </div>
+        );
+    }
+
+    const payload = {
+        ...state.payload,
+        document_state: mode
+    };
+
+    async function check() {
+        setBusy(true);
+        setError('');
+        setChecks(null);
+        setAck(false);
+
+        try {
+            const result = await getApi().checkAssessment(payload);
+            setChecks(result);
+            setModalOpen(true);
+        } catch (e) {
+            setError(errorMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function save() {
+        if (!checks || !ack || busy) return;
+
+        setBusy(true);
+        setError('');
+
+        try {
+            const body = state.assessmentId
+                ? { ...payload, expected_version: state.version }
+                : payload;
+
+            const signature = JSON.stringify(body);
+
+            if (pending.current?.signature !== signature) {
+                pending.current = {
+                    signature,
+                    key: newRequestKey()
+                };
+            }
+
+            telemetry.enter('assessment', 'd');
+
+            const saved = await telemetry.wait(() =>
+                state.assessmentId
+                    ? getApi().updateAssessment(
+                        state.assessmentId,
+                        body,
+                        pending.current.key
+                    )
+                    : getApi().createAssessment(
+                        body,
+                        pending.current.key
+                    )
+            );
+
+            if (saved.document_state === 'saved') {
+                telemetry.finish('assessment');
+            }
+
+            navigate('/assessments', {
+                state: {
+                    savedId: saved.assessment_id,
+                    message: '서버에 저장했습니다. 버전 ' + saved.version
+                }
+            });
+        } catch (e) {
+            setError(errorMessage(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    function closeModal() {
+        if (busy) return;
+
+        setModalOpen(false);
+        setAck(false);
+    }
+
+    const warnings = checks?.warnings || [];
+    const warningCount = checks?.warning_count ?? warnings.length;
+
+    return (
+        <div className="assessment-confirm-page">
+            <div className="confirm-heading">
+                <h2>최종 검토 및 저장</h2>
+                <p>
+                    위험성 평가 내용을 확인한 후 저장 상태를 선택해 주세요.
+                </p>
+            </div>
+
+            <section className="confirm-info-card">
+                <div className="confirm-info-title">
+                    <span>평가표 제목</span>
+                    <strong>{payload.title || '제목 미입력'}</strong>
+                </div>
+
+                <div className="confirm-info-row">
+                    <span>평가일</span>
+                    <strong>{payload.assessment_date || '미입력'}</strong>
+                </div>
+
+                <div className="confirm-info-row">
+                    <span>작업 수</span>
+                    <strong>{payload.tasks.length}개</strong>
+                </div>
+            </section>
+
+            <div className="confirm-section-heading">
+                <h3>작업 및 위험요인 검토</h3>
+                <p>
+                    작업별 위험요인과 안전보건조치 내용을 확인해 주세요.
+                </p>
+            </div>
+
+            {payload.tasks.map((task, taskIndex) => (
+                <section className="confirm-task-section" key={taskIndex}>
+                    <div className="confirm-task-header">
+                        <div>
+                            <span className="confirm-task-label">
+                                TASK {String(taskIndex + 1).padStart(2, '0')}
+                            </span>
+                            <h4>{task.name || '작업명 미입력'}</h4>
+                        </div>
+
+                        <span className="confirm-count">
+                            위험요인 {task.risk_items.length}개
+                        </span>
+                    </div>
+
+                    {task.description && (
+                        <div className="confirm-detail">
+                            <span>작업 내용</span>
+                            <p>{task.description}</p>
+                        </div>
+                    )}
+
+                    {task.conditions && (
+                        <div className="confirm-detail">
+                            <span>작업조건</span>
+                            <p>{task.conditions}</p>
+                        </div>
+                    )}
+
+                    {task.risk_items.length === 0 && (
+                        <div className="confirm-empty">
+                            등록된 위험요인이 없습니다.
+                        </div>
+                    )}
+
+                    {task.risk_items.map((risk, riskIndex) => (
+                        <article className="confirm-hazard-card" key={riskIndex}>
+                            <div className="confirm-hazard-header">
+                                <div className="confirm-hazard-title">
+                                    <span className="hazard-number">
+                                        {riskIndex + 1}
+                                    </span>
+                                    <strong>
+                                        {risk.hazard || '위험요인 미입력'}
+                                    </strong>
+                                </div>
+                            </div>
+
+                            <div className="confirm-hazard-content">
+                                <div className="confirm-detail">
+                                    <span>현재 안전보건조치</span>
+                                    <p>
+                                        {risk.current_measures || '미입력'}
+                                    </p>
+                                </div>
+
+                                <div className="confirm-detail">
+                                    <span>채택한 추가 위험 감소 대책</span>
+
+                                    {risk.measures?.length > 0 ? (
+                                        <ul className="confirm-measure-list">
+                                            {risk.measures.map((measure, index) => (
+                                                <li key={index}>
+                                                    <p>
+                                                        {measure.text || '대책 내용 미입력'}
+                                                    </p>
+
+                                                    <span className="measure-status">
+                                                        {measureStatuses[
+                                                            measure.implementation?.status || 'unconfirmed'
+                                                        ]}
+                                                    </span>
+
+                                                    {measure.implementation?.status === 'implemented' && (
+                                                        <small>
+                                                            확인자: {measure.implementation.confirmed_by || '미입력'}
+                                                            {' · '}
+                                                            확인일: {measure.implementation.confirmed_on || '미입력'}
+                                                        </small>
+                                                    )}
+
+                                                    {measure.implementation?.note && (
+                                                        <small>
+                                                            이행 메모: {measure.implementation.note}
+                                                        </small>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <p>등록된 추가 대책이 없습니다.</p>
+                                    )}
+                                </div>
+
+                                <div className="confirm-risk-level">
+                                    <div>
+                                        <span>현재 위험성 수준</span>
+                                        <strong>
+                                            {risk.current_risk_level || '미입력'}
+                                        </strong>
+                                    </div>
+
+                                    <div>
+                                        <span>개선 후 위험성 수준</span>
+                                        <strong>
+                                            {risk.expected_risk_level || '미입력'}
+                                        </strong>
+                                    </div>
+                                </div>
+
+                                <div className="confirm-detail">
+                                    <span>담당 정보</span>
+                                    <p>
+                                        담당자: {risk.assignee_name || '미입력'}
+                                        {' · '}
+                                        담당부서: {risk.assignee_department || '미입력'}
+                                    </p>
+                                    <p>
+                                        개선 예정일: {risk.due_date || '미입력'}
+                                        {' · '}
+                                        완료일: {risk.completed_date || '미입력'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="confirm-edit-link"
+                                onClick={() =>
+                                    navigate('/assessment/draft', {
+                                        state: {
+                                            ...state,
+                                            payload,
+                                            draftTaskIndex: taskIndex,
+                                            draftRiskIndex: riskIndex,
+                                            draftStep: 2
+                                        }
+                                    })
+                                }
+                            >
+                                내용 수정하기
+                                <span>›</span>
+                            </button>
+                        </article>
+                    ))}
+                </section>
+            ))}
+
+            <section className="confirm-save-section">
+                <h3>저장 설정</h3>
+
+                <label className="confirm-save-label">
+                    저장 상태
+                    <select
+                        disabled={busy}
+                        value={mode}
+                        onChange={e => {
+                            setMode(e.target.value);
+                            setChecks(null);
+                            setAck(false);
+                            setModalOpen(false);
+                        }}
+                    >
+                        <option value="draft">작성중 (임시 저장)</option>
+                        <option value="saved">저장본 (파일 출력 가능)</option>
+                    </select>
+                </label>
+            </section>
+
+            {error && (
+                <p role="alert" className="confirm-error">
+                    {error}
+                </p>
+            )}
+
+            <div className="confirm-actions">
+                <button
+                    disabled={busy}
+                    onClick={() =>
+                        navigate('/assessment/draft', {
+                            state: {
+                                ...state,
+                                payload,
+                                draftTaskIndex: 0,
+                                draftRiskIndex: 0,
+                                draftStep: 1
+                            }
+                        })
+                    }
+                >
+                    내용 수정
+                </button>
+
+                <button
+                    className="confirm-save-button"
+                    disabled={busy}
+                    onClick={check}
+                >
+                    {busy ? '확인 중…' : '서버에 저장'}
+                </button>
+            </div>
+
+            {modalOpen && checks && (
+                <div
+                    className="confirm-modal-overlay"
+                    onClick={closeModal}
+                >
+                    <div
+                        className="confirm-warning-modal"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="confirm-modal-title"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <div className="confirm-modal-header">
+                            <h3 id="confirm-modal-title">
+                                저장 전 확인사항
+                            </h3>
+
+                            <button
+                                type="button"
+                                aria-label="닫기"
+                                disabled={busy}
+                                onClick={closeModal}
+                            >
+                                ×
+                            </button>
+                        </div>
+                        <div className="confirm-modal-body">
+                            <div className="warning-modal-count">
+                                <span>확인이 필요한 항목</span>
+                                <strong>{warningCount}건</strong>
+                            </div>
+
+                            {warnings.length > 0 ? (
+                                <ul className="warning-modal-list">
+                                    {warnings.map((warning, index) => (
+                                        <li key={index}>
+                                            <span>{warning.message}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <div className="confirm-no-warning">
+                                    별도의 입력 확인사항이 없습니다.
+                                </div>
+                            )}
+
+                            {checks.notice && (
+                                <p className="warning-modal-notice">
+                                    {checks.notice}
+                                </p>
+                            )}
+
+                            <label className="confirm-ack">
+                                <input
+                                    type="checkbox"
+                                    checked={ack}
+                                    disabled={busy}
+                                    onChange={e => setAck(e.target.checked)}
+                                />
+                                확인사항을 검토했으며 저장 내용을 확인했습니다.
+                            </label>
+
+                            <div className="warning-modal-actions">
+                                <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={closeModal}
+                                >
+                                    취소
+                                </button>
+
+                                <button
+                                    type="button"
+                                    className="warning-modal-save"
+                                    disabled={busy || !ack}
+                                    onClick={save}
+                                >
+                                    {busy ? '저장 중…' : '확인 후 저장'}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
 }

@@ -6,6 +6,7 @@ import {
     RotateCcw,
     Download,
     FolderOpen,
+    Bell,
 } from "lucide-react";
 
 import {
@@ -17,11 +18,19 @@ import {
 } from "../api/connection";
 
 import "../styles/assessment-list.css";
-import {telemetry} from '../telemetry';
+import { telemetry } from "../telemetry";
 
 function AssessmentListPage() {
     const navigate = useNavigate();
     const { state } = useLocation();
+
+    // 로그인 사용자 권한 확인
+    const userRole = sessionStorage.getItem("userRole");
+    const isAdmin = userRole === "admin";
+
+    // .env 사용자 정보
+    const adminId = import.meta.env.VITE_ADMIN_ID;
+    const workerId = import.meta.env.VITE_WORKER_ID;
 
     const [items, setItems] = useState([]);
     const [total, setTotal] = useState(0);
@@ -116,8 +125,13 @@ function AssessmentListPage() {
         setError("");
 
         try {
-            telemetry.enter('assessment',csv?'csv':'excel',{resume:true});
-            const file = await telemetry.wait(()=>(
+            telemetry.enter(
+                "assessment",
+                csv ? "csv" : "excel",
+                { resume: true }
+            );
+
+            const file = await telemetry.wait(() => (
                 csv
                     ? getApi().downloadAssessmentCsv(
                         item.assessment_id,
@@ -130,13 +144,76 @@ function AssessmentListPage() {
             ));
 
             downloadFile(file);
-            telemetry.finish('assessment',{whole:false});
+            telemetry.finish("assessment", { whole: false });
         } catch (e) {
             setError(errorMessage(e));
         } finally {
             setBusy(false);
         }
     }
+
+    // ==================================
+    // 관리자 전용: 작성 중인 평가표 알림
+    // ==================================
+    const handleNotify = (item) => {
+        // 관리자만 알림 전송 가능
+        if (!isAdmin) {
+            alert("관리자만 알림을 보낼 수 있습니다.");
+            return;
+        }
+
+        // 작성 중인 평가표만 알림 가능
+        if (item.document_state !== "draft") {
+            alert("작성 중인 평가표에만 알림을 보낼 수 있습니다.");
+            return;
+        }
+
+        // .env 수신자 정보 확인
+        if (!workerId) {
+            alert("작업자 계정 정보(VITE_WORKER_ID)를 확인해 주세요.");
+            return;
+        }
+
+        try {
+            const notifications = JSON.parse(
+                localStorage.getItem("notifications") || "[]"
+            );
+
+            if (!Array.isArray(notifications)) {
+                throw new Error("알림 데이터 형식이 올바르지 않습니다.");
+            }
+
+            const newNotification = {
+                id:
+                    typeof crypto !== "undefined" && crypto.randomUUID
+                        ? crypto.randomUUID()
+                        : `${Date.now()}-${Math.random()}`,
+
+                assessmentId: item.assessment_id,
+                title: item.title,
+                message: `"${item.title}" 위험성평가표 작성이 필요합니다.`,
+                sender: adminId || "admin",
+                recipient: workerId,
+                createdAt: new Date().toISOString(),
+                isRead: false,
+            };
+
+            const updatedNotifications = [
+                newNotification,
+                ...notifications,
+            ];
+
+            localStorage.setItem(
+                "notifications",
+                JSON.stringify(updatedNotifications)
+            );
+
+            alert(`${workerId} 작업자에게 알림을 보냈습니다.`);
+        } catch (e) {
+            console.error("알림 저장 실패:", e);
+            alert("알림 전송에 실패했습니다.");
+        }
+    };
 
     // 다운로드 기능 활성화 여부
     const excelEnabled = capabilities()?.assessment_excel?.enabled;
@@ -156,7 +233,7 @@ function AssessmentListPage() {
             <div className="assessment-list-header">
                 <FolderOpen size={22} />
 
-                <div className ="assessment-list-title">
+                <div className="assessment-list-title">
                     <h2>평가표 목록</h2>
                     <p>저장된 평가표 조회</p>
                 </div>
@@ -257,6 +334,12 @@ function AssessmentListPage() {
                             <th>평가일</th>
                             <th>상태</th>
                             <th>관리</th>
+
+                            {/* 관리자에게만 알림 열 표시 */}
+                            {isAdmin && (
+                                <th>알림</th>
+                            )}
+
                             <th>파일 다운로드</th>
                         </tr>
                     </thead>
@@ -339,6 +422,29 @@ function AssessmentListPage() {
                                         </div>
                                     </td>
 
+                                    {/* 관리자 전용 알림 */}
+                                    {isAdmin && (
+                                        <td>
+                                            {item.document_state === "draft" ? (
+                                                <button
+                                                    type="button"
+                                                    className="notify-button"
+                                                    disabled={busy}
+                                                    onClick={() =>
+                                                        handleNotify(item)
+                                                    }
+                                                >
+                                                    <Bell size={14} />
+                                                    알림 보내기
+                                                </button>
+                                            ) : (
+                                                <span className="empty-cell">
+                                                    -
+                                                </span>
+                                            )}
+                                        </td>
+                                    )}
+
                                     {/* Excel / CSV 다운로드 */}
                                     <td>
                                         <div className="api-actions">
@@ -383,7 +489,10 @@ function AssessmentListPage() {
                         ) : (
                             !busy && (
                                 <tr>
-                                    <td colSpan={7} className="empty-list">
+                                    <td
+                                        colSpan={isAdmin ? 8 : 7}
+                                        className="empty-list"
+                                    >
                                         검색 결과가 없습니다.
                                     </td>
                                 </tr>
