@@ -34,11 +34,11 @@ def test_overdue_display_human_check_report_confirmation_are_separate(access,tmp
     assert c.get('/api/v1/corrective-actions/'+action['work_id'],headers=auth(tokens)).json()['first_displayed_at'] is None
     assert change(access,action,'display_overdue','worker').status_code==403
     r=change(access,action,'display_overdue');assert r.status_code==200,r.text
-    displayed=r.json();assert metrics(access)[13]['value'] is None
+    displayed=r.json();assert metrics(access)[13]['value']==10
     assert metrics(access)[13]['detail']['first_display_mean_seconds']==10
     store.clock=lambda:1030
     checked=change(access,displayed,'check_overdue',note='human explicitly checked').json()
-    assert metrics(access)[13]['value']==20
+    assert metrics(access)[13]['value']==10
     assert metrics(access)[13]['detail']['first_human_check_mean_seconds']==20
     assert change(access,checked,'display_overdue').status_code==409
     assert change(access,checked,'report','worker',note='without evidence').status_code==422

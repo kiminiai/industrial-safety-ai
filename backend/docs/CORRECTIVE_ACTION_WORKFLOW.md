@@ -36,9 +36,10 @@ first timestamps cannot be overwritten. The frontend must connect real display
 and deliberate check actions; an automated verification is not a human field test.
 
 KPI 12 distinguishes unconfirmed overdue work from performed reports. KPI 13
-uses first explicit human-check delay, with first-display delay separately in
-details. Display alone leaves KPI 13 unmeasured. Explicit check is still a human
-assertion, not independently observed discovery. KPI 14 measures final
+uses first-display delay as defined by the supplied KPI PDF, explicitly labeled
+as a display proxy rather than actual human discovery. Explicit human-check
+delay is a separate detail; neither signal verifies independently observed
+discovery. Calculation version is `2026-11-17-display-delay-v3`. KPI 14 measures final
 confirmation minus the current performance report; earlier returned reports are
 preserved in history. Cohorts default to inherited unclassified; automated
 checks use verification. No real-world effectiveness claim follows from these
