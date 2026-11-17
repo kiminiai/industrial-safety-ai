@@ -23,10 +23,11 @@ async function main() {
   await fs.mkdir(outputDir,{recursive:true});
   const output = await fs.mkdtemp(path.join(path.resolve(outputDir),'verification-'));
   let browser;
+  let page;
   try {
     report.stage='browser_start';
     browser = await chromium.launch({channel:'chrome',headless:true});
-    const page = await browser.newPage({acceptDownloads:true});
+    page = await browser.newPage({acceptDownloads:true});
     const stepEvents=[],stepErrors=[];
     // One simulated telemetry network failure must not block the business flow.
     await page.route('**/api/v1/telemetry/events',route=>route.abort(),{times:1});
@@ -148,6 +149,8 @@ async function main() {
       await draftSection.getByRole('checkbox').first().check();
       const review = await submit(modern?'선택한 위험요인으로 평가표 작성':'선택한 초안 검토·작성','POST','/api/v1/drafts/'+draft.run_id+'/assessment-preview',200);
       expect(review.review.items[0].citation_chunk_ids).toEqual([source.citation_chunk_id]);
+      report.generated_proposal_count=review.review.items[0].proposed_reduction_measures.length;
+      report.review=review.review.items[0];
       return {hazard:candidate.hazard, runId:draft.run_id, citationId:source.citation_chunk_id};
     }
     let selection;
@@ -159,6 +162,14 @@ async function main() {
       selection = await selectDraft();
     }
     if(modern)await button('다음 단계').click();
+    if (report.review) {
+      const panel=page.locator('details.api-reference').filter({has:page.locator('summary',{hasText:'AI 제안 · 참고 근거 보기'})});
+      await panel.locator('summary').click();
+      for(const measure of report.review.proposed_reduction_measures) await expect(panel).toContainText(measure);
+      for(const evidence of report.review.evidence) await expect(panel).toContainText(evidence.text);
+      report.generated_proposals_and_evidence_visible=true;
+      delete report.review;
+    }
     const currentMeasure = page.getByRole('textbox',{name:/^(현재 안전보건조치|현재 시행 중인 조치)$/});
     await expect(currentMeasure).toHaveValue('');
     await currentMeasure.fill('시험 입력 · 통행로 구분');
@@ -168,7 +179,7 @@ async function main() {
     }
     report.stage='save_assessment';
     await button('최종 검토').click();
-    await label('저장 상태').selectOption('saved');
+    await page.getByRole('combobox',{name:/저장 상태/}).selectOption('saved');
     const modalSave = await button('입력 누락 확인').count() === 0;
     async function acknowledgeSave() {
       await button(modalSave?'서버에 저장':'입력 누락 확인').click();
@@ -278,6 +289,10 @@ async function main() {
     report.stage='complete';
     report.completed=true;
   } finally {
+    if(page && !report.completed){
+      report.last_url=page.url();
+      await page.screenshot({path:path.join(output,'last-screen.png'),fullPage:true}).catch(()=>{});
+    }
     await fs.writeFile(path.join(output,'verification.json'),JSON.stringify(report,null,2));
     console.log(JSON.stringify({output, ...report}));
     if (browser) await browser.close();

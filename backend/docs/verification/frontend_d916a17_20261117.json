@@ -1,0 +1,80 @@
+{
+  "scope": "team_https",
+  "completed": true,
+  "stage": "complete",
+  "assessment_entry": "e5_draft",
+  "backend_commit": "94aca1a4b1e6d20060a7894f52bacbaeb71bab2b",
+  "access_backend": {
+    "workspace": true,
+    "inbox": true,
+    "sse": true,
+    "overview": true,
+    "notifications_sent": false,
+    "administrator_notification_ui_added": false
+  },
+  "login_ui": "frontend_environment_comparison; server_auth_not_connected",
+  "analyst_evidence_bundle_verified": true,
+  "generated_proposal_count": 1,
+  "generated_proposals_and_evidence_visible": true,
+  "simulated_save_failure_preserved_input": true,
+  "assessment_id": "assessment_3e337ddc4f8a4b2591d73b212ecb6894",
+  "search_engine": "e5",
+  "saved_draft_id": "run_fbc84b32e9174fc395a10b89787cc0dc",
+  "selected_citation_verified": true,
+  "source_measure_fields_verified": true,
+  "excel_content_verified": true,
+  "tbm_id": "tbm_83bcfe8d00ed4fbda86d7c7e1389b05f",
+  "exports": [
+    {
+      "version": 2,
+      "slides": 8,
+      "file": "tbm-education-v2.pptx",
+      "sha256": "014cb361533c2860a98b4be25b5e7abb0635fb0da59aae6f9d5df676e91976fa"
+    },
+    {
+      "version": 3,
+      "slides": 10,
+      "file": "tbm-education-v3.pptx",
+      "sha256": "2f76f07103d4fe5ea243f2179d7883c8f353a6a9fcfd608b05485778ba38cda1"
+    }
+  ],
+  "telemetry": {
+    "browser_to_database_verified": true,
+    "events": 26,
+    "groups": "verification",
+    "ui_versions": [
+      "d916a170faad2d48c781d81c5a21a63437723fa1"
+    ],
+    "automatic_customer_dropout_inference": false
+  },
+  "date": "2026-11-17",
+  "frontend_commit": "d916a170faad2d48c781d81c5a21a63437723fa1",
+  "analysis_commit": "e0a585016a92705ee03ae87a5f6acae3b4e5bb68",
+  "unit_tests": {
+    "initial_passed": 141,
+    "initial_skipped": 1,
+    "previously_skipped_parity_test_passed": 1,
+    "unique_passed_total": 142
+  },
+  "frontend_source_changed": false,
+  "analysis_source_changed": false,
+  "home_server_deployed": false,
+  "login_ui_tested": false,
+  "notification_ui_server_connected": false,
+  "role_api": {
+    "completed": true,
+    "scope": "actual_team_https_api_not_frontend_login_ui",
+    "backend_commit": "94aca1a4b1e6d20060a7894f52bacbaeb71bab2b",
+    "roles_verified": [
+      "admin",
+      "worker"
+    ],
+    "password_login_required": false,
+    "worker_admin_escalation_blocked": true,
+    "revoked_tokens_rejected": true,
+    "tailnet_fallback_on_invalid_token": false,
+    "passwords_logged": false,
+    "notifications_sent": false,
+    "workflows": []
+  }
+}
