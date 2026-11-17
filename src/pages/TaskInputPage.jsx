@@ -24,7 +24,11 @@ export default function TaskInputPage() {
     const [siteName, setSiteName] = useState("");
     const [siteOpen, setSiteOpen] = useState(false);
 
-    const [input, setInput] = useState("");
+    const [input, setInput] = useState(
+        `작업명: 
+작업 내용: 
+작업 조건: `
+    );
     const [title, setTitle] = useState("");
     const [work, setWork] = useState("");
     const [conditions, setConditions] = useState("");
@@ -103,59 +107,55 @@ export default function TaskInputPage() {
         ]);
     }
 
-    // 입력한 메시지에서 작업 정보 구분
+
+// 입력한 메시지에서 작업 정보 구분
     function parseWorkInfo(text) {
         const lines = text.split("\n");
 
-        function getField(label) {
-            const startIndex = lines.findIndex((line) =>
-                new RegExp(`^\\s*${label}\\s*[:：]`).test(line)
-            );
+        // 작업명, 작업 내용, 작업 조건 라벨 인식
+        const fieldRegex = /^\s*(작업\s*명|작업\s*내용|작업\s*조건)\s*[:：]\s*(.*)$/;
 
-            if (startIndex === -1) return "";
+        const fields = {
+            title: [],
+            work: [],
+            conditions: [],
+        };
 
-            const firstLine = lines[startIndex].replace(
-                new RegExp(`^\\s*${label}\\s*[:：]\\s*`),
-                ""
-            );
+        let currentField = null;
 
-            const followingLines = [];
+        lines.forEach((line) => {
+            const match = line.match(fieldRegex);
 
-            for (
-                let i = startIndex + 1;
-                i < lines.length;
-                i++
-            ) {
-                if (
-                    /^\s*(작업명|작업\s*내용|작업조건)\s*[:：]/.test(
-                        lines[i]
-                    )
-                ) {
-                    break;
+            if (match) {
+                const label = match[1].replace(/\s/g, "");
+
+                if (label === "작업명") {
+                    currentField = "title";
+                } else if (label === "작업내용") {
+                    currentField = "work";
+                } else if (label === "작업조건") {
+                    currentField = "conditions";
                 }
 
-                followingLines.push(lines[i]);
+                if (match[2].trim()) {
+                    fields[currentField].push(match[2].trim());
+                }
+            } else if (currentField) {
+                fields[currentField].push(line.trim());
             }
+        });
 
-            return [firstLine, ...followingLines].join("\n").trim();
-        }
-
-        const parsedTitle =
-            getField("작업명") ||
-            lines[0]?.trim() ||
-            "위험성평가 작업";
-
-        const parsedWork =
-            getField("작업 내용") || text.trim();
-
-        const parsedConditions = getField("작업조건");
+        const parsedTitle = fields.title.join("\n").trim();
+        const parsedWork = fields.work.join("\n").trim();
+        const parsedConditions = fields.conditions.join("\n").trim();
 
         return {
-            title: parsedTitle,
-            work: parsedWork,
+            title: parsedTitle || "위험성평가 작업",
+            work: parsedWork || text.trim(),
             conditions: parsedConditions,
         };
     }
+
 
     // 새 현장 등록
     async function addSite() {
@@ -240,7 +240,11 @@ export default function TaskInputPage() {
             return;
         }
 
-        setInput("");
+        setInput(
+            `작업명: 
+작업 내용: 
+작업 조건: `
+        );
         setError("");
 
         addMessage("user", message);
@@ -753,10 +757,6 @@ export default function TaskInputPage() {
             {/* 메시지 입력 */}
             <div className="chat-input-area">
                 <textarea
-                    placeholder={`입력 예시
-작업명: 물류창고 물품 운반 작업
-작업 내용: 수동 운반 대차를 이용해 물품을 운반하고 적재합니다.
-작업조건: 창고 내부 통로가 좁으며, 물품 운반 중 다른 작업자와 동선이 겹칠 수 있습니다.`}
                     value={input}
                     disabled={busy}
                     onChange={(e) => setInput(e.target.value)}

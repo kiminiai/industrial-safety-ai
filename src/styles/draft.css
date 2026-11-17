@@ -1317,3 +1317,10 @@
 .draft-section > .api-fields input {
     font-size: 12px;
 }
+
+/* STEP 1 작업 정보 입력 글자 크기 */
+.draft-section .api-fields input,
+.draft-section .api-fields textarea,
+.draft-section .api-fields select {
+    font-size: 12px;
+}
