@@ -1,14 +1,13 @@
-
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useRef, useState } from 'react';
-import { telemetry } from '../telemetry';
-import { getApi, errorMessage } from '../api/connection';
-import { newRequestKey } from '../api/risk-api.mjs';
+import {useLocation, useNavigate} from 'react-router-dom';
+import {useEffect, useRef, useState} from 'react';
+import {telemetry} from '../telemetry';
+import {getApi, errorMessage} from '../api/connection';
+import {newRequestKey} from '../api/risk-api.mjs';
 import '../styles/confirm.css';
-import { measureStatuses } from '../components/MeasureEditor';
+import {measureStatuses} from '../components/MeasureEditor';
 
 export default function AssessmentConfirmPage() {
-    const { state } = useLocation();
+    const {state} = useLocation();
     const navigate = useNavigate();
     const pending = useRef(null);
 
@@ -29,13 +28,20 @@ export default function AssessmentConfirmPage() {
         if (telemetry.status().pending || telemetry.status().lost) {
             throw new Error('측정 이벤트 전송을 확인한 뒤 다시 연결해 주세요.');
         }
-        await telemetry.wait(() => getApi().linkAttempt({attempt_id: attemptId, assessment_id: saved.assessment_id,
-            assessment_version: saved.version}));
+        await telemetry.wait(() => getApi().linkAttempt({
+            attempt_id: attemptId,
+            assessment_id: saved.assessment_id,
+            assessment_version: saved.version
+        }));
     }
 
     function showSaved(saved, message = '') {
-        navigate('/assessments', {state: {savedId: saved.assessment_id,
-            message: message || '서버에 저장했습니다. 버전 ' + saved.version}});
+        navigate('/assessments', {
+            state: {
+                savedId: saved.assessment_id,
+                message: message || '서버에 저장했습니다. 버전 ' + saved.version
+            }
+        });
     }
 
     // 퍼널 4단계: 최종 검토 화면 진입
@@ -92,12 +98,11 @@ export default function AssessmentConfirmPage() {
         setBusy(true);
         setError('');
 
-        // 실제 저장 버튼 클릭 기록
         telemetry.buttonClick('save_assessment');
 
         try {
             const body = state.assessmentId
-                ? { ...payload, expected_version: state.version }
+                ? {...payload, expected_version: state.version}
                 : payload;
 
             const signature = JSON.stringify(body);
@@ -122,15 +127,20 @@ export default function AssessmentConfirmPage() {
                     )
             );
 
-            // A saved result is retained separately: retrying measurement must never save twice.
+            // 저장 결과를 별도로 보관하여 측정 연결 재시도 시 중복 저장 방지
             const attemptId = telemetry.status().attemptId;
             setSavedResult({saved, attemptId});
+
             try {
                 await linkSaved(saved, attemptId);
             } catch (reason) {
-                setLinkWarning('평가표 저장은 완료됐습니다. 측정 연결만 재시도하세요. ' + reason.message);
+                setLinkWarning(
+                    '평가표 저장은 완료됐습니다. 측정 연결만 재시도하세요. ' +
+                    reason.message
+                );
                 return;
             }
+
             // 최종 저장 상태일 때 퍼널 완료
             if (saved.document_state === 'saved') {
                 telemetry.finish('assessment');
@@ -162,21 +172,44 @@ export default function AssessmentConfirmPage() {
                     위험성 평가 내용을 확인한 후 저장 상태를 선택해 주세요.
                 </p>
             </div>
-            {linkWarning && <section role="alert" className="api-notice">
-                <p>{linkWarning}</p>
-                <button disabled={busy} onClick={async () => {
-                    setBusy(true);
-                    try {
-                        await linkSaved(savedResult.saved, savedResult.attemptId);
-                        if (savedResult.saved.document_state === 'saved') telemetry.finish('assessment');
-                        showSaved(savedResult.saved);
-                    } catch (reason) {setLinkWarning('평가표는 저장됐습니다. 측정 연결 재시도 실패: ' + reason.message);}
-                    finally {setBusy(false);}
-                }}>측정 연결만 재시도</button>
-                <button onClick={() => showSaved(savedResult.saved, '평가표 저장 완료. 측정 연결은 미완료입니다.')}>
-                    연결 미완료 상태로 목록 이동
-                </button>
-            </section>}
+
+            {linkWarning && (
+                <section role="alert" className="api-notice">
+                    <p>{linkWarning}</p>
+
+                    <button disabled={busy} onClick={async () => {
+                        setBusy(true);
+                        try {
+                            await linkSaved(
+                                savedResult.saved,
+                                savedResult.attemptId
+                            );
+                            if (savedResult.saved.document_state === 'saved') {
+                                telemetry.finish('assessment');
+                            }
+                            showSaved(savedResult.saved);
+                        } catch (reason) {
+                            setLinkWarning(
+                                '평가표는 저장됐습니다. 측정 연결 재시도 실패: ' +
+                                reason.message
+                            );
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}>
+                        측정 연결만 재시도
+                    </button>
+
+                    <button onClick={() =>
+                        showSaved(
+                            savedResult.saved,
+                            '평가표 저장 완료. 측정 연결은 미완료입니다.'
+                        )
+                    }>
+                        연결 미완료 상태로 목록 이동
+                    </button>
+                </section>
+            )}
 
             <section className="confirm-info-card">
                 <div className="confirm-info-title">
@@ -271,8 +304,8 @@ export default function AssessmentConfirmPage() {
 
                                                     <span className="measure-status">
                                                         {measureStatuses[
-                                                            measure.implementation?.status || 'unconfirmed'
-                                                        ]}
+                                                        measure.implementation?.status || 'unconfirmed'
+                                                            ]}
                                                     </span>
 
                                                     {measure.implementation?.status === 'implemented' && (
@@ -404,10 +437,11 @@ export default function AssessmentConfirmPage() {
                     disabled={busy}
                     onClick={check}
                 >
-                    {busy ? '확인 중…' : '서버에 저장'}
+                    {busy ? '확인 중…' : '저장'}
                 </button>
             </div>
 
+            {/* 저장 전 확인 팝업 */}
             {modalOpen && checks && (
                 <div
                     className="confirm-modal-overlay"
@@ -436,29 +470,28 @@ export default function AssessmentConfirmPage() {
                         </div>
 
                         <div className="confirm-modal-body">
-                            <div className="warning-modal-count">
-                                <span>확인이 필요한 항목</span>
-                                <strong>{warningCount}건</strong>
-                            </div>
+                            {warningCount > 0 ? (
 
-                            {warnings.length > 0 ? (
-                                <ul className="warning-modal-list">
-                                    {warnings.map((warning, index) => (
-                                        <li key={index}>
-                                            <span>{warning.message}</span>
-                                        </li>
-                                    ))}
-                                </ul>
+                                <div className="confirm-warning-message">
+                                    <span className="confirm-warning-icon">!</span>
+
+                                    <strong className="confirm-warning-title">
+                                        입력하지 않은 항목이 있습니다
+                                    </strong>
+
+                                    <p>
+                                        입력하지 않은 항목이 있습니다. 계속 저장하시겠습니까?
+                                    </p>
+
+                                    <small>
+                                        저장 후에도 평가표 목록에서 내용을 수정할 수 있습니다.
+                                    </small>
+                                </div>
+
                             ) : (
                                 <div className="confirm-no-warning">
-                                    별도의 입력 확인사항이 없습니다.
+                                    모든 항목을 확인했습니다. 저장을 진행해 주세요.
                                 </div>
-                            )}
-
-                            {checks.notice && (
-                                <p className="warning-modal-notice">
-                                    {checks.notice}
-                                </p>
                             )}
 
                             <label className="confirm-ack">
