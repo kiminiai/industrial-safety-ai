@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-17",
+  "frontend_code_commit": "d875f75",
+  "backend_tests_passed": 49,
+  "frontend_tests_passed": 16,
+  "known_baseline_failures": {
+    "file": "tests/telemetry.test.mjs",
+    "count": 5,
+    "reproduced_on_unmodified_bc4c7ff": true,
+    "telemetry_not_modified_by_login_change": true
+  },
+  "public_ui": {
+    "completed": true,
+    "roles": [
+      {
+        "role": "admin",
+        "real_db_login": true,
+        "wrong_password_rejected": true,
+        "anonymous_api_status": 401,
+        "admin_status": 200,
+        "reload_restored": true,
+        "assessment_page_loaded": true,
+        "logout_revoked": true,
+        "expired_session_cleared": true,
+        "page_errors": 0
+      },
+      {
+        "role": "worker",
+        "real_db_login": true,
+        "wrong_password_rejected": true,
+        "anonymous_api_status": 401,
+        "admin_status": 403,
+        "reload_restored": true,
+        "assessment_page_loaded": true,
+        "logout_revoked": true,
+        "expired_session_cleared": true,
+        "page_errors": 0
+      }
+    ],
+    "passwords_recorded": false
+  },
+  "public_api": {
+    "completed": true,
+    "scope": "actual_team_https_api_not_frontend_login_ui",
+    "backend_commit": "9a948486737617b5d133bec4a2779d01a9b31706",
+    "database": "risk_login_20261116",
+    "roles_verified": [
+      "admin",
+      "worker"
+    ],
+    "password_login_required": true,
+    "worker_admin_escalation_blocked": true,
+    "revoked_tokens_rejected": true,
+    "tailnet_fallback_on_invalid_token": false,
+    "passwords_logged": false,
+    "notifications_sent": false,
+    "workflows": []
+  }
+}
