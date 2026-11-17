@@ -38,8 +38,9 @@ def values(p):
 
 def test_all_seventeen_formulas_and_no_inferred_field_effect():
     p=packet();v=values(p)
-    assert [v[i]['value'] for i in range(1,18)] == [100,0,0,30,50,2,100,30,90,75,50,50,50,100,0,0,100]
+    assert [v[i]['value'] for i in range(1,18)] == [100,0,0,30,50,2,100,30,90,75,50,50,100,100,0,0,100]
     assert v[13]['detail']['first_human_check_mean_seconds']==100
+    assert v[13]['detail']['first_display_mean_seconds']==50
     report=calculate(MeasurementPacket.model_validate(p))
     assert report['field_effect_proven'] is False
     assert len(csv_report(report).splitlines())==18
@@ -48,6 +49,15 @@ def test_all_seventeen_formulas_and_no_inferred_field_effect():
 def test_empty_data_is_unmeasured_not_zero_or_success():
     v=values(dict(protocol_version='empty',cohort='verification',as_of=1000))
     assert all(r['value'] is None and r['status']=='unmeasured' for r in v.values())
+
+
+def test_display_only_never_becomes_human_discovery_kpi():
+    p=packet()
+    p['actions'][0]['first_checked_at']=None
+    r=values(p)[13]
+    assert r['value'] is None and r['measured_count']==0
+    assert r['detail']['first_display_mean_seconds']==50
+    assert r['detail']['unobserved_count']==2
 
 
 def test_ratios_weight_denominators_not_average_percentages():

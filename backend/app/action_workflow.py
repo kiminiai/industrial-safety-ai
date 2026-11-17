@@ -140,8 +140,10 @@ def install_routes(api,available,actor,admin):
             ('due_at','reported_at','confirmed_at','first_displayed_at','first_checked_at')}) for d in docs]
         packet=MeasurementPacket(protocol_version='server-action-workflow-v1',cohort=measurement_group,as_of=cutoff,actions=actions)
         response.headers['Cache-Control']='no-store'
+        calculated=calculate(packet)
         return {'as_of':cutoff,'measurement_group':measurement_group,'action_count':len(docs),
-            'results':[r for r in calculate(packet)['results'] if r['id'] in (12,13,14)],
+            'calculation_version':calculated['calculation_version'],
+            'results':[r for r in calculated['results'] if r['id'] in (12,13,14)],
             'historical_snapshot':True,'basis':'explicit_reported_events_not_independent_safety_verification',
             'evidence_contents_verified':False,'real_world_participation_verified':False,
             'get_is_not_display':True,'display_is_not_human_discovery':True}

@@ -243,10 +243,11 @@ def calculate(packet: MeasurementPacket):
         {'overdue_count': len(overdue), 'performed_report_is_not_final_confirmation': True})
     displayed = [a.first_displayed_at-a.due_at for a in due if a.first_displayed_at is not None]
     checked = [a.first_checked_at-a.due_at for a in due if a.first_checked_at is not None]
-    add(13, mean(displayed) if displayed else None, 'seconds', len(displayed), detail={
-        'basis': 'first_display_not_actual_human_discovery',
+    add(13, mean(checked) if checked else None, 'seconds', len(checked), detail={
+        'basis': 'explicit_human_check_not_independently_observed_discovery',
         'first_human_check_mean_seconds': mean(checked) if checked else None,
-        'unobserved_count': len(due)-len(displayed)})
+        'first_display_mean_seconds': mean(displayed) if displayed else None,
+        'displayed_count': len(displayed), 'unobserved_count': len(due)-len(checked)})
     confirmation = [a.confirmed_at-a.reported_at for a in packet.actions if a.confirmed_at is not None]
     add(14, mean(confirmation) if confirmation else None, 'seconds', len(confirmation),
         detail={'pending_report_count': sum(a.reported_at is not None and a.confirmed_at is None for a in packet.actions)})
@@ -256,7 +257,8 @@ def calculate(packet: MeasurementPacket):
     successes = sum(all(t.stage_links.get(stage) == (t.expected_assessment_id, t.expected_assessment_version)
                        for stage in t.required_stages) for t in packet.traces)
     add(17, 100*successes/len(packet.traces) if packet.traces else None, '%', len(packet.traces), len(packet.traces))
-    return {'contract_version': 'kpi-measurement-v1', 'protocol_version': packet.protocol_version,
+    return {'contract_version': 'kpi-measurement-v1', 'calculation_version':'2026-11-17-human-check-v2',
+            'protocol_version': packet.protocol_version,
             'cohort': packet.cohort, 'as_of': packet.as_of, 'evidence': 'submitted_observations_not_independently_verified',
             'field_effect_proven': False, 'results': results,
             'trial_outcomes': {m: {o: sum(t.method == m and t.outcome == o for t in packet.trials)
