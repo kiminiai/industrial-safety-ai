@@ -61,3 +61,44 @@ def test_tbm_version_filter_never_pools_legacy_and_current_attempts(access):
         response=client.get('/api/v1/admin/kpi/funnel',params=params,headers=auth(tokens))
         assert response.status_code==200,response.text
         assert [r['flow_version'] for r in response.json()['items']]==[version]
+
+
+def test_new_funnel_denominator_excludes_edits_and_latest_visit_values_only():
+    from app.kpi_funnel import summarize_funnel
+    def value(attempt,index,step,type='step_enter',visit=None,active=0):
+        event=row();event.update(attempt_id=attempt,event_index=index,step_id=step,event_type=type,
+                                 step_visit_id=visit or step,active_ms=active)
+        return event
+    rows=[value('new',1,'task_input',active=10),value('new',2,'task_input','step_progress',active=30),
+          value('new',3,'hazard_search'),value('new',4,'draft_review'),
+          value('new',5,'assessment_review'),value('new',6,'assessment_review','flow_complete'),
+          value('open',1,'task_input',active=50),value('edit',1,'draft_review'),
+          value('edit',2,'assessment_review','flow_complete')]
+    result=summarize_funnel(rows);cohort=result['cohorts'][0]
+    assert cohort['observed_started_attempts']==2 and cohort['observed_completed_started_attempts']==1
+    assert cohort['attempts_without_observed_start']==1 and cohort['completion_percent']==50
+    assert cohort['steps'][0]['reached_attempts']==2 and cohort['steps'][0]['conversion_percent']==50
+    assert cohort['steps'][0]['median_reported_nonwaiting_active_ms']==40
+    assert cohort['steps'][0]['not_observed_advancing']==1
+    assert result['automatic_dropout_inference'] is False and result['quality_passed'] is None
+
+
+def test_funnel_summary_versions_and_reverse_order_are_never_inferred():
+    from app.kpi_funnel import summarize_funnel
+    start=row();start.update(flow_id='tbm',flow_version='tbm-v4-verification',step_id='tbm_basic_info',event_index=2)
+    previous={**start,'event_index':1,'step_id':'tbm_work_info'}
+    old={**start,'attempt_id':'old','flow_version':'tbm-v3-verification'}
+    result=summarize_funnel([previous,start,old])['cohorts']
+    current=next(c for c in result if c['flow_version']=='tbm-v4-verification')
+    assert current['steps'][0]['advanced_attempts']==0
+    assert next(c for c in result if c['flow_version']=='tbm-v3-verification')['supported'] is False
+
+
+def test_api_adds_funnel_summary_without_changing_raw_attempts(access):
+    client,store,*_,tokens=access
+    assert send(access,flow_version='assessment-v3-verification',step_id='task_input').status_code==200
+    stamp=int(store.clock());response=client.get('/api/v1/admin/kpi/funnel',params=dict(
+        from_ts=stamp-10,to_ts=stamp+10,flow_version='assessment-v3-verification',ui_version='5e29e44'),headers=auth(tokens))
+    assert response.status_code==200
+    assert len(response.json()['items'])==1
+    assert response.json()['funnel_summary']['cohorts'][0]['observed_started_attempts']==1

@@ -1,6 +1,7 @@
 """Latest cumulative visit values only. Version cohorts are never pooled."""
 import hashlib
 from collections import defaultdict
+from statistics import median
 
 from fastapi import Depends, Query, Response
 from sqlalchemy import select
@@ -43,6 +44,66 @@ def aggregate(rows, links):
             'quality_passed':None,'note':'조회 구간에 수신된 이벤트만 집계합니다. 전체 이력·품질 통과·실제 관찰 시간과 대조해야 합니다.'}
 
 
+def summarize_funnel(rows):
+    """Observed starts only; edits and truncated histories cannot inflate a new-flow denominator."""
+    cohorts = defaultdict(list)
+    for event in rows:
+        cohorts[(event['flow_id'], event['flow_version'], event['ui_version'])].append(event)
+    output = []
+    for (flow, version, ui), events_in_cohort in cohorts.items():
+        order = (['task_input','hazard_search','draft_review','assessment_review']
+                 if flow == 'assessment' and version.startswith('assessment-v3-') else
+                 ['tbm_basic_info','tbm_work_info','tbm_education_review']
+                 if flow == 'tbm' and version.startswith('tbm-v4-') else None)
+        if order is None:
+            output.append(dict(flow_id=flow,flow_version=version,ui_version=ui,
+                               supported=False,reason='Unknown step contract; raw attempts remain available.'))
+            continue
+        attempts = defaultdict(list)
+        for event in events_in_cohort:
+            attempts[(event['user_id'],event['attempt_id'])].append(event)
+        starts = {key for key, items in attempts.items() if any(
+            e['event_type']=='step_enter' and e['step_id']==order[0] for e in items)}
+        completed = {key for key in starts if any(e['event_type']=='flow_complete' and
+            e['event_index'] > min(r['event_index'] for r in attempts[key] if
+                r['event_type']=='step_enter' and r['step_id']==order[0]) for e in attempts[key])}
+        steps = []
+        for position, step in enumerate(order):
+            reached, advanced, activities = set(), set(), []
+            for key in starts:
+                items = attempts[key]
+                enters = [e['event_index'] for e in items if e['step_id']==step and e['event_type']=='step_enter']
+                if not enters:
+                    continue
+                reached.add(key)
+                next_events = [e for e in items if (
+                    e['event_type']=='step_enter' and e['step_id']==order[position+1]
+                    if position+1 < len(order) else e['event_type']=='flow_complete')]
+                if any(e['event_index'] > min(enters) for e in next_events):
+                    advanced.add(key)
+                visits = {}
+                for event in items:
+                    if event['step_id']!=step:
+                        continue
+                    visit=event['step_visit_id']
+                    if visit not in visits or event['event_index'] > visits[visit]['event_index']:
+                        visits[visit]=event
+                activities.append(sum(e['active_ms'] for e in visits.values()))
+            steps.append(dict(step_id=step,reached_attempts=len(reached),advanced_attempts=len(advanced),
+                next_step=order[position+1] if position+1<len(order) else 'flow_complete',
+                conversion_percent=100*len(advanced)/len(reached) if reached else None,
+                not_observed_advancing=len(reached-advanced),
+                median_reported_nonwaiting_active_ms=median(activities) if activities else None))
+        output.append(dict(flow_id=flow,flow_version=version,ui_version=ui,supported=True,
+            observed_started_attempts=len(starts),observed_completed_started_attempts=len(completed),
+            completion_percent=100*len(completed)/len(starts) if starts else None,
+            attempts_without_observed_start=len(set(attempts)-starts),steps=steps))
+    return {'cohorts':output,'basis':'observed_first_step_enter_in_receipt_window',
+            'complete_history_verified':False,'automatic_dropout_inference':False,
+            'activity_basis':'visible_focused_nonwaiting_client_reported',
+            'quality_passed':None,'note':'기존 편집·구간 밖 시작·측정 누락은 신규 작성 분모에 넣지 않습니다. 미진행 관측을 실제 이탈로 확정하지 않습니다.'}
+
+
 def install_routes(api, available, admin):
     @api.get('/admin/kpi/funnel')
     def funnel(response: Response, from_ts:int=Query(ge=0),to_ts:int=Query(ge=1),
@@ -61,4 +122,4 @@ def install_routes(api, available, admin):
                 events.c.received_at<to_ts,events.c.flow_version==flow_version,events.c.ui_version==ui_version).distinct()
             links=c.execute(query).mappings().all()
         response.headers['Cache-Control']='no-store'
-        return {**aggregate(rows,links),'from_ts':from_ts,'to_ts':to_ts,'time_basis':'server_receipt_utc'}
+        return {**aggregate(rows,links),'funnel_summary':summarize_funnel(rows),'from_ts':from_ts,'to_ts':to_ts,'time_basis':'server_receipt_utc'}
