@@ -1,0 +1,48 @@
+{
+  "chrome": {
+    "origin": "https://desktop-dvrjegp.tailf0cb1c.ts.net:8443",
+    "completed": true,
+    "errors": [],
+    "mock_generation": false,
+    "metadata_selection_preserved": true,
+    "missing_date_recovery": true,
+    "failure_retry_enabled": true,
+    "preview_status": 200,
+    "education_version": "tbm-rag-composition-v13-context",
+    "document_id": "d65879c6-ab85-4383-9b84-3a14e9db7dde",
+    "document_version": 1,
+    "download_sha256": "084a84cf770a9334c7a71e29aedef3f27b857c9dd45f4954cb28ac671736a196",
+    "saved_preview_invalidated": true,
+    "work_change_requires_research": true,
+    "pptx_cards_sources_notes_verified": true,
+    "slides": 8,
+    "cards": 3,
+    "references_verified": 1,
+    "full_work_text_visible_in_pptx": false
+  },
+  "permission_checks": [
+    {
+      "member": "민석",
+      "internal_operator_check": true,
+      "status": 200,
+      "search": 200,
+      "saved_list": 200,
+      "teammate_device_tested": false
+    },
+    {
+      "member": "다경",
+      "internal_operator_check": true,
+      "status": 200,
+      "search": 200,
+      "saved_list": 200,
+      "teammate_device_tested": false
+    }
+  ],
+  "python_tests": 76,
+  "javascript_tests": 2,
+  "served_asset_sha256": "f7e8c36e879c9c8b371644d81caa676d149b071e43e397d29a1f3aae28577444",
+  "separate_tbm_only": true,
+  "existing_frontend_modified": false,
+  "analysis_modified": false,
+  "access_policy_changed": false
+}

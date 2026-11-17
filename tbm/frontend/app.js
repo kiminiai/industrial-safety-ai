@@ -29,7 +29,14 @@ async function call(path,data,retried=false){
 function reset(){stateCounter++;$('source-review').replaceChildren();$('review').value='';prepared=false;documentId=null;version=0;requestId=crypto.randomUUID();$('reviewed').checked=false;$('save').disabled=true;$('download').classList.add('hidden');$('saved').textContent='';}
 function resultMessage(text){const note=document.createElement('p');note.className='empty';note.textContent=text;$('results').replaceChildren(note);}
 function invalidate(){reset();resultMessage('작업조건을 확인한 뒤 공식 자료 검색을 눌러 주세요.');$('preview').disabled=true;$('preview-help').textContent='검색 결과에서 원문을 선택하면 초안을 준비할 수 있습니다.';for(const id of ['search-feedback','preview-feedback','save-feedback'])$(id).textContent='';}
-for(const id of ['work','title','date','confirmed'])$(id).addEventListener('input',()=>{if(id==='work'){$('classification').textContent='직접 수정한 작업조건입니다. 확인 후 검색해 주세요.';$('confirmed').checked=false;intakeReady=null;intakeTurn=null;intakeGeneration++;$('intake-panel').classList.add('hidden');}invalidate();});
+for(const id of ['work','confirmed'])$(id).addEventListener('input',()=>{if(id==='work'){$('classification').textContent='직접 수정한 작업조건입니다. 확인 후 검색해 주세요.';$('confirmed').checked=false;intakeReady=null;intakeTurn=null;intakeGeneration++;$('intake-panel').classList.add('hidden');}invalidate();});
+for(const id of ['title','date'])$(id).addEventListener('input',()=>{
+ reset();
+ const selected=$('confirmed').checked&&Boolean(document.querySelector('.reference:checked'));
+ $('preview').disabled=!selected;
+ $('preview-help').textContent=selected?'제목 또는 날짜가 변경됐습니다. 선택한 원문은 유지됩니다. 초안을 다시 준비해 주세요.':'작업조건을 확인하고 검색 결과의 원문을 선택하면 초안을 준비할 수 있습니다.';
+ feedback($('preview-help').textContent);
+});
 $('review').addEventListener('input',()=>{requestId=crypto.randomUUID();$('reviewed').checked=false;$('download').classList.add('hidden');});
 function payload(){return{title:$('title').value,work_date:$('date').value,work_text:$('work').value,conditions_confirmed:$('confirmed').checked,...(intakeReady?{intake_id:intakeReady}:{}),reference_ids:[...document.querySelectorAll('.reference:checked')].map(e=>e.value)};}
 async function busy(button,action){const local=$(({search:'search-feedback',preview:'preview-feedback',save:'save-feedback',classify:'intake-feedback','intake-send':'intake-feedback'})[button.id]||'feedback');local.textContent='';const before=button.textContent;button.disabled=true;button.textContent='처리 중…';try{await action();}catch(error){feedback(error.message);local.textContent=error.message;if(button.id==='search'){resultMessage(error.message);$('preview-help').textContent='먼저 위 안내를 확인한 뒤 다시 검색해 주세요.';}local.scrollIntoView({block:'center',behavior:'smooth'});}finally{button.textContent=before;button.disabled=false;}}
