@@ -180,6 +180,8 @@ def validate(comp,work,refs):
                 or re.search(r'신체\s*상태가\s*악화|허용\s*하중.{0,12}(?:넘|초과)',c.scenario)
                 or (re.search(r'면|경우|때',c.scenario)
                     and re.search(r'수\s*없|(?:안전|확인|준수|알).{0,30}(?:없|못|어렵)',c.scenario))
+                or (ref.get('tag')=='배터리충전' and re.search(r'면|경우|때',c.scenario)
+                    and re.search(r'안전.{0,24}어려',c.scenario))
                 or (re.search(r'최대\s*적재\s*하중|허용하중|정격하중',ref['text'])
                     and re.search('하중|중량|무게',c.scenario) and re.search(r'넘|초과|모르|알\s*수\s*없|확인되지|확인하지',c.scenario))):
             raise ValueError('위험상황이 단순 작업설명에 그침: '+c.scenario)
@@ -212,6 +214,10 @@ def validate(comp,work,refs):
             if number not in work and number not in ref['text']:raise ValueError('근거 없는 수치 생성')
 
 def source_risk_scope(action):
+    if re.search('충전기',action):
+        return '배터리에 적합한 충전기인지 확인하는 수칙입니다. 적합성을 확인하지 않으면 안전한 충전 여부를 판단하기 어렵다는 범위만 설명하세요. 화재·폭발·감전·배터리 파손이나 배터리 종류를 추측하지 마세요.'
+    if re.search('환기 장치',action):
+        return '충전 중 환기장치 작동 수칙입니다. 작동하지 않으면 충전구역의 안전한 작업환경을 확보하기 어렵다는 범위만 설명하세요. 이 발췌에는 배터리 화학종·배출가스·독성·화재·폭발이 없으므로 새 사고유형을 만들지 마세요.'
     if re.search(r'최대\s*적재\s*하중|허용하중|정격하중',action):
         return '하중 준수 수칙입니다. 기준 미확인·기준 초과로 위험한 적재를 할 수 있다는 범위만 설명하세요. 제품 파손·손상·고장 원인은 이 원문에 없습니다.'
     if re.search(r'스토퍼|바퀴고정장치',action):

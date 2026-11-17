@@ -4,7 +4,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'backend'))
 from tbm_reference_mvp.retrieval import retrieve,work_tags
 from tbm_reference_mvp.intake import equipment_tags,missing_field
-from tbm_reference_mvp.generation import source_actions,source_check_targets,source_check_candidate
+from tbm_reference_mvp.generation import source_actions,source_check_targets,source_check_candidate,Composition,Card,validate
 
 class Coverage(unittest.TestCase):
     def setUp(self):
@@ -47,5 +47,16 @@ class Coverage(unittest.TestCase):
         self.assertIsNone(missing_field('창고의 랙 선반 재고 상자를 정리합니다.',[]))
         self.assertIsNone(missing_field('창고에서 전동 팔레트 트럭의 배터리를 충전합니다.',[]))
         self.assertEqual(missing_field('배터리 충전',[]),'equipment')
+
+    def test_charging_does_not_relax_unstated_hazard_validation(self):
+        ref=next(r for r in self.rows if r['id']=='coverage-battery')
+        method=source_actions(ref)[1]
+        card=Card(stage='충전 전 확인',scenario='환기장치가 작동하지 않으면, 안전한 작업환경을 확보하기 어려울 수 있습니다.',
+            check=source_check_candidate(method),method=method,question='오늘 충전구역 환기장치의 작동 여부를 어떻게 확인하나요?',reference_id=ref['id'])
+        data=Composition(cards=[card],missing_information=[])
+        validate(data,'창고 BPM16N 전동 팔레트 트럭 배터리 충전',[ref])
+        for hazard in ('화재','폭발','중독'):
+            changed=card.model_copy(update={'scenario':'환기장치가 작동하지 않으면, '+hazard+' 사고가 발생할 수 있습니다.'})
+            with self.assertRaises(ValueError):validate(Composition(cards=[changed],missing_information=[]),'창고 BPM16N 전동 팔레트 트럭 배터리 충전',[ref])
 
 if __name__=='__main__':unittest.main()

@@ -12,12 +12,15 @@ async function main(){
   {key:'battery',ref:'coverage-battery',work:'실내 물류창고에서 BPM16N 전동 팔레트 트럭의 배터리를 충전합니다. 사용 배터리에 적합한 충전기인지와 충전구역 환기장치 작동 여부를 작업 전에 확인할 예정입니다.'}
  ];
  const report={origin,real_model:true,completed:false,results:[],errors:[]};
+ const requested=process.env.TBM_TEST_CASES?process.env.TBM_TEST_CASES.split(','):scenarios.map(x=>x.key);
+ if(requested.some(key=>!scenarios.some(x=>x.key===key)))throw Error('Unknown coverage test case');
+ report.requested_cases=requested;
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({acceptDownloads:true});page.setDefaultTimeout(20000);
  page.on('pageerror',e=>report.errors.push(e.message));
  const progress=async(stage,key)=>{report.stage=stage;report.current=key;await fs.writeFile(path.join(output,'progress.json'),JSON.stringify(report,null,2));console.log(stage,key);};
  try{
-  for(const item of scenarios){
+  for(const item of scenarios.filter(x=>requested.includes(x.key))){
    const started=Date.now();await progress('intake',item.key);
    await page.goto(origin);await expect(page.locator('#status')).toContainText('문서 10건 / 발췌 33건');
    await page.locator('#message').fill(item.work);
