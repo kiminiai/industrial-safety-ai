@@ -1,0 +1,705 @@
+{
+  "$defs": {
+    "ActionTrial": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "due_at": {
+          "minimum": 0,
+          "title": "Due At",
+          "type": "integer"
+        },
+        "reported_at": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reported At"
+        },
+        "confirmed_at": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmed At"
+        },
+        "first_displayed_at": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Displayed At"
+        },
+        "first_checked_at": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "First Checked At"
+        }
+      },
+      "required": [
+        "action_id",
+        "evidence_id",
+        "due_at"
+      ],
+      "title": "ActionTrial",
+      "type": "object"
+    },
+    "PermissionTrial": {
+      "additionalProperties": false,
+      "properties": {
+        "test_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Test Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "authorized": {
+          "title": "Authorized",
+          "type": "boolean"
+        },
+        "state_changed": {
+          "title": "State Changed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "test_id",
+        "evidence_id",
+        "authorized",
+        "state_changed"
+      ],
+      "title": "PermissionTrial",
+      "type": "object"
+    },
+    "Quality": {
+      "additionalProperties": false,
+      "properties": {
+        "reference_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Reference Version",
+          "type": "string"
+        },
+        "reviewer": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "core_total": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Core Total",
+          "type": "integer"
+        },
+        "core_reflected": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Core Reflected",
+          "type": "integer"
+        },
+        "serious_total": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Serious Total",
+          "type": "integer"
+        },
+        "serious_missed": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Serious Missed",
+          "type": "integer"
+        },
+        "measures_total": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Measures Total",
+          "type": "integer"
+        },
+        "measures_unsuitable": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Measures Unsuitable",
+          "type": "integer"
+        },
+        "serious_unsuitable": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "Serious Unsuitable",
+          "type": "integer"
+        },
+        "false_implemented": {
+          "maximum": 100000,
+          "minimum": 0,
+          "title": "False Implemented",
+          "type": "integer"
+        },
+        "passed": {
+          "title": "Passed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "reference_version",
+        "reviewer",
+        "evidence_id",
+        "core_total",
+        "core_reflected",
+        "serious_total",
+        "serious_missed",
+        "measures_total",
+        "measures_unsuitable",
+        "serious_unsuitable",
+        "false_implemented",
+        "passed"
+      ],
+      "title": "Quality",
+      "type": "object"
+    },
+    "TbmTrial": {
+      "additionalProperties": false,
+      "properties": {
+        "session_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Session Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "completed": {
+          "title": "Completed",
+          "type": "boolean"
+        },
+        "preparation_activity_seconds": {
+          "anyOf": [
+            {
+              "maximum": 315360000,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preparation Activity Seconds"
+        },
+        "conditions_total": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conditions Total"
+        },
+        "conditions_reflected": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Conditions Reflected"
+        },
+        "risks_total": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Risks Total"
+        },
+        "risks_from_approved_version": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Risks From Approved Version"
+        },
+        "approved_assessment_id": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Approved Assessment Id"
+        },
+        "approved_assessment_version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Approved Assessment Version"
+        }
+      },
+      "required": [
+        "session_id",
+        "evidence_id",
+        "completed"
+      ],
+      "title": "TbmTrial",
+      "type": "object"
+    },
+    "TraceTrial": {
+      "additionalProperties": false,
+      "properties": {
+        "test_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Test Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "expected_assessment_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Expected Assessment Id",
+          "type": "string"
+        },
+        "expected_assessment_version": {
+          "minimum": 1,
+          "title": "Expected Assessment Version",
+          "type": "integer"
+        },
+        "required_stages": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Required Stages",
+          "type": "array"
+        },
+        "stage_links": {
+          "patternProperties": {
+            "^[A-Za-z0-9][A-Za-z0-9_.:-]*$": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+                  "type": "string"
+                },
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            }
+          },
+          "propertyNames": {
+            "maxLength": 100,
+            "minLength": 1
+          },
+          "title": "Stage Links",
+          "type": "object"
+        }
+      },
+      "required": [
+        "test_id",
+        "evidence_id",
+        "expected_assessment_id",
+        "expected_assessment_version",
+        "required_stages",
+        "stage_links"
+      ],
+      "title": "TraceTrial",
+      "type": "object"
+    },
+    "Workflow": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "evidence_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "submitted_at": {
+          "minimum": 0,
+          "title": "Submitted At",
+          "type": "integer"
+        },
+        "approved_at": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Approved At"
+        },
+        "rework_requests": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rework Requests"
+        },
+        "review_activity_seconds": {
+          "anyOf": [
+            {
+              "maximum": 315360000,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review Activity Seconds"
+        },
+        "review_completed": {
+          "default": false,
+          "title": "Review Completed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "assessment_id",
+        "evidence_id",
+        "submitted_at"
+      ],
+      "title": "Workflow",
+      "type": "object"
+    },
+    "WritingTrial": {
+      "additionalProperties": false,
+      "properties": {
+        "trial_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Trial Id",
+          "type": "string"
+        },
+        "pair_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Pair Id",
+          "type": "string"
+        },
+        "scenario_version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+          "title": "Scenario Version",
+          "type": "string"
+        },
+        "method": {
+          "enum": [
+            "manual",
+            "assisted"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "outcome": {
+          "enum": [
+            "completed",
+            "stopped",
+            "pending"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "assessment_id": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assessment Id"
+        },
+        "assessment_version": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assessment Version"
+        },
+        "attempt_id": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attempt Id"
+        },
+        "activity_seconds": {
+          "anyOf": [
+            {
+              "items": {
+                "maximum": 315360000,
+                "minimum": 0,
+                "type": "number"
+              },
+              "maxItems": 6,
+              "minItems": 6,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Activity Seconds"
+        },
+        "quality": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quality"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "trial_id",
+        "pair_id",
+        "scenario_version",
+        "method",
+        "outcome"
+      ],
+      "title": "WritingTrial",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "protocol_version": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$",
+      "title": "Protocol Version",
+      "type": "string"
+    },
+    "cohort": {
+      "enum": [
+        "verification",
+        "internal-roleplay",
+        "field"
+      ],
+      "title": "Cohort",
+      "type": "string"
+    },
+    "as_of": {
+      "minimum": 0,
+      "title": "As Of",
+      "type": "integer"
+    },
+    "trials": {
+      "items": {
+        "$ref": "#/$defs/WritingTrial"
+      },
+      "maxItems": 2000,
+      "title": "Trials",
+      "type": "array"
+    },
+    "workflows": {
+      "items": {
+        "$ref": "#/$defs/Workflow"
+      },
+      "maxItems": 2000,
+      "title": "Workflows",
+      "type": "array"
+    },
+    "tbm": {
+      "items": {
+        "$ref": "#/$defs/TbmTrial"
+      },
+      "maxItems": 2000,
+      "title": "Tbm",
+      "type": "array"
+    },
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ActionTrial"
+      },
+      "maxItems": 2000,
+      "title": "Actions",
+      "type": "array"
+    },
+    "permissions": {
+      "items": {
+        "$ref": "#/$defs/PermissionTrial"
+      },
+      "maxItems": 2000,
+      "title": "Permissions",
+      "type": "array"
+    },
+    "traces": {
+      "items": {
+        "$ref": "#/$defs/TraceTrial"
+      },
+      "maxItems": 2000,
+      "title": "Traces",
+      "type": "array"
+    }
+  },
+  "required": [
+    "protocol_version",
+    "cohort",
+    "as_of"
+  ],
+  "title": "MeasurementPacket",
+  "type": "object"
+}

@@ -61,6 +61,12 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
     install_visit_routes(api,available,actor,admin)
     from .step_events import install_step_event_routes
     install_step_event_routes(api,available,actor,admin)
+    from .kpi_measurement import install_routes as install_kpi
+    install_kpi(api,admin)
+    from .kpi_storage import install_routes as install_kpi_storage
+    install_kpi_storage(api,available,actor,admin,repo)
+    from .kpi_funnel import install_routes as install_kpi_funnel
+    install_kpi_funnel(api,available,admin)
     from .tbm_input_drafts import install_input_drafts
     install_input_drafts(api,available,actor)
 

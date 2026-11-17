@@ -10,6 +10,7 @@ from sqlalchemy import (MetaData,Table,Column,String,Integer,Text,ForeignKey,Che
                         UniqueConstraint,ForeignKeyConstraint,Index,create_engine,select,insert,update,inspect)
 from sqlalchemy.engine import make_url
 from .errors import DomainError
+from .tables import BIG, OPTS
 
 metadata=MetaData()
 users=Table('service_users',metadata,Column('user_id',String(64),primary_key=True),
@@ -63,6 +64,19 @@ input_drafts=Table('service_tbm_input_drafts',metadata,
     Column('draft_id',String(64),primary_key=True),Column('version',Integer,nullable=False),
     Column('input_json',Text,nullable=False),Column('created_at',Integer,nullable=False),
     Column('updated_at',Integer,nullable=False))
+
+
+kpi_packets=Table('service_kpi_packets',metadata,
+    Column('packet_id',String(100),primary_key=True),
+    Column('user_id',String(64),ForeignKey(users.c.user_id),nullable=False),
+    Column('payload_hash',String(64),nullable=False),Column('payload_json',BIG,nullable=False),
+    Column('created_at',Integer,nullable=False),**OPTS)
+attempt_links=Table('service_attempt_links',metadata,
+    Column('user_id',String(64),ForeignKey(users.c.user_id),primary_key=True),
+    Column('attempt_id',String(64),primary_key=True),
+    Column('assessment_id',String(120),primary_key=True),
+    Column('assessment_version',Integer,primary_key=True),
+    Column('created_at',Integer,nullable=False),**OPTS)
 
 
 def password_hash(password):

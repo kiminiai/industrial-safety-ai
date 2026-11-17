@@ -1,0 +1,137 @@
+{
+  "protocol_version": "protocol-1",
+  "cohort": "verification",
+  "as_of": 1000,
+  "trials": [
+    {
+      "trial_id": "manual-1",
+      "pair_id": "pair-1",
+      "scenario_version": "scenario-1",
+      "method": "manual",
+      "outcome": "completed",
+      "activity_seconds": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "quality": {
+        "reference_version": "ref-1",
+        "reviewer": "reviewer-1",
+        "evidence_id": "evidence-1",
+        "core_total": 10,
+        "core_reflected": 10,
+        "serious_total": 2,
+        "serious_missed": 0,
+        "measures_total": 10,
+        "measures_unsuitable": 0,
+        "serious_unsuitable": 0,
+        "false_implemented": 0,
+        "passed": true
+      }
+    },
+    {
+      "trial_id": "assisted-1",
+      "pair_id": "pair-1",
+      "scenario_version": "scenario-1",
+      "method": "assisted",
+      "outcome": "completed",
+      "activity_seconds": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "quality": {
+        "reference_version": "ref-1",
+        "reviewer": "reviewer-1",
+        "evidence_id": "evidence-1",
+        "core_total": 10,
+        "core_reflected": 10,
+        "serious_total": 2,
+        "serious_missed": 0,
+        "measures_total": 10,
+        "measures_unsuitable": 0,
+        "serious_unsuitable": 0,
+        "false_implemented": 0,
+        "passed": true
+      }
+    }
+  ],
+  "workflows": [
+    {
+      "assessment_id": "assessment-1",
+      "evidence_id": "workflow-1",
+      "submitted_at": 100,
+      "approved_at": 200,
+      "rework_requests": 2,
+      "review_completed": true,
+      "review_activity_seconds": 30
+    }
+  ],
+  "tbm": [
+    {
+      "session_id": "tbm-1",
+      "evidence_id": "tbm-evidence",
+      "completed": true,
+      "preparation_activity_seconds": 90,
+      "conditions_total": 4,
+      "conditions_reflected": 3,
+      "risks_total": 2,
+      "risks_from_approved_version": 1,
+      "approved_assessment_id": "assessment-1",
+      "approved_assessment_version": 1
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "action-1",
+      "evidence_id": "action-evidence",
+      "due_at": 500,
+      "reported_at": 700,
+      "confirmed_at": 800,
+      "first_displayed_at": 550,
+      "first_checked_at": 600
+    },
+    {
+      "action_id": "action-2",
+      "evidence_id": "action-evidence-2",
+      "due_at": 500,
+      "reported_at": 700
+    }
+  ],
+  "permissions": [
+    {
+      "test_id": "permission-1",
+      "evidence_id": "perm-evidence",
+      "authorized": false,
+      "state_changed": false
+    }
+  ],
+  "traces": [
+    {
+      "test_id": "trace-1",
+      "evidence_id": "trace-evidence",
+      "expected_assessment_id": "assessment-1",
+      "expected_assessment_version": 1,
+      "required_stages": [
+        "save",
+        "tbm"
+      ],
+      "stage_links": {
+        "save": [
+          "assessment-1",
+          1
+        ],
+        "tbm": [
+          "assessment-1",
+          1
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "contract_version": "kpi-measurement-v1",
+  "protocol_version": "protocol-1",
+  "cohort": "verification",
+  "as_of": 1000,
+  "evidence": "submitted_observations_not_independently_verified",
+  "field_effect_proven": false,
+  "results": [
+    {
+      "id": 1,
+      "name": "핵심 위험 재현율",
+      "value": 100.0,
+      "unit": "%",
+      "measured_count": 1,
+      "denominator": 10,
+      "status": "measured",
+      "detail": null
+    },
+    {
+      "id": 2,
+      "name": "중대한 위험 누락 건수",
+      "value": 0,
+      "unit": "count",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": null
+    },
+    {
+      "id": 3,
+      "name": "부적절 대책 비율",
+      "value": 0.0,
+      "unit": "%",
+      "measured_count": 1,
+      "denominator": 10,
+      "status": "measured",
+      "detail": {
+        "serious_unsuitable": 0
+      }
+    },
+    {
+      "id": 4,
+      "name": "총 완료시간",
+      "value": 30.0,
+      "unit": "seconds",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": {
+        "aggregation": "median",
+        "quality_passed_count": 1,
+        "trials": [
+          {
+            "trial_id": "assisted-1",
+            "seconds": 30.0
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "name": "총 완료시간 단축률",
+      "value": 50.0,
+      "unit": "%",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": {
+        "baseline_median_seconds": 60.0,
+        "assisted_median_seconds": 30.0,
+        "excluded_pairs": 0,
+        "target_percent": 20,
+        "target_met": true
+      }
+    },
+    {
+      "id": 6,
+      "name": "평균 보완 횟수",
+      "value": 2.0,
+      "unit": "count",
+      "measured_count": 1,
+      "denominator": 1,
+      "status": "measured",
+      "detail": null
+    },
+    {
+      "id": 7,
+      "name": "승인까지 경과시간",
+      "value": 100,
+      "unit": "seconds",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": {
+        "aggregation": "mean",
+        "pending_count": 0
+      }
+    },
+    {
+      "id": 8,
+      "name": "평균 검토 활동시간",
+      "value": 30.0,
+      "unit": "seconds",
+      "measured_count": 1,
+      "denominator": 1,
+      "status": "measured",
+      "detail": null
+    },
+    {
+      "id": 9,
+      "name": "TBM 평균 준비시간",
+      "value": 90.0,
+      "unit": "seconds",
+      "measured_count": 1,
+      "denominator": 1,
+      "status": "measured",
+      "detail": null
+    },
+    {
+      "id": 10,
+      "name": "당일 조건 반영률",
+      "value": 75.0,
+      "unit": "%",
+      "measured_count": 1,
+      "denominator": 4,
+      "status": "measured",
+      "detail": {
+        "unscored_sessions": 0
+      }
+    },
+    {
+      "id": 11,
+      "name": "승인 정보 재사용률",
+      "value": 50.0,
+      "unit": "%",
+      "measured_count": 1,
+      "denominator": 2,
+      "status": "measured",
+      "detail": {
+        "unscored_sessions": 0
+      }
+    },
+    {
+      "id": 12,
+      "name": "기한 초과율",
+      "value": 50.0,
+      "unit": "%",
+      "measured_count": 2,
+      "denominator": 2,
+      "status": "measured",
+      "detail": {
+        "overdue_count": 1,
+        "performed_report_is_not_final_confirmation": true
+      }
+    },
+    {
+      "id": 13,
+      "name": "미조치 발견 지연시간",
+      "value": 50,
+      "unit": "seconds",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": {
+        "basis": "first_display_not_actual_human_discovery",
+        "first_human_check_mean_seconds": 100,
+        "unobserved_count": 1
+      }
+    },
+    {
+      "id": 14,
+      "name": "최종 확인 소요시간",
+      "value": 100,
+      "unit": "seconds",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": {
+        "pending_report_count": 1
+      }
+    },
+    {
+      "id": 15,
+      "name": "허위 시행 사실 확정 건수",
+      "value": 0,
+      "unit": "count",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": null
+    },
+    {
+      "id": 16,
+      "name": "권한 없는 상태 변경 건수",
+      "value": 0,
+      "unit": "count",
+      "measured_count": 1,
+      "denominator": null,
+      "status": "measured",
+      "detail": null
+    },
+    {
+      "id": 17,
+      "name": "평가 건 추적 성공률",
+      "value": 100.0,
+      "unit": "%",
+      "measured_count": 1,
+      "denominator": 1,
+      "status": "measured",
+      "detail": null
+    }
+  ],
+  "trial_outcomes": {
+    "manual": {
+      "completed": 1,
+      "stopped": 0,
+      "pending": 0
+    },
+    "assisted": {
+      "completed": 1,
+      "stopped": 0,
+      "pending": 0
+    }
+  }
+}
