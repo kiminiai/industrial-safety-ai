@@ -1,5 +1,7 @@
-import {useEffect, useState} from 'react';
-import {Navigate, Route, Routes} from 'react-router-dom';
+
+import { useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+
 import AppLayout from './components/layout/AppLayout';
 import HomePage from './pages/HomePage';
 import TaskInputPage from './pages/TaskInputPage';
@@ -10,42 +12,69 @@ import AssessmentHistoryPage from './pages/AssessmentHistoryPage';
 import FieldReviewPage from './pages/FieldReviewPage';
 import ObservationSessionPage from './pages/ObservationSessionPage';
 import TBMPage from './pages/TBMPage';
-import {connectBackend, errorMessage} from './api/connection';
+import LoginPage from './pages/LoginPage';
+
+import { connectBackend, errorMessage } from './api/connection';
 import './styles/api-integration.css';
 
 export default function App() {
-  const [connected, setConnected] = useState(false);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let active = true;
-    connectBackend().then(() => {
-      if (active) setConnected(true);
-    }).catch(reason => {
-      if (active) setError(errorMessage(reason));
-    });
-    return () => { active = false; };
-  }, [attempt]);
+    const [connected, setConnected] = useState(false);
+    const [error, setError] = useState('');
+    const [attempt, setAttempt] = useState(0);
 
-  if (!connected) {
-    return <main className="api-notice">
-      {error ? <><p role="alert">{error}</p><button onClick={() => {setError(''); setAttempt(n => n + 1);}}>다시 연결</button></>
-        : <p role="status">저장 서버 연결 중…</p>}
-    </main>;
-  }
-  return <Routes>
-    <Route element={<AppLayout/>}>
-      <Route index element={<HomePage/>}/>
-      <Route path="/homepage" element={<HomePage/>}/>
-      <Route path="/assessment/new" element={<TaskInputPage/>}/>
-      <Route path="/assessment/draft" element={<AssessmentDraftPage/>}/>
-      <Route path="/assessment/confirm" element={<AssessmentConfirmPage/>}/>
-      <Route path="/assessments" element={<AssessmentListPage/>}/>
-      <Route path="/assessments/:id/history" element={<AssessmentHistoryPage/>}/>
-      <Route path="/assessments/:id/reviews/:version" element={<FieldReviewPage/>}/>
-      <Route path="/observations/new" element={<ObservationSessionPage/>}/>
-      <Route path="/tbm" element={<TBMPage/>}/>
-    </Route>
-    <Route path="*" element={<Navigate to="/" replace/>}/>
-  </Routes>;
+    useEffect(() => {
+        let active = true;
+
+        connectBackend()
+            .then(() => {
+                if (active) setConnected(true);
+            })
+            .catch(reason => {
+                if (active) setError(errorMessage(reason));
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [attempt]);
+
+    if (!connected) {
+        return (
+            <main className="api-notice">
+                {error ? (
+                    <>
+                        <p role="alert">{error}</p>
+                        <button onClick={() => {
+                            setError('');
+                            setAttempt(n => n + 1);
+                        }}>
+                            다시 연결
+                        </button>
+                    </>
+                ) : (
+                    <p role="status">저장 서버 연결 중…</p>
+                )}
+            </main>
+        );
+    }
+
+    return (
+        <Routes>
+            <Route path="/" element={<LoginPage />} />
+            <Route element={<AppLayout />}>
+                <Route path="/homepage" element={<HomePage />} />
+                <Route path="/assessment/new" element={<TaskInputPage />} />
+                <Route path="/assessment/draft" element={<AssessmentDraftPage />} />
+                <Route path="/assessment/confirm" element={<AssessmentConfirmPage />} />
+                <Route path="/assessments" element={<AssessmentListPage />} />
+                <Route path="/assessments/:id/history" element={<AssessmentHistoryPage />} />
+                <Route path="/assessments/:id/reviews/:version" element={<FieldReviewPage />} />
+                <Route path="/observations/new" element={<ObservationSessionPage />} />
+                <Route path="/tbm" element={<TBMPage />} />
+            </Route>
+
+            {/* 잘못된 경로 */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+    );
 }
