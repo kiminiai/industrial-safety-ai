@@ -1,6 +1,6 @@
 // Codes and timings only. No work text, document IDs, names or URLs.
-export function createStepTracker({storage, send, uuid, now, utc, uiVersion, group = 'unclassified'}) {
-    const key = 'safemate-step-events-v1';
+export function createStepTracker({storage, send, uuid, now, utc, uiVersion, group = 'unclassified', storageKey = 'safemate-step-events-v1'}) {
+    const key = storageKey;
     let state;
     try {
         state = JSON.parse(storage?.getItem(key));
@@ -57,6 +57,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
 
     async function flush() {
         if (draining) return draining;
+        if (!state.queue.length) return;
 
         draining = (async () => {
             while (state.queue.length) {

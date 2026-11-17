@@ -4,7 +4,7 @@ import {createRiskApi} from '../src/api/risk-api.mjs';
 import {storeSession,accessToken} from '../src/api/session.mjs';
 const values=new Map();globalThis.sessionStorage={getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,String(v)),removeItem:k=>values.delete(k)};
 globalThis.window=new EventTarget();globalThis.location={origin:'https://example.ts.net'};
-const user={username:'worker-test',role:'worker'};
+const user={user_id:'usr_test_worker',username:'worker-test',role:'worker'};
 test('password sent only to login and server session attached to API/logout',async()=>{
  values.clear();const calls=[];
  const api=createRiskApi({baseUrl:location.origin,sameOriginProxy:true,fetchImpl:async(url,options)=>{calls.push({url,options});return new Response('{}',{headers:{'Content-Type':'application/json'}});}});

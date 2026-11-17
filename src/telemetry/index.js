@@ -1,9 +1,20 @@
 import {createStepTracker} from './tracker.mjs';
 
 let tracker = null;
+let owner = null;
+let detach = null;
 
-export function startTelemetry(enabled, api) {
-    if (tracker || !enabled) return;
+function stopTelemetry() {
+    detach?.();
+    detach = null;
+    tracker = null;
+    owner = null;
+}
+
+export function startTelemetry(enabled, api, userId) {
+    if (!enabled || !userId) return;
+    if (tracker && owner === userId) return;
+    stopTelemetry();
     try {
         const params = new URLSearchParams(window.location.search);
         const requested = params.get('measurement');
@@ -16,30 +27,53 @@ export function startTelemetry(enabled, api) {
         const saved = storage?.getItem('safemate-measurement-group');
         const group = ['verification', 'internal-roleplay'].includes(saved) ? saved : 'unclassified';
         tracker = createStepTracker({
-            storage, group, uiVersion: __UI_COMMIT__,
+            storage, storageKey: 'safemate-step-events-v2-' + userId, group, uiVersion: __UI_COMMIT__,
             uuid: () => crypto.randomUUID(), now: () => performance.now(), utc: () => Date.now(),
-            send: events => api.sendEventBatch(events)
+            send: events => {
+                if (storage?.getItem('safemate-auth-user-id') !== userId || !storage?.getItem('safemate-auth-token')) {
+                    throw new Error('Telemetry account changed');
+                }
+                return api.sendEventBatch(events);
+            }
         });
+        owner = userId;
         const visibility = () => tracker.setActive(document.visibilityState === 'visible' && document.hasFocus());
         document.addEventListener('visibilitychange', visibility);
         window.addEventListener('blur', visibility);
         window.addEventListener('focus', visibility);
         let suspended = null;
-        window.addEventListener('pagehide', () => {
+        const pagehide = () => {
             suspended = tracker.snapshot();
             tracker.exit('unknown');
-        });
-        window.addEventListener('pageshow', event => {
+        };
+        window.addEventListener('pagehide', pagehide);
+        const pageshow = event => {
             if (event.persisted && suspended?.flow) tracker.enter(suspended.flow, suspended.current, {resume: true});
             visibility();
             void tracker.flush();
-        });
-        window.addEventListener('online', () => void tracker.flush());
+        };
+        window.addEventListener('pageshow', pageshow);
+        const online = () => void tracker.flush();
+        const authChanged = () => {
+            if (storage?.getItem('safemate-auth-user-id') !== userId || !storage?.getItem('safemate-auth-token')) stopTelemetry();
+        };
+        window.addEventListener('online', online);
+        window.addEventListener('safemate-auth-changed', authChanged);
         visibility();
-        setInterval(() => tracker.heartbeat(), 10000);
+        const timer = setInterval(() => tracker.heartbeat(), 10000);
+        detach = () => {
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', visibility);
+            window.removeEventListener('blur', visibility);
+            window.removeEventListener('focus', visibility);
+            window.removeEventListener('pagehide', pagehide);
+            window.removeEventListener('pageshow', pageshow);
+            window.removeEventListener('online', online);
+            window.removeEventListener('safemate-auth-changed', authChanged);
+        };
         void tracker.flush();
     } catch {
-        tracker = null;
+        stopTelemetry();
     }
 }
 

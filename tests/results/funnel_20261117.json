@@ -1,0 +1,211 @@
+{
+  "date": "2026-11-17",
+  "code_commit": "3a98b8d",
+  "frontend_tests": {
+    "passed": 26,
+    "failed": 0,
+    "original_five_fixed": true
+  },
+  "backend_tests": {
+    "passed": 54,
+    "failed": 0
+  },
+  "scope": "existing telemetry transport and login isolation only; new event coverage remains a proposal",
+  "staging_workflow": {
+    "completed": true,
+    "actual_e5_and_model": true,
+    "synthetic_records": true,
+    "new_event_types_added": false,
+    "stage": "complete",
+    "assessment_id": "assessment_5c1829afbe23427888429b43a6b0b2bf",
+    "tbm_id": "tbm_d3262657904c43bab88bb8c67889aa59",
+    "telemetry": {
+      "database_events": 33,
+      "exact_ids_preserved": true,
+      "failed_batch_recovered": true,
+      "duplicate_retry_no_new_rows": true,
+      "flow_versions": [
+        "assessment-v2-verification",
+        "tbm-v1-verification"
+      ],
+      "ui_version": "01c5b82e29c54a3d8987fa8d425092a569e854e2-dirty",
+      "page_ids": [
+        "assessment_input",
+        "assessment_draft",
+        "assessment_review"
+      ],
+      "button_targets": [
+        "search_hazards",
+        "generate_draft",
+        "next_draft_section",
+        "go_to_review",
+        "check_assessment",
+        "save_assessment"
+      ],
+      "summary_verified": true,
+      "error_statuses": []
+    },
+    "excel_downloaded": true,
+    "tbm_pptx_downloaded": true,
+    "saved_snapshot_verified": true,
+    "false_completion_on_failed_save": false
+  },
+  "public_workflow": {
+    "completed": true,
+    "actual_e5_and_model": true,
+    "synthetic_records": true,
+    "new_event_types_added": false,
+    "stage": "complete",
+    "assessment_id": "assessment_d797e3f4eb9c4b60912cb10c11018f5a",
+    "tbm_id": "tbm_34d1b7b7b4294d1e84b27487eed1e88d",
+    "telemetry": {
+      "database_events": 34,
+      "exact_ids_preserved": true,
+      "failed_batch_recovered": true,
+      "duplicate_retry_no_new_rows": true,
+      "flow_versions": [
+        "assessment-v2-verification",
+        "tbm-v1-verification"
+      ],
+      "ui_version": "3a98b8d9eb321b58536de4363737b8bd5a30ed9c",
+      "page_ids": [
+        "assessment_input",
+        "assessment_draft",
+        "assessment_review"
+      ],
+      "button_targets": [
+        "search_hazards",
+        "generate_draft",
+        "next_draft_section",
+        "go_to_review",
+        "check_assessment",
+        "save_assessment"
+      ],
+      "summary_verified": true,
+      "error_statuses": []
+    },
+    "excel_downloaded": true,
+    "tbm_pptx_downloaded": true,
+    "saved_snapshot_verified": true,
+    "false_completion_on_failed_save": false
+  },
+  "public_login": {
+    "completed": true,
+    "roles": [
+      {
+        "role": "admin",
+        "real_db_login": true,
+        "wrong_password_rejected": true,
+        "anonymous_api_status": 401,
+        "admin_status": 200,
+        "reload_restored": true,
+        "assessment_page_loaded": true,
+        "logout_revoked": true,
+        "expired_session_cleared": true,
+        "page_errors": 0
+      },
+      {
+        "role": "worker",
+        "real_db_login": true,
+        "wrong_password_rejected": true,
+        "anonymous_api_status": 401,
+        "admin_status": 403,
+        "reload_restored": true,
+        "assessment_page_loaded": true,
+        "logout_revoked": true,
+        "expired_session_cleared": true,
+        "page_errors": 0
+      }
+    ],
+    "passwords_recorded": false
+  },
+  "public_artifacts": {
+    "excel_saved_fields_verified": true,
+    "pptx_saved_content_and_provenance_verified": true,
+    "pptx_slides": 8
+  },
+  "release": {
+    "ready": true,
+    "gateway_commit": "9a948486737617b5d133bec4a2779d01a9b31706",
+    "running_backend_commit": "9a948486737617b5d133bec4a2779d01a9b31706",
+    "frontend_build_id": "7533cfd53b542352ec48d7c09d09373b371d7585b08fb0020bf0d4801783e802",
+    "current_frontend_build_id": "7533cfd53b542352ec48d7c09d09373b371d7585b08fb0020bf0d4801783e802",
+    "frontend_matches_startup": true,
+    "frontend_source_commit_inferred": false,
+    "browser_cache_checked": false,
+    "model_inference_tested": false,
+    "database_writes_requested": false
+  },
+  "additional_account_workflows": {
+    "completed": true,
+    "scope": "actual_team_https_api_not_frontend_login_ui",
+    "backend_commit": "9a948486737617b5d133bec4a2779d01a9b31706",
+    "database": "risk_login_20261116",
+    "roles_verified": [
+      "admin",
+      "worker"
+    ],
+    "password_login_required": true,
+    "worker_admin_escalation_blocked": true,
+    "revoked_tokens_rejected": true,
+    "tailnet_fallback_on_invalid_token": false,
+    "passwords_logged": false,
+    "notifications_sent": false,
+    "workflows": [
+      {
+        "role": "admin",
+        "e5_search": true,
+        "model_draft_and_citations": true,
+        "site_retry_same_record": true,
+        "site_payload_conflict_rejected": true,
+        "assessment_saved_and_retrieved": true,
+        "save_replay_same_record": true,
+        "assessment_exports": "content_verified",
+        "model_adaptation_preview_read_only": true,
+        "adaptation_saved": true,
+        "stale_version_rejected": true,
+        "old_revision_preserved": true,
+        "pptx_content_and_provenance_verified": true,
+        "exports": [
+          {
+            "version": 2,
+            "pages": 9
+          },
+          {
+            "version": 3,
+            "pages": 11
+          }
+        ],
+        "assessment_id": "assessment_92f4a7fdc6e5440abda7a43963783455",
+        "tbm_id": "tbm_e95fdb57a92442c381662305b68c68bb"
+      },
+      {
+        "role": "worker",
+        "e5_search": true,
+        "model_draft_and_citations": true,
+        "site_retry_same_record": true,
+        "site_payload_conflict_rejected": true,
+        "assessment_saved_and_retrieved": true,
+        "save_replay_same_record": true,
+        "assessment_exports": "denied_403",
+        "model_adaptation_preview_read_only": true,
+        "adaptation_saved": true,
+        "stale_version_rejected": true,
+        "old_revision_preserved": true,
+        "pptx_content_and_provenance_verified": true,
+        "exports": [
+          {
+            "version": 2,
+            "pages": 9
+          },
+          {
+            "version": 3,
+            "pages": 11
+          }
+        ],
+        "assessment_id": "assessment_09b62067a95a481d87033b6a34958cf9",
+        "tbm_id": "tbm_33a7d412c0124f15bf3a2d58d9682acc"
+      }
+    ]
+  }
+}
