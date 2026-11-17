@@ -126,3 +126,24 @@ class SourceBound(unittest.TestCase):
         comp=assemble_source_bound(ProseComposition(cards=[card],missing_information=[]),self.actions)
         with self.assertRaisesRegex(ValueError,'교육 활동'):
             validate(comp,'손으로 상자를 선반에 적재',[self.ref])
+
+    def test_stopper_unwanted_motion_is_not_plain_work(self):
+        rows=json.loads((Path(__file__).resolve().parents[1]/'data/knowledge/corpus.json').read_text(encoding='utf-8'))
+        ref=next(r for r in rows if r['id']=='nlic-rolltainer-stopper')
+        actions={'selected-a':{'reference_id':ref['id'],'text':source_actions(ref)[0]}}
+        card=self.card|{'unsafe_condition':'바퀴고정장치의 작동 상태를 확인하지 않으면',
+            'consequence':'롤테이너가 원치 않게 이동하여 물품 운반 작업에 방해를 받을 수 있습니다.',
+            'check_target':'바퀴고정장치의 작동 상태'}
+        comp=assemble_source_bound(ProseComposition(cards=[card],missing_information=[]),actions)
+        validate(comp,'롤테이너로 상자를 운반',[ref])
+
+    def test_unknown_container_name_is_rejected(self):
+        rows=json.loads((Path(__file__).resolve().parents[1]/'data/knowledge/corpus.json').read_text(encoding='utf-8'))
+        ref=next(r for r in rows if r['id']=='nlic-rolltainer-stopper')
+        actions={'selected-a':{'reference_id':ref['id'],'text':source_actions(ref)[0]}}
+        card=self.card|{'unsafe_condition':'바퀴고정장치의 작동 상태를 확인하지 않으면',
+            'consequence':'로프테이너가 원치 않게 이동하여 충돌 위험이 있습니다.',
+            'check_target':'바퀴고정장치의 작동 상태'}
+        comp=assemble_source_bound(ProseComposition(cards=[card],missing_information=[]),actions)
+        with self.assertRaisesRegex(ValueError,'확인된 운반장비'):
+            validate(comp,'롤테이너로 상자를 운반',[ref])

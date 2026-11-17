@@ -9,25 +9,28 @@ import httpx
 from pptx import Presentation
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--base-url',required=True);p.add_argument('--scenarios',type=Path,required=True);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--base-url',required=True);p.add_argument('--scenarios',type=Path,required=True);p.add_argument('--output',type=Path,required=True);p.add_argument('--scenario',type=int,choices=[1,2,3]);p.add_argument('--reference-id');args=p.parse_args()
+    if args.reference_id and not args.scenario:p.error('--reference-id requires --scenario')
     args.output.mkdir(parents=True,exist_ok=True)
     source=args.scenarios.read_text(encoding='utf-8')
     chunks=re.split(r'(?=## 시나리오 [123]\.)',source)[1:]
     assert len(chunks)==3
     names=['이동식_선반_재고정리','수동_대차_물품운반','롤테이너_운반적재']
     tags=['인력운반','손수레','롤테이너'];diagrams=['manual_carry','handcart_transport','rolltainer_loading']
-    report={'real_model':True,'manual_education_edit':False,'source_sha256':hashlib.sha256(source.encode()).hexdigest(),'cases':[],'completed':False}
+    expected=[args.scenario] if args.scenario else [1,2,3]
+    report={'expected_scenarios':expected,'reference_filter':args.reference_id,'real_model':True,'manual_education_edit':False,'source_sha256':hashlib.sha256(source.encode()).hexdigest(),'cases':[],'completed':False}
     with httpx.Client(base_url=args.base_url,trust_env=False,timeout=1200,headers={'Origin':args.base_url}) as c:
         status=c.get('/api/status').json();headers={'X-TBM-Token':status['token']}
         report['runtime']={k:v for k,v in status.items() if k!='token'}
         assert status['database']=='mysql'
-        assert status['education_prompt_version']=='tbm-rag-composition-v12-context'
+        assert status['education_prompt_version']=='tbm-rag-composition-v13-context'
         def post(route,data):
             response=c.post('/api/'+route,headers=headers,json=data)
             if response.status_code!=200:raise ValueError(str(response.status_code)+' '+response.text[:2000])
             return response.json()
         try:
             for i,(chunk,name,tag,diagram) in enumerate(zip(chunks,names,tags,diagrams),1):
+                if i not in expected:continue
                 checkpoint=args.output/f'case-{i}.json'
                 if checkpoint.exists():
                     saved_case=json.loads(checkpoint.read_text(encoding='utf-8'))
@@ -39,6 +42,7 @@ def main():
                 assert len(work)<=4000
                 search=post('search',{'work_text':work})
                 refs=[r for r in search['results'] if r.get('selectable') and r['tag']==tag][:3]
+                if args.reference_id:refs=[r for r in refs if r['id']==args.reference_id]
                 assert refs,tag
                 data={'title':f'[자동생성 검증] 시나리오 {i} {name}','work_date':'2026-11-17',
                       'work_text':work,'reference_ids':[r['id'] for r in refs],'conditions_confirmed':True}
@@ -77,10 +81,10 @@ def main():
                               elapsed_seconds=round(time.monotonic()-started,1),idempotent_retry_verified=True,
                               cards=saved['lesson']['cards'],missing_information=saved['lesson']['missing_information'])
                 checkpoint.write_text(json.dumps(record,ensure_ascii=False,indent=2),encoding='utf-8');print('PASS',i,record['elapsed_seconds'],flush=True)
-            report['completed']=len(report['cases'])==3 and all(r['passed'] for r in report['cases'])
+            report['completed']=len(report['cases'])==len(expected) and all(r['passed'] for r in report['cases'])
         except Exception as exc:
             if report['cases']:report['cases'][-1]['error']=str(exc)
             raise
         finally:(args.output/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
-    assert report['completed'];print('ALL_THREE_PASSED',flush=True)
+    assert report['completed'];print('ALL_THREE_PASSED' if len(expected)==3 else 'TARGETED_CASE_PASSED',flush=True)
 if __name__=='__main__':main()

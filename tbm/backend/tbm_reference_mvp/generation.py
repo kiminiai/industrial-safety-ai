@@ -5,7 +5,7 @@ from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from .intake import equipment_tags
 from .retrieval import tokens
 
-VERSION='tbm-rag-composition-v12-context'
+VERSION='tbm-rag-composition-v13-context'
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid')
 def prose_pattern(minimum,maximum):
     # llama.cpp's schema grammar uses pattern instead of min/maxLength: bound both.
@@ -161,9 +161,13 @@ def validate(comp,work,refs):
         if re.search(r'TBM|터널\s*굴착기',c.scenario,re.I):raise ValueError('교육 활동을 장비로 서술하지 마세요. 작업조건에 있는 실제 작업자·물품·운반장비로 위험을 설명하세요.')
         if c.reference_id not in catalog:raise ValueError('인용 ID가 검색 근거에 없음')
         ref=catalog[c.reference_id]
+        for name in re.findall(r'\b([가-힣]{1,6}테이너)',c.scenario):
+            known=[n for n in ('롤테이너','컨테이너') if n in work or n in ref['text']]
+            if not any(name.endswith(n) for n in known):raise ValueError('확인된 운반장비 명칭을 사용하세요. 입력과 원문에 없는 컨테이너 명칭을 만들지 마세요.')
         if c.method not in source_actions(ref):raise ValueError('안전 행동이 연결된 근거의 원문 수칙과 일치하지 않음')
         if not c.question.endswith('?') or c.question.count('?')!=1:raise ValueError('확인 질문은 짧고 완결된 의문문 하나여야 함')
         if not (re.search('부딪|충돌|끼|전도|넘어|부담|요통|낙하|흔들|떨어|굴러|베임|미끄|손상|다칠|상해|위험|부상|부서|고장|사고|끌려|말려|찔|베일|절단|감전|질식|무너|붕괴|전복|파손|훼손|쏟|충격|골절|과부하|과적|불안정|온열질환|열사병|열탈진|화재|화상',c.scenario)
+                or (re.search(r'스토퍼|바퀴고정장치',ref['text']) and re.search(r'(?:롤테이너|손수레|대차).{0,16}(?:원치\s*않|의도치\s*않).{0,16}(?:이동|움직|굴러)',c.scenario))
                 or re.search(r'안전.{0,20}(?:위협|저해|확보되지)',c.scenario)
                 or re.search(r'신체\s*상태가\s*악화|허용\s*하중.{0,12}(?:넘|초과)',c.scenario)
                 or (re.search(r'면|경우|때',c.scenario)
