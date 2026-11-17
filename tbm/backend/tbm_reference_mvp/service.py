@@ -22,7 +22,7 @@ from app.tbm_export import build_tbm_pptx, MIME_TYPE
 from .model import TBMModel, configured_model
 from .lesson import lesson_text
 from .generation import compose_lesson, validate as validate_composition, Composition, Card, VERSION as LESSON_VERSION
-from .retrieval import retrieve,related_resources,resource_catalog,acquisition_inventory
+from .retrieval import retrieve,related_resources,resource_catalog,acquisition_inventory,work_tags
 from .visuals import select_visuals, ASSETS
 from .ppt_layout import build_field_pptx, VERSION as LAYOUT_VERSION
 from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,VERSION as INTAKE_VERSION
@@ -154,7 +154,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         return result
 
     def matches(work):
-        return equipment_tags(work)
+        return work_tags(work)
 
     def selected(data):
         if not data.conditions_confirmed:

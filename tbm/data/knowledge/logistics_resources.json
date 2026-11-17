@@ -255,11 +255,12 @@
       "적재",
       "유통"
     ],
-    "url": "https://www.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download",
+    "url": "https://oshri.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download",
     "publisher": "한국산업안전보건공단",
-    "connection": "original_link",
+    "connection": "local_original",
     "generation_allowed": false,
-    "rights_status": "웹 색인 본문 확인. 직접 다운로드는 PDF 대신 비PDF 응답이어서 적재하지 않음"
+    "rights_status": "KOSHA 연구원 공식 배포본 80쪽 원본 확보. 전체 본문은 생성 근거에 미연결.",
+    "original_url": "https://www.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download"
   },
   {
     "id": "nise-rolltainer",
@@ -360,5 +361,65 @@
     "generation_allowed": false,
     "indexed_excerpt_ids": [],
     "rights_status": "한글 추출문이 깨져 생성 근거에서 제외. 원문 열람 가능."
+  },
+  {
+    "id": "coverage-rack",
+    "title": "물류창고 안전관리 매뉴얼 · 랙·선반",
+    "topics": [
+      "랙·선반"
+    ],
+    "url": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf#page=37",
+    "publisher": "국토해양부·국가물류통합정보센터",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [
+      "coverage-rack"
+    ],
+    "rights_status": "검토한 짧은 발췌만 생성에 연결. 원본 전체·그림 재사용 승인 아님."
+  },
+  {
+    "id": "coverage-dock",
+    "title": "물류창고 안전관리 매뉴얼 · 도크",
+    "topics": [
+      "도크"
+    ],
+    "url": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf#page=27",
+    "publisher": "국토해양부·국가물류통합정보센터",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [
+      "coverage-dock"
+    ],
+    "rights_status": "검토한 짧은 발췌만 생성에 연결. 원본 전체·그림 재사용 승인 아님."
+  },
+  {
+    "id": "coverage-cargo-lift",
+    "title": "물류창고 안전관리 매뉴얼 · 화물승강기",
+    "topics": [
+      "화물승강기"
+    ],
+    "url": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf#page=35",
+    "publisher": "국토해양부·국가물류통합정보센터",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [
+      "coverage-cargo-lift"
+    ],
+    "rights_status": "검토한 짧은 발췌만 생성에 연결. 원본 전체·그림 재사용 승인 아님."
+  },
+  {
+    "id": "coverage-battery",
+    "title": "BPM16N/BPM20N 제조사 사용설명서 · 충전",
+    "topics": [
+      "배터리충전"
+    ],
+    "url": "https://www.doosan-iv.com/common/images/sub/product/equipments/BPM16N_20N_SB2483C02.pdf#page=23",
+    "publisher": "두산밥캣 공식 제품자료",
+    "connection": "local_original",
+    "generation_allowed": false,
+    "indexed_excerpt_ids": [
+      "coverage-battery"
+    ],
+    "rights_status": "검토한 짧은 발췌만 생성에 연결. 원본 전체·그림 재사용 승인 아님."
   }
 ]

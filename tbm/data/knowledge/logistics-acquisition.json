@@ -290,6 +290,40 @@
       "text_pages": 2,
       "usable_text_pages": [],
       "local_file": "raw\\logistics-library\\heat-cases-2026.pdf"
+    },
+    {
+      "id": "battery-manufacturer",
+      "source_url": "https://www.doosan-iv.com/common/images/sub/product/equipments/BPM16N_20N_SB2483C02.pdf",
+      "local_file": "raw\\catalog\\bfabde6ad66ad64d5d8fa6bf6cb9d54db511254f8bb4a04fdaee7f759649d90a.pdf",
+      "raw_sha256": "bfabde6ad66ad64d5d8fa6bf6cb9d54db511254f8bb4a04fdaee7f759649d90a",
+      "pages": 51,
+      "bytes": 2553158,
+      "status": "downloaded_pdf",
+      "title": "BPM16N/BPM20N 제조사 사용설명서",
+      "topics": [
+        "배터리충전"
+      ],
+      "pdf_sha256": "bfabde6ad66ad64d5d8fa6bf6cb9d54db511254f8bb4a04fdaee7f759649d90a",
+      "generation_allowed": false,
+      "rights_review": "짧은 검토 발췌 외 전체 원문 재배포·생성 미허용"
+    },
+    {
+      "id": "kosha-service-80",
+      "source_url": "https://oshri.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download",
+      "local_file": "raw\\catalog\\8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8.pdf",
+      "raw_sha256": "8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8",
+      "pages": 80,
+      "bytes": 1708578,
+      "status": "downloaded_pdf",
+      "title": "도·소매업 서비스 기초안전보건교육",
+      "topics": [
+        "상하차",
+        "유통업",
+        "물류"
+      ],
+      "pdf_sha256": "8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8",
+      "generation_allowed": false,
+      "rights_review": "짧은 검토 발췌 외 전체 원문 재배포·생성 미허용"
     }
   ]
 }

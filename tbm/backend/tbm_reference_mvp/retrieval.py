@@ -29,8 +29,15 @@ def tokens(text):
     words=re.findall(r'[가-힣A-Za-z0-9]+',text.lower())
     return [w[i:i+2] for w in words for i in range(max(1,len(w)-1))]
 
+def work_tags(work):
+    tags=equipment_tags(work)
+    # A generic forklift driving checklist is not charging-task evidence.
+    if '배터리충전' in tags and not re.search('운반|주행|이동|적재|상차|하차|하역',work):
+        tags.discard('지게차')
+    return tags
+
 def retrieve(work,sources,limit=5):
-    equipment=equipment_tags(work)
+    equipment=work_tags(work)
     topics=set()
     for tag,pattern in {'폭염':r'폭염|온열|무더위|고온|더운|무더운',
                         '화재대응':r'화재|피난|대피|소방|비상통로',

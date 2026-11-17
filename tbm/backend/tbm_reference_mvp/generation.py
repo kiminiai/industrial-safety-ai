@@ -5,7 +5,7 @@ from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from .intake import equipment_tags
 from .retrieval import tokens
 
-VERSION='tbm-rag-composition-v13-context'
+VERSION='tbm-rag-composition-v14-source-coverage'
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid')
 def prose_pattern(minimum,maximum):
     # llama.cpp's schema grammar uses pattern instead of min/maxLength: bound both.
@@ -77,6 +77,10 @@ def source_check_candidate(action):
     if re.search(r'최대\s*적재\s*하중|허용하중|정격하중',action):
         return '화물 중량과 사용 장비의 허용하중을 확인합니다.'
     rules=[
+        (r'충전기','사용 배터리에 적합한 충전기인지 확인합니다.'),
+        (r'환기 장치','충전구역 환기장치의 작동 여부를 확인합니다.'),
+        (r'상하역 작업이 끝나기','상하역 작업 종료 여부와 차량 이동 통제를 확인합니다.'),
+        (r'적재하중을 초과','화물 중량과 화물승강기 적재하중을 확인합니다.'),
         (r'무게중심을 낮추|대상물에 몸을 밀착','물품에 몸을 밀착하고 무게중심을 낮출 수 있는 자세인지 확인합니다.'),
         (r'목ㆍ허리|근골격계','물품 중량과 목·허리 부담을 줄일 수 있는 작업방법을 확인합니다.'),
         (r'작업시간과 휴식시간|작업시간과\s*휴식시간','물품의 중량·취급빈도·운반조건에 따른 작업·휴식시간 배분 여부를 확인합니다.'),
@@ -101,6 +105,10 @@ def source_check_candidate(action):
 def source_check_targets(action):
     targets=[]
     rules=[
+           (r'충전기','배터리와 충전기의 적합성'),
+           (r'환기 장치','충전구역 환기장치의 작동 여부'),
+           (r'상하역 작업이 끝나기','상하역 작업 종료 전 차량 이동 통제'),
+           (r'적재하중을 초과','화물 중량과 승강기 적재하중'),
            (r'무게중심을 낮추|대상물에 몸을 밀착','작업자 자세'),
            (r'근골격|신체의 부담|목ㆍ허리|인체에 부담','작업자의 신체 부담'),
            (r'작업시간|휴식시간','작업·휴식시간 배분'),

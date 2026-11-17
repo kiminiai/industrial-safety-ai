@@ -43,7 +43,10 @@ def equipment_tags(work):
     tags=set()
     for tag,pattern in {'지게차':'지게차|forklift|포크리프트','컨베이어':'컨베이어|컨베어|conveyor','크레인':'크레인|crane',
                         '롤테이너':'롤테이너|롤케이지|롤박스|rolltainer|roll cage',
-                        '손수레':r'손수레|핸드카트|수동\s*운반\s*대차|수동\s*대차|handcart'}.items():
+                        '손수레':r'손수레|핸드카트|수동\s*운반\s*대차|수동\s*대차|handcart',
+                        '랙·선반':r'보관랙|파렛트랙|팔레트랙|랙|선반|shelving|storage rack',
+                        '도크':r'도크|loading dock',
+                        '화물승강기':r'화물\s*승강기|화물\s*리프트|cargo lift'}.items():
         for match in re.finditer(pattern,work,re.I):
             tail=work[match.end():match.end()+35]
             before=work[max(0,match.start()-20):match.start()]
@@ -51,13 +54,18 @@ def equipment_tags(work):
                 or re.search(r'(?:no|without|not using)\s*$',before,re.I))
             if not negative:
                 tags.add(tag)
+    # Charging evidence is industrial-equipment specific, never a phone battery.
+    if (re.search(r'지게차|전동\s*(?:대차|운반|팔레트)|팔레트\s*트럭|산업용|축전지|BPM(?:16|20)N',work,re.I)
+            and re.search(r'(?:배터리|축전지|battery).{0,15}충전|충전.{0,15}(?:배터리|축전지|battery)',work,re.I)
+            and not re.search(r'충전(?:은|을|하지|\s)*\s*(?:않|안|없|미실시)|충전\s*하지\s*않',work)):
+        tags.add('배터리충전')
     return tags
 
 def missing_field(description,answers):
     answered={row['field'] for row in answers}
     explicit={
         'equipment':bool(equipment_tags(description) or re.search('수작업|손수레|롤테이너',description)),
-        'method':bool(re.search('팔레트|박스|상자|중량물|이물질|정비|쌓|인양',description)),
+        'method':bool(re.search('팔레트|박스|상자|중량물|이물질|정비|쌓|인양|재고|정리|하역|충전',description)),
         'surroundings':bool(re.search('실내|실외|창고|보행|동선|주변|경사|바닥|작업자',description)),
     }
     return next((field for field in ('equipment','method','surroundings') if field not in answered and not explicit[field]),None)

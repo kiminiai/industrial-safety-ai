@@ -1,7 +1,7 @@
 {
-  "resource_links": 25,
+  "resource_links": 29,
   "audited_entries": 37,
-  "unique_original_urls": 16,
+  "unique_original_urls": 17,
   "exhaustive": false,
   "scope": "Every unique original URL in the current TBM catalog, not every logistics publication",
   "sources": [
@@ -42,9 +42,14 @@
       ],
       "collected_at": "2026-11-17T02:14:03.874287+00:00",
       "generation_allowed": false,
-      "status": "non_pdf_response",
+      "status": "downloaded_pdf",
       "http_status": 200,
-      "raw_sha256": "a59c9b332ff17ddf7d1f92c833e267baee13e12b329e568de2cca90905b2e060"
+      "raw_sha256": "8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8",
+      "recovery_url": "https://oshri.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download",
+      "pages": 80,
+      "bytes": 1708578,
+      "local_file": "raw\\catalog\\8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8.pdf",
+      "recovery_note": "동일 제목·80쪽 KOSHA 산업안전보건연구원 공식 배포본. 원래 www 주소는 재시도에도 HTML 응답. 검색 도구의 PDF와 로컬 원본을 혼동하지 않음."
     },
     {
       "source_url": "https://www.nise.go.kr/eduCnts/sub03/page0224.jsp",
@@ -230,6 +235,19 @@
       "bytes": 882655,
       "local_file": "raw\\catalog\\dbb93290bbf45b016b10dcc4a13aaf0319534768a9ca4ad55441ebe20f19dea5.pdf",
       "pages": 8
+    },
+    {
+      "id": "battery-manufacturer",
+      "source_url": "https://www.doosan-iv.com/common/images/sub/product/equipments/BPM16N_20N_SB2483C02.pdf",
+      "local_file": "raw\\catalog\\bfabde6ad66ad64d5d8fa6bf6cb9d54db511254f8bb4a04fdaee7f759649d90a.pdf",
+      "raw_sha256": "bfabde6ad66ad64d5d8fa6bf6cb9d54db511254f8bb4a04fdaee7f759649d90a",
+      "pages": 51,
+      "bytes": 2553158,
+      "status": "downloaded_pdf",
+      "resource_ids": [
+        "coverage-battery"
+      ],
+      "generation_allowed": false
     }
   ]
 }

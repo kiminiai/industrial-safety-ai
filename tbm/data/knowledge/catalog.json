@@ -1,11 +1,12 @@
 {
   "indexed": {
-    "official_documents": 9,
-    "passages": 29,
+    "official_documents": 10,
+    "passages": 33,
     "manifests": [
       "acquisition.json",
       "rolltainer-acquisition.json",
-      "logistics-acquisition.json"
+      "logistics-acquisition.json",
+      "coverage-acquisition.json"
     ]
   },
   "linked_not_indexed": [
@@ -33,7 +34,7 @@
       "reason": "기존 verification.json에서 reuse_review=pending, logistics_applicability=pending 확인. 승인된 사용 근거로 간주하지 않음"
     }
   ],
-  "logistics_resource_links": 25,
+  "logistics_resource_links": 29,
   "scope_note": "Local originals, indexed short excerpts, and link-only references are distinct. Coverage is not exhaustive.",
   "catalog_acquisition_manifest": "catalog-acquisition.json"
 }
