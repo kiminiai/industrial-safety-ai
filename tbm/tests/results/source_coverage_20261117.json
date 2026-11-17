@@ -1,0 +1,180 @@
+{
+  "exports": [
+    {
+      "key": "rack",
+      "document_id": "9e83831a-2286-4545-84e1-c29c9fe60609",
+      "version": 1,
+      "slides": 4,
+      "cards": 1,
+      "current_validator_passed": true,
+      "pptx_cards_sources_notes_verified": true,
+      "sha256": "9b56937125fe0302e2ea1220a57bb604a4142926b32987b37aaa82355df345e8",
+      "bounded_consequence_action_ids": []
+    },
+    {
+      "key": "dock",
+      "document_id": "a0eb5ac5-409f-4852-aaa2-52ac2f5eeba4",
+      "version": 1,
+      "slides": 4,
+      "cards": 1,
+      "current_validator_passed": true,
+      "pptx_cards_sources_notes_verified": true,
+      "sha256": "68ddfba8f526eab90b5cf54bcc1a7b95539db284aea7109d842c073c55a6f559",
+      "bounded_consequence_action_ids": []
+    },
+    {
+      "key": "lift",
+      "document_id": "c000a629-265a-45cc-8021-e9b05cdf2ace",
+      "version": 1,
+      "slides": 4,
+      "cards": 1,
+      "current_validator_passed": true,
+      "pptx_cards_sources_notes_verified": true,
+      "sha256": "1ee7c305d2ce178f9101349b99eefe313e2a980506c8cc7cd709e8b629602658",
+      "bounded_consequence_action_ids": [
+        "coverage-cargo-lift-action1"
+      ]
+    },
+    {
+      "key": "battery",
+      "document_id": "bc2e3878-2bc7-4627-a19d-2809e0a89859",
+      "version": 1,
+      "slides": 5,
+      "cards": 2,
+      "current_validator_passed": true,
+      "pptx_cards_sources_notes_verified": true,
+      "sha256": "57ae4e338894da84f52e4c706b953748a8d2a0c68a2fd7b8110806864eeabde6",
+      "bounded_consequence_action_ids": [
+        "coverage-battery-action1",
+        "coverage-battery-action2"
+      ]
+    }
+  ],
+  "runtime": {
+    "database": "mysql",
+    "documents": 10,
+    "passages": 33,
+    "model": "tbm-qwen7b-q4km",
+    "prompt_version": "tbm-reference-condition-v1",
+    "intake_prompt_version": "tbm-condition-dialogue-v2",
+    "runtime_code_sha256": "b122fd1c51e3abaa07570c682dae9090b69babbeca20fb147a8a6c8857fe403e",
+    "education_prompt_version": "tbm-rag-composition-v14-source-coverage",
+    "generation_mode": "공식 원문 + 근거 연결 LLM 제안 + 사용자 편집",
+    "meeting_completed": false
+  },
+  "prior_revisions_preserved": 73,
+  "frontend_source_unchanged": true,
+  "analysis_source_unchanged": true,
+  "role_policy_unchanged": true,
+  "python_tests": 84,
+  "javascript_tests": 2,
+  "initial_three_report": {
+    "origin": "https://desktop-dvrjegp.tailf0cb1c.ts.net:8443",
+    "real_model": true,
+    "completed": false,
+    "results": [
+      {
+        "key": "rack",
+        "reference_id": "coverage-rack",
+        "search_status": 200,
+        "generation_status": 200,
+        "stored_id": "9e83831a-2286-4545-84e1-c29c9fe60609",
+        "version": 1,
+        "cards": 1,
+        "sha256": "9b56937125fe0302e2ea1220a57bb604a4142926b32987b37aaa82355df345e8",
+        "elapsed_seconds": 48.602
+      },
+      {
+        "key": "dock",
+        "reference_id": "coverage-dock",
+        "search_status": 200,
+        "generation_status": 200,
+        "stored_id": "a0eb5ac5-409f-4852-aaa2-52ac2f5eeba4",
+        "version": 1,
+        "cards": 1,
+        "sha256": "68ddfba8f526eab90b5cf54bcc1a7b95539db284aea7109d842c073c55a6f559",
+        "elapsed_seconds": 39.186
+      },
+      {
+        "key": "lift",
+        "reference_id": "coverage-cargo-lift",
+        "search_status": 200,
+        "generation_status": 200,
+        "stored_id": "49571a33-596e-4c79-b233-cfee0d072595",
+        "version": 1,
+        "cards": 1,
+        "sha256": "99a2cd6f7fa0301c0471d3aba9d018401a7375c976548874c1c02f43189488f2",
+        "elapsed_seconds": 42.155
+      }
+    ],
+    "errors": [],
+    "stage": "real_generation",
+    "current": "battery",
+    "failure": {
+      "status": 502,
+      "detail": {
+        "detail": "교육 내용과 근거 연결을 검증하지 못했습니다. 저장하지 않았습니다. 교육 내용·인용 검증 실패 [coverage-battery-action2]: 문장을 짧고 완결되게 수정하세요. consequence: 한글 문장과 일반 기호를 사용하세요. / 해당 근거가 다루지 않는 사고유형 생성 / 해당 근거가 다루지 않는 사고유형 생성"
+      }
+    }
+  },
+  "final_two_report": {
+    "origin": "https://desktop-dvrjegp.tailf0cb1c.ts.net:8443",
+    "real_model": true,
+    "completed": true,
+    "results": [
+      {
+        "key": "lift",
+        "reference_id": "coverage-cargo-lift",
+        "search_status": 200,
+        "generation_status": 200,
+        "stored_id": "c000a629-265a-45cc-8021-e9b05cdf2ace",
+        "version": 1,
+        "cards": 1,
+        "sha256": "1ee7c305d2ce178f9101349b99eefe313e2a980506c8cc7cd709e8b629602658",
+        "elapsed_seconds": 36.683
+      },
+      {
+        "key": "battery",
+        "reference_id": "coverage-battery",
+        "search_status": 200,
+        "generation_status": 200,
+        "stored_id": "bc2e3878-2bc7-4627-a19d-2809e0a89859",
+        "version": 1,
+        "cards": 2,
+        "sha256": "57ae4e338894da84f52e4c706b953748a8d2a0c68a2fd7b8110806864eeabde6",
+        "elapsed_seconds": 235.25
+      }
+    ],
+    "errors": [],
+    "requested_cases": [
+      "lift",
+      "battery"
+    ],
+    "stage": "complete",
+    "current": "battery"
+  },
+  "invalid_synthetic_records": [
+    {
+      "document_id": "49571a33-596e-4c79-b233-cfee0d072595",
+      "invalid_export_rejected": 422,
+      "synthetic_test_only": true,
+      "archived": true,
+      "original_revision_unchanged": true
+    },
+    {
+      "document_id": "f9427f78-ddc2-4644-9858-ef474d62f22d",
+      "invalid_export_rejected": 422,
+      "synthetic_test_only": true,
+      "archived": true,
+      "original_revision_unchanged": true
+    }
+  ],
+  "original_pdf_count": 10,
+  "original_pdf_pages": 342,
+  "original_hwp_count": 1,
+  "original_html_count": 6,
+  "indexed_documents": 10,
+  "indexed_passages": 33,
+  "resources": 29,
+  "all_logistics_materials_collected": false
+}
