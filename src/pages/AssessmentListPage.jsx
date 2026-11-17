@@ -235,7 +235,6 @@ function AssessmentListPage() {
 
                 <div className="assessment-list-title">
                     <h2>평가표 목록</h2>
-                    <p>저장된 평가표 조회</p>
                 </div>
             </div>
 
