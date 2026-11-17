@@ -1,17 +1,18 @@
 {
   "date": "2026-11-17",
   "code_commit": "277c6a8",
-  "team_commit": "49556de",
-  "production_deployed": false,
-  "production_approval_pending": true,
+  "team_code_commit": "49556de",
+  "production_deployed": true,
+  "production_approval_received": true,
   "frontend_unit_tests": 30,
   "backend_related_tests": 38,
+  "only_notification_ui_changed": true,
   "notification_ui": {
     "completed": true,
     "only_verification_recipient": true,
     "real_api": true,
-    "test_title": "[알림 연동검증] 5595ad1c",
-    "assessment_id": "assessment_0d3f8068303046b8857e4ef6011197d5",
+    "test_title": "[알림 연동검증] a5368180",
+    "assessment_id": "assessment_61cea80ddc9046bca59021664471b318",
     "worker_directory": true,
     "explicit_recipient": true,
     "missing_environment_variable_not_needed": true,
@@ -24,7 +25,7 @@
     "other_account_isolated": true,
     "worker_send_denied": true,
     "stale_version_rejected": true,
-    "notification_id": "ntf_dd5e0bf1e34e15f09289f7acfedb51cf"
+    "notification_id": "ntf_6da63a121e5ee80392846611e350a04e"
   },
   "login": {
     "completed": true,
@@ -56,7 +57,33 @@
     ],
     "passwords_recorded": false
   },
-  "existing_workflow": {
+  "preservation": {
+    "release": {
+      "ready": true,
+      "gateway_commit": "548ef02b3154b184e39299c9c5d9f81388dd201e",
+      "running_backend_commit": "548ef02b3154b184e39299c9c5d9f81388dd201e",
+      "frontend_build_id": "80e4ff2badb05880c05f696c00b2745e7b5b1f3411aa9ef1eb84f18af10dfa1c",
+      "current_frontend_build_id": "80e4ff2badb05880c05f696c00b2745e7b5b1f3411aa9ef1eb84f18af10dfa1c",
+      "frontend_matches_startup": true,
+      "frontend_source_commit_inferred": false,
+      "browser_cache_checked": false,
+      "model_inference_tested": false,
+      "database_writes_requested": false
+    },
+    "backend_unchanged": true,
+    "integrated_tbm_runtime_unchanged": true,
+    "education_prompt_version": "tbm-rag-composition-v14-source-coverage",
+    "notification_build_served": true,
+    "old_worker_environment_check_removed": true
+  },
+  "original_admin": {
+    "username": "safemate_admin",
+    "recipient_picker_opened": true,
+    "workers": 2,
+    "old_popup_not_shown": true,
+    "notifications_sent": false
+  },
+  "existing_workflow_regression": {
     "completed": true,
     "actual_e5_and_model": true,
     "synthetic_records": true,
