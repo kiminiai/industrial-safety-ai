@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-17",
+  "code_commit": "277c6a8",
+  "team_commit": "49556de",
+  "production_deployed": false,
+  "production_approval_pending": true,
+  "frontend_unit_tests": 30,
+  "backend_related_tests": 38,
+  "notification_ui": {
+    "completed": true,
+    "only_verification_recipient": true,
+    "real_api": true,
+    "test_title": "[알림 연동검증] 5595ad1c",
+    "assessment_id": "assessment_0d3f8068303046b8857e4ef6011197d5",
+    "worker_directory": true,
+    "explicit_recipient": true,
+    "missing_environment_variable_not_needed": true,
+    "network_retry_same_key": true,
+    "notification_rows_created": 1,
+    "poll_badge_updated": true,
+    "worker_inbox": true,
+    "read_persisted": true,
+    "document_opened_from_api": true,
+    "other_account_isolated": true,
+    "worker_send_denied": true,
+    "stale_version_rejected": true,
+    "notification_id": "ntf_dd5e0bf1e34e15f09289f7acfedb51cf"
+  },
+  "login": {
+    "completed": true,
+    "roles": [
+      {
+        "role": "admin",
+        "real_db_login": true,
+        "wrong_password_rejected": true,
+        "anonymous_api_status": 401,
+        "admin_status": 200,
+        "reload_restored": true,
+        "assessment_page_loaded": true,
+        "logout_revoked": true,
+        "expired_session_cleared": true,
+        "page_errors": 0
+      },
+      {
+        "role": "worker",
+        "real_db_login": true,
+        "wrong_password_rejected": true,
+        "anonymous_api_status": 401,
+        "admin_status": 403,
+        "reload_restored": true,
+        "assessment_page_loaded": true,
+        "logout_revoked": true,
+        "expired_session_cleared": true,
+        "page_errors": 0
+      }
+    ],
+    "passwords_recorded": false
+  },
+  "existing_workflow": {
+    "completed": true,
+    "actual_e5_and_model": true,
+    "synthetic_records": true,
+    "new_event_types_added": false,
+    "stage": "complete",
+    "assessment_id": "assessment_4c59dc35b08b4306a3e48cd432192b45",
+    "tbm_id": "tbm_c33377273fff4d87b430806184222196",
+    "tbm_v4_kpi_funnel_verified": true,
+    "telemetry": {
+      "database_events": 39,
+      "exact_ids_preserved": true,
+      "failed_batch_recovered": true,
+      "duplicate_retry_no_new_rows": true,
+      "flow_versions": [
+        "assessment-v3-verification",
+        "tbm-v4-verification"
+      ],
+      "ui_version": "2c2b7ab64f0fd64a60d282dbad2be1204548548c-dirty",
+      "page_ids": [
+        "assessment_input",
+        "assessment_draft",
+        "assessment_review",
+        "tbm_basic_info",
+        "tbm_work_info",
+        "tbm_education_review"
+      ],
+      "button_targets": [
+        "search_hazards",
+        "generate_draft",
+        "next_draft_section",
+        "go_to_review",
+        "check_assessment",
+        "save_assessment",
+        "next_basic_info",
+        "prepare_education",
+        "generate_education",
+        "download_tbm_pptx"
+      ],
+      "summary_verified": true,
+      "error_statuses": []
+    },
+    "excel_downloaded": true,
+    "tbm_pptx_downloaded": true,
+    "saved_snapshot_verified": true,
+    "false_completion_on_failed_save": false
+  }
+}
