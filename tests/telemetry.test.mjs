@@ -21,7 +21,7 @@ test('one attempt follows A-B-C-D, repeated mount does not duplicate entry, succ
  assert.equal(new Set(delivered.map(e=>e.attempt_id)).size,1);
  assert.equal(delivered.at(-1).event_type,'flow_complete');
  assert.equal(delivered.at(-1).elapsed_ms,500);
- assert(delivered.every(e=>e.flow_version==='assessment-v2-verification'));
+ assert(delivered.every(e=>e.flow_version==='assessment-v3-verification'));
  assert(delivered.every((e,i)=>e.event_index===i+1));
  t.enter('assessment','a');await t.flush();assert.notEqual(delivered.at(-1).attempt_id,delivered[0].attempt_id);
 });
@@ -30,7 +30,7 @@ test('hidden time is elapsed only, waits are cumulative and do not double count'
  const {tracker:t,delivered,advance}=setup();t.enter('assessment','a');advance(1000);
  t.setActive(false);advance(5000);t.setActive(true);
  await t.waitFor(async()=>{advance(2000);});t.heartbeat();await t.flush();
- const e=delivered.at(-1);assert.equal(e.elapsed_ms,8000);assert.equal(e.active_ms,3000);assert.equal(e.wait_ms,2000);
+ const e=delivered.at(-1);assert.equal(e.elapsed_ms,8000);assert.equal(e.active_ms,1000);assert.equal(e.wait_ms,2000);
  assert(!delivered.some(e=>e.outcome==='abandoned'));
 });
 

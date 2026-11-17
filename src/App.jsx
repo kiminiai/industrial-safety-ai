@@ -14,6 +14,7 @@ import FieldReviewPage from './pages/FieldReviewPage';
 import ObservationSessionPage from './pages/ObservationSessionPage';
 import TBMPage from './pages/TBMPage';
 import LoginPage from './pages/LoginPage';
+import KpiMeasurementPage from './pages/KpiMeasurementPage';
 
 import { connectBackend, errorMessage, restoreSession } from './api/connection';
 import './styles/api-integration.css';
@@ -79,6 +80,7 @@ export default function App() {
                 <Route path="/assessments/:id/reviews/:version" element={<FieldReviewPage />} />
                 <Route path="/observations/new" element={<ObservationSessionPage />} />
                 <Route path="/tbm" element={<TBMPage />} />
+                <Route path="/kpi" element={<KpiMeasurementPage />} />
             </Route>
 
             {/* 잘못된 경로 */}

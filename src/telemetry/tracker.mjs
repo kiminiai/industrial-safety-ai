@@ -21,7 +21,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
         const time = now(), delta = Math.max(0, time - current.last);
         current.last = time;
         current.elapsed = Math.min(86400000, current.elapsed + delta);
-        if (active) current.active = Math.min(current.elapsed, current.active + delta);
+        if (active && !current.waiting) current.active = Math.min(current.elapsed, current.active + delta);
         if (current.waiting) current.wait = Math.min(current.elapsed, current.wait + delta);
     }
 
@@ -127,8 +127,8 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
         exit();
         let a = state.attempts[flow];
         const version = flow === 'assessment'
-            ? 'assessment-v2-' + group
-            : flow + '-v1-' + group;
+            ? 'assessment-v3-' + group
+            : flow + '-v3-' + group;
         if (fresh || !a || a.ui !== uiVersion || a.version !== version || (a.closed && !resume)) {
             a = {id: uuid(), index: 0, version, ui: uiVersion, closed: false};
             state.attempts[flow] = a;
@@ -235,6 +235,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
                 lost: state.lost,
                 current: current?.step ?? null,
                 flow: current?.flow ?? null
+                ,attemptId: current?.attempt?.id ?? null
             };
         }
     };

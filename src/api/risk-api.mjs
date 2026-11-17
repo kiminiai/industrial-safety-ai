@@ -216,6 +216,10 @@ export function createRiskApi({
             });
         },
         ready: (o = {}) => request('GET', '/ready', {...o, authenticated: false}),
+        linkAttempt: (v, o = {}) => request('POST', `${p}/telemetry/attempt-links`, {...o, body: object(v)}),
+        calculateKpi: (v, o = {}) => request('POST', `${p}/admin/kpi/calculate`, {...o, body: object(v)}),
+        saveKpiPacket: (i, v, o = {}) => request('PUT', `${p}/admin/kpi/packets/${id(i)}`, {...o, body: object(v)}),
+        getKpiPacket: (i, o = {}) => request('GET', `${p}/admin/kpi/packets/${id(i)}`, o),
         capabilities: (o = {}) => request('GET', `${p}/capabilities`, o),
         summary: (o = {}) => request('GET', `${p}/data/summary`, o),
         listSites: (q = {}, o = {}) => request('GET', `${p}/sites`, {...o, query: page(q)}),

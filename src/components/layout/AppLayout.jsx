@@ -11,7 +11,7 @@ function AppLayout() {
     if(!['/assessment/new','/assessment/draft','/assessment/confirm','/tbm'].includes(pathname))telemetry.leave();
   },[pathname]);
   return (
-    <div className="app-frame">
+    <div className={`app-frame${pathname === '/kpi' ? ' kpi-frame' : ''}`}>
       <Sidebar />
 
       <div className="main-area">

@@ -16,6 +16,7 @@ const menuItems = [
   { name: "위험성 평가 작성", path: "/assessment/new", icon: ClipboardPenLine },
   { name: "평가표 목록", path: "/assessments", icon: FolderOpen },
   { name: "TBM 자료 생성", path: "/tbm", icon: Presentation },
+  { name: "KPI 측정·검증", path: "/kpi", icon: Timer },
 ];
 
 function Sidebar() {
@@ -40,6 +41,7 @@ function Sidebar() {
 
       <nav className="sidebar-nav">
         {(capabilities()?.field_observations?.enabled ? [...menuItems,{name:'작업 관찰 시작',path:'/observations/new',icon:Timer}] : menuItems).map((item) => {
+          if (item.path === '/kpi' && sessionStorage.getItem('userRole') !== 'admin') return null;
           const Icon = item.icon;
 
           return (

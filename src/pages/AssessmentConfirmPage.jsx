@@ -20,6 +20,23 @@ export default function AssessmentConfirmPage() {
     const [error, setError] = useState('');
     const [ack, setAck] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
+    const [savedResult, setSavedResult] = useState(null);
+    const [linkWarning, setLinkWarning] = useState('');
+
+    async function linkSaved(saved, attemptId) {
+        if (!attemptId) return;
+        await telemetry.flush();
+        if (telemetry.status().pending || telemetry.status().lost) {
+            throw new Error('측정 이벤트 전송을 확인한 뒤 다시 연결해 주세요.');
+        }
+        await telemetry.wait(() => getApi().linkAttempt({attempt_id: attemptId, assessment_id: saved.assessment_id,
+            assessment_version: saved.version}));
+    }
+
+    function showSaved(saved, message = '') {
+        navigate('/assessments', {state: {savedId: saved.assessment_id,
+            message: message || '서버에 저장했습니다. 버전 ' + saved.version}});
+    }
 
     // 퍼널 4단계: 최종 검토 화면 진입
     useEffect(() => {
@@ -70,7 +87,7 @@ export default function AssessmentConfirmPage() {
 
     // 최종 저장
     async function save() {
-        if (!checks || !ack || busy) return;
+        if (!checks || !ack || busy || savedResult) return;
 
         setBusy(true);
         setError('');
@@ -105,17 +122,21 @@ export default function AssessmentConfirmPage() {
                     )
             );
 
+            // A saved result is retained separately: retrying measurement must never save twice.
+            const attemptId = telemetry.status().attemptId;
+            setSavedResult({saved, attemptId});
+            try {
+                await linkSaved(saved, attemptId);
+            } catch (reason) {
+                setLinkWarning('평가표 저장은 완료됐습니다. 측정 연결만 재시도하세요. ' + reason.message);
+                return;
+            }
             // 최종 저장 상태일 때 퍼널 완료
             if (saved.document_state === 'saved') {
                 telemetry.finish('assessment');
             }
 
-            navigate('/assessments', {
-                state: {
-                    savedId: saved.assessment_id,
-                    message: '서버에 저장했습니다. 버전 ' + saved.version
-                }
-            });
+            showSaved(saved);
         } catch (e) {
             setError(errorMessage(e));
         } finally {
@@ -141,6 +162,21 @@ export default function AssessmentConfirmPage() {
                     위험성 평가 내용을 확인한 후 저장 상태를 선택해 주세요.
                 </p>
             </div>
+            {linkWarning && <section role="alert" className="api-notice">
+                <p>{linkWarning}</p>
+                <button disabled={busy} onClick={async () => {
+                    setBusy(true);
+                    try {
+                        await linkSaved(savedResult.saved, savedResult.attemptId);
+                        if (savedResult.saved.document_state === 'saved') telemetry.finish('assessment');
+                        showSaved(savedResult.saved);
+                    } catch (reason) {setLinkWarning('평가표는 저장됐습니다. 측정 연결 재시도 실패: ' + reason.message);}
+                    finally {setBusy(false);}
+                }}>측정 연결만 재시도</button>
+                <button onClick={() => showSaved(savedResult.saved, '평가표 저장 완료. 측정 연결은 미완료입니다.')}>
+                    연결 미완료 상태로 목록 이동
+                </button>
+            </section>}
 
             <section className="confirm-info-card">
                 <div className="confirm-info-title">
