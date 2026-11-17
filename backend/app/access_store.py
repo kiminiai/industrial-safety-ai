@@ -79,6 +79,25 @@ attempt_links=Table('service_attempt_links',metadata,
     Column('created_at',Integer,nullable=False),**OPTS)
 
 
+work_items=Table('service_work_items',metadata,
+    Column('kind',String(20),primary_key=True),Column('work_id',String(64),primary_key=True),
+    Column('version',Integer,nullable=False),Column('payload_json',BIG,nullable=False),
+    Column('assignee_user_id',String(64),ForeignKey(users.c.user_id)),Column('state',String(40),nullable=False),
+    Column('request_assessment_id',String(120)),
+    UniqueConstraint('kind','request_assessment_id',name='uq_work_request_assessment'),
+    Column('created_by',String(64),ForeignKey(users.c.user_id),nullable=False),
+    Column('updated_at',Integer,nullable=False),**OPTS)
+Index('ix_work_assignment',work_items.c.kind,work_items.c.assignee_user_id,work_items.c.updated_at)
+work_events=Table('service_work_events',metadata,
+    Column('user_id',String(64),ForeignKey(users.c.user_id),primary_key=True),
+    Column('request_key',String(100),primary_key=True),Column('request_hash',String(64),nullable=False),
+    Column('kind',String(20),nullable=False),Column('work_id',String(64),nullable=False),
+    Column('version',Integer,nullable=False),Column('operation',String(40),nullable=False),
+    Column('received_at',Integer,nullable=False),Column('response_json',BIG,nullable=False),
+    ForeignKeyConstraint(['kind','work_id'],['service_work_items.kind','service_work_items.work_id']),
+    UniqueConstraint('kind','work_id','version',name='uq_work_item_revision'),**OPTS)
+
+
 def password_hash(password):
     if not isinstance(password,str) or not 12<=len(password)<=256:
         raise ValueError('Password must contain 12–256 characters')

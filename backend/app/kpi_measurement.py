@@ -149,7 +149,7 @@ class TraceTrial(StrictModel):
 
 class MeasurementPacket(StrictModel):
     protocol_version: Code
-    cohort: Literal['verification', 'internal-roleplay', 'field']
+    cohort: Literal['verification', 'internal-roleplay', 'field', 'unclassified']
     as_of: Stamp
     trials: Annotated[list[WritingTrial], Field(max_length=2000)] = Field(default_factory=list)
     workflows: Annotated[list[Workflow], Field(max_length=2000)] = Field(default_factory=list)

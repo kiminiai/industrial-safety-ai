@@ -27,7 +27,7 @@ def validate(data):
     tables=data['tables']
     expected=set(metadata.tables)
     optional={'service_tbm_input_drafts','service_step_events','service_event_context',
-              'service_kpi_packets','service_attempt_links'}
+              'service_kpi_packets','service_attempt_links','service_work_items','service_work_events'}
     if not isinstance(tables,dict) or not expected-optional <= set(tables) <= expected:
         raise ValueError('Backup tables differ')
     # Older v2 backups predate drafts/events. Verify their original checksum,
@@ -48,12 +48,15 @@ def validate(data):
         keys=[tuple(c.name for c in table.primary_key.columns)]
         keys += [tuple(c.name for c in constraint.columns) for constraint in table.constraints if isinstance(constraint,UniqueConstraint)]
         for key in keys:
-            values=[tuple(row[k] for k in key) for row in rows]
+            # SQL UNIQUE permits repeated keys containing NULL (unsubmitted
+            # requests have no assessment yet). Primary keys cannot be NULL.
+            values=[tuple(row[k] for k in key) for row in rows if all(row[k] is not None for k in key)]
             if len(set(values))!=len(values):raise ValueError('Duplicate key in backup')
         for fk in table.foreign_key_constraints:
             target=fk.elements[0].column.table.name
             allowed={tuple(row[e.column.name] for e in fk.elements) for row in tables[target]}
-            if any(tuple(row[e.parent.name] for e in fk.elements) not in allowed for row in rows):
+            if any(tuple(row[e.parent.name] for e in fk.elements) not in allowed for row in rows
+                   if all(row[e.parent.name] is not None for e in fk.elements)):
                 raise ValueError('Missing referenced row')
     if any(row['role'] not in ('admin','worker') or row['active'] not in (0,1) for row in tables['service_users']):
         raise ValueError('Invalid access role')
