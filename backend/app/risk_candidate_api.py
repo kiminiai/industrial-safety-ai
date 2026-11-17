@@ -7,6 +7,8 @@ from .e5_search import AnalysisE5Search
 from .errors import DomainError
 from .search_service import retrieve
 from .retrieval_evidence import build_evidence,ANALYST_COMMIT,EVIDENCE_BLOB
+from .search_quality import candidate_trace,evidence_guidance
+from .external_references import find_external_references
 
 CONTRACT_VERSION='risk-candidates-v1'
 class RiskCandidateRequest(BaseModel):
@@ -71,6 +73,7 @@ def risk_candidates(repo,search,request):
             if evidence[field+'_evidence_status']=='not_found_in_pool':
                 item['review_flags'].append(field.upper()+'_NOT_FOUND_IN_POOL')
         items.append(item)
+        item['evidence_guidance']=evidence_guidance(item['evidence_bundle'])
     body={'contract_version':CONTRACT_VERSION,'result_stage':'risk_candidate_recommendation',
           'query':request.query,'search_identity':identity,'search_fingerprint':fingerprint,
           'items':items,'state':'results' if items else 'no_results',
@@ -87,6 +90,8 @@ def risk_candidates(repo,search,request):
                        'automatic_relevance_filter_applied':False},
           'quality_validated':False,'semantic_dedup_applied':False,'whitespace_dedup_applied':True,
           'notice':'E5 검색 상위 20개 문서에서 공백 차이만 통합한 위험요인 후보 최대 5개입니다. 대표·보조 문서의 조치는 별도이며 검색 점수는 위험등급이나 안전성 판정이 아닙니다.'}
+    body['diagnostics']=candidate_trace(raw['items'],groups,eligible,eligible[:5])
+    body['external_references']=find_external_references(request.query)
     body['snapshot_id']=digest(body)
     return body
 
