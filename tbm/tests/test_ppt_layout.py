@@ -17,13 +17,15 @@ class FieldLayout(unittest.TestCase):
 
     def test_risk_and_measures_are_in_same_editable_table_row(self):
         data=self.snapshot();deck=Presentation(io.BytesIO(build_field_pptx(data)))
-        table=next(s.table for slide in deck.slides for s in slide.shapes if s.has_table)
-        self.assertEqual(len(table.columns),4)
-        for i,card in enumerate(data['lesson']['cards'],1):
-            self.assertEqual(table.cell(i,1).text,card['scenario'])
-            self.assertEqual(table.cell(i,2).text,card['check'])
-            self.assertIn(card['method'],table.cell(i,3).text)
-        self.assertEqual(len(deck.slides),5)
+        tables=[s.table for slide in deck.slides for s in slide.shapes if s.has_table]
+        self.assertEqual(len(tables),len(data['lesson']['cards']))
+        for table,card in zip(tables,data['lesson']['cards']):
+            self.assertEqual(len(table.columns),4)
+            self.assertEqual(len(table.rows),2)
+            self.assertEqual(table.cell(1,1).text,card['scenario'])
+            self.assertEqual(table.cell(1,2).text,card['check'])
+            self.assertIn(card['method'],table.cell(1,3).text)
+            self.assertGreaterEqual(table.rows[1].height,4*914400)
         pictures=[s for slide in deck.slides for s in slide.shapes if s.shape_type==13]
         self.assertEqual(len(pictures),1)
         self.assertIn('forklift_loading',pictures[0].name)

@@ -14,15 +14,13 @@ from tbm_reference_mvp.service import create_app
 class Provider:
     model = 'test-only'
     async def json_chat(self, *args):
-        if args[1].get('task')=='select_tbm_actions':
+        if args[1].get('task')=='select_work_safety_actions':
             return json.dumps({'action_ids':[next(iter(args[1]['actions']))]})
-        if args[1].get('task')=='compose_tbm_lesson':
-            ref=args[1]['sources'][0]
-            return json.dumps({'cards':[{'stage':'작업 전 점검','scenario':'작업 전 점검이 누락되면 사고 위험이 있습니다.',
-                'check':args[1].get('check_candidates',{}).get(ref['safe_actions'][0],'작업 시작 전에 원문 점검사항을 확인합니다.'),'method':ref['safe_actions'][0],
-                'question':'오늘 작업에서 해당 점검사항을 확인했습니까?','reference_id':ref['id']}],
-                'missing_information':[]})
-        if args[1].get('task')=='audit_tbm_lesson':
+        if args[1].get('task')=='draft_work_briefing_card':
+            return json.dumps({'stage':'작업 전 점검','unsafe_condition':'작업 전 점검이 누락되면','consequence':'사고가 발생할 수 있습니다.',
+                'action_id':next(iter(args[1]['selected_actions'])),
+                'check_target':args[2]['properties']['check_target']['enum'][0]})
+        if args[1].get('task')=='audit_conditional_risk':
             return json.dumps({'checks':[{'card_index':i,'supported':True,'reason':'Synthetic test fixture only'} for i,_ in enumerate(args[1]['cards'])]})
         if 'available_reference_topics' in args[1]:
             return json.dumps({'candidate':'지게차','quote':args[1]['description']})

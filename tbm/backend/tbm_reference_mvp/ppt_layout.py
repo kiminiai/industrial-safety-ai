@@ -7,7 +7,7 @@ from pptx.enum.text import MSO_ANCHOR
 from .visuals import select_visuals
 import json
 
-VERSION='tbm-field-visual-v4'
+VERSION='tbm-field-visual-v5-context'
 NAVY=(23,47,73)
 TEAL=(0,108,114)
 INK=(27,43,57)
@@ -54,7 +54,7 @@ def build_field_pptx(snapshot):
     markers={ref:str(i+1) for i,ref in enumerate(refs)}
     stages={'지게차':['운반·회전·후진','화물 적재'], '크레인':['인양·이동','줄걸이 준비'],
             '컨베이어':['설비 가동·이송','화물 이송·낙하구간']}
-    per_page=1 if any(len(c['method'])>120 for c in cards) else 2
+    per_page=1  # Keep generated conditions and source methods readable without clipping.
     for start in range(0,len(cards),per_page):
         s=slide('오늘 작업의 위험과 안전대책',len(deck.slides)+1)
         chunk=cards[start:start+per_page]
@@ -75,7 +75,7 @@ def build_field_pptx(snapshot):
                 cell.margin_left=cell.margin_right=Inches(.14);cell.margin_top=cell.margin_bottom=Inches(.13)
                 cell.vertical_anchor=MSO_ANCHOR.TOP
                 for p in cell.text_frame.paragraphs:
-                    p.font.name='맑은 고딕';p.font.size=Pt(16 if i==0 else 18);p.font.bold=i==0 or j==0
+                    p.font.name='맑은 고딕';p.font.size=Pt(16 if i==0 else (15 if len(cell.text)>210 else 18));p.font.bold=i==0 or j==0
                     p.font.color.rgb=RGBColor(*( (255,255,255) if i==0 else INK));p.space_after=Pt(4)
         text(s,.5,6.4,12.2,.4,'단계별 참고 항목입니다. 실제 작업 순서·현장 조치 상태는 담당자가 확인합니다.',12,TEAL)
 

@@ -37,7 +37,7 @@ $process=Start-Process -FilePath (Resolve-Path -LiteralPath $Python).Path -Argum
 for ($attempt=0; $attempt -lt 20; $attempt++) {
     try {
         $status=Invoke-RestMethod -Uri 'http://127.0.0.1:8051/api/status' -TimeoutSec 2
-        if ($status.database -eq 'mysql' -and $status.intake_prompt_version -eq 'tbm-condition-dialogue-v2' -and $status.model -eq $ModelAlias -and $status.education_prompt_version -eq 'tbm-rag-composition-v9') {
+        if ($status.database -eq 'mysql' -and $status.intake_prompt_version -eq 'tbm-condition-dialogue-v2' -and $status.model -eq $ModelAlias -and $status.education_prompt_version -eq 'tbm-rag-composition-v12-context') {
             $listener=Get-NetTCPConnection -LocalPort 8051 -State Listen
             $actual=Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
             if (-not $actual.CommandLine.Contains((Join-Path $tbmRoot 'run.py'))) { throw 'TBM listener command mismatch.' }

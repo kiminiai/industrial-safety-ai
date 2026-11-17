@@ -1,0 +1,161 @@
+{
+  "date": "2026-11-17",
+  "phase": "pre_deployment",
+  "real_model": true,
+  "manual_education_edit": false,
+  "expert_validated": false,
+  "unit_tests_passed": 71,
+  "runtime": {
+    "database": "mysql",
+    "documents": 9,
+    "passages": 29,
+    "model": "tbm-qwen7b-q4km",
+    "prompt_version": "tbm-reference-condition-v1",
+    "intake_prompt_version": "tbm-condition-dialogue-v2",
+    "runtime_code_sha256": "b67487a3a2bf463c4c61785a378aa832626a7107634e38e0c8190cc31ec2011d",
+    "education_prompt_version": "tbm-rag-composition-v12-context",
+    "generation_mode": "공식 원문 + 근거 연결 LLM 제안 + 사용자 편집",
+    "meeting_completed": false
+  },
+  "source_sha256": "b9532b197af2002242ec1ebe30a0fd0722dd90e92475938a5af092584538cc92",
+  "cases": [
+    {
+      "scenario": 1,
+      "name": "이동식_선반_재고정리",
+      "passed": true,
+      "document_id": "12844082-c7a0-4b15-982a-6c4b04317e00",
+      "version": 1,
+      "slides": 8,
+      "images": 1,
+      "diagram": "manual_carry",
+      "pptx_sha256": "cfb53cf081943587c03bcedde07396ff7c041d908aeeda712f189e9aa5109930",
+      "elapsed_seconds": 159.5,
+      "idempotent_retry_verified": true,
+      "card_attempts": [
+        1,
+        1,
+        1
+      ],
+      "generated_fields": [
+        "stage",
+        "scenario"
+      ],
+      "field_origins": {
+        "stage": "model",
+        "scenario": "model_condition_and_consequence",
+        "question": "model_selected_source_check_target_with_service_grammar"
+      },
+      "condition_quotes_verified": true,
+      "automatic_audit": {
+        "checks": [
+          {
+            "card_index": 0,
+            "supported": true,
+            "reason": "물품 중량, 취급빈도, 운반거리, 운반속도 등에 따라 작업 시간과 휴식 시간이 적정하게 배분되어야 하므로, 근로자의 신체 부담이 증가할 수 있다."
+          },
+          {
+            "card_index": 1,
+            "supported": true,
+            "reason": "원문은 무게중심을 낮추거나 대상물에 몸을 밀착하도록 하는 등 근로자에게 신체의 부담을 줄일 수 있는 자세를 알려야 한다고 명시하고 있어, 무게중심을 낮추지 않고, 대상물에 몸을 밀착하지 않으면 근로자의 신체 부담이 증가할 수 있다는 예상 결과는 원문과 직접 관련된다."
+          },
+          {
+            "card_index": 2,
+            "supported": true,
+            "reason": "물품 중량이 과도하게 크면 근로자의 목이나 허리 등에 무리한 부담을 줄 수 있으며, 원문은 이를 방지하기 위해 노력해야 한다는 것을 명시하고 있다."
+          }
+        ]
+      },
+      "rendered_visual_review": true
+    },
+    {
+      "scenario": 2,
+      "name": "수동_대차_물품운반",
+      "passed": true,
+      "document_id": "4379f1de-448c-43a1-9fa5-c7507c5b9081",
+      "version": 1,
+      "slides": 8,
+      "images": 1,
+      "diagram": "handcart_transport",
+      "pptx_sha256": "7266bb6d191bbb09fc69f96e6ea02e4929dffc97e20d1545a4a3c484ecdc0a92",
+      "elapsed_seconds": 180.4,
+      "idempotent_retry_verified": true,
+      "card_attempts": [
+        1,
+        1,
+        1
+      ],
+      "generated_fields": [
+        "stage",
+        "scenario"
+      ],
+      "field_origins": {
+        "stage": "model",
+        "scenario": "model_condition_and_consequence",
+        "question": "model_selected_source_check_target_with_service_grammar"
+      },
+      "condition_quotes_verified": true,
+      "automatic_audit": {
+        "checks": [
+          {
+            "card_index": 0,
+            "supported": true,
+            "reason": "원문은 적재물의 무게중심이 아래로 낮게 유지되어야 하며, 손수레 운전 시 적재물이 흔들리지 않도록 주의해야 한다."
+          },
+          {
+            "card_index": 1,
+            "supported": true,
+            "reason": "원문은 적재물의 무게가 어느 한 방향에 편중되지 않도록 하여 시야를 가리지 않는 높이로 적재해야 한다고 명시하고 있습니다. 가정 조건과 일치합니다."
+          },
+          {
+            "card_index": 2,
+            "supported": true,
+            "reason": "원문은 구르기 쉬운 하물을 운반 도중에 굴러 떨어지지 않도록 고정하라고 명시하고 있습니다."
+          }
+        ]
+      },
+      "rendered_visual_review": true
+    },
+    {
+      "scenario": 3,
+      "name": "롤테이너_운반적재",
+      "passed": true,
+      "document_id": "f27b7894-3c82-421d-8087-e6c49f2495db",
+      "version": 1,
+      "slides": 6,
+      "images": 1,
+      "diagram": "rolltainer_loading",
+      "pptx_sha256": "08c648658bfbcd284fbb1b6a1535c410c216a36322a8e279a0c5456bb6413c6a",
+      "elapsed_seconds": 199.2,
+      "idempotent_retry_verified": true,
+      "card_attempts": [
+        3,
+        1
+      ],
+      "generated_fields": [
+        "stage",
+        "scenario"
+      ],
+      "field_origins": {
+        "stage": "model",
+        "scenario": "model_condition_and_consequence",
+        "question": "model_selected_source_check_target_with_service_grammar"
+      },
+      "condition_quotes_verified": true,
+      "automatic_audit": {
+        "checks": [
+          {
+            "card_index": 0,
+            "supported": true,
+            "reason": "원문은 무게 중심을 고려하여 화물을 고르게 적재해야 한다는 안전수칙을 제시하고 있습니다. 따라서 무게 중심을 고려하지 않고 화물을 불균형하게 적재하면 롤테이너가 흔들림을 일으켜 안전성이 저하될 수 있다는 예상 결과는 원문과 직접 관련됩니다."
+          },
+          {
+            "card_index": 1,
+            "supported": true,
+            "reason": "원문은 최대 적재 하중을 고려하여 화물을 적재해야 한다는 내용으로, 가정 조건에서 화물 중량이 허용하중을 초과할 경우 롤테이너가 과부하되어 안전성이 저하될 수 있다는 예상 결과와 직접적으로 관련되어 있다."
+          }
+        ]
+      },
+      "rendered_visual_review": true
+    }
+  ]
+}

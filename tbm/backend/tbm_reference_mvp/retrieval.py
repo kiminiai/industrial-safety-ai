@@ -38,17 +38,19 @@ def retrieve(work,sources,limit=5):
         for match in re.finditer(pattern,work):
             tail=work[match.end():match.end()+20]
             if not re.match(r'\s*(?:작업)?(?:은|는|을|를|이|가)?\s*(?:없|없이|아니|아님|미실시|미사용|안\s*함|하지\s*않)',tail):topics.add(tag)
-    manual=bool(re.search('손수레|수작업|손으로|인력|손수레|핸드카트',work))
+    manual='손수레' in equipment or bool(re.search('수작업|손으로|인력',work))
+    lifting=bool(re.search(r'(?:손으로|수작업|인력).{0,30}(?:들어|들고)',work))
     result=[];query=Counter(tokens(work+' '+' '.join(equipment)))
     for row in sources:
         if row['kind'] not in ('자율점검','안전작업지침'):continue
         tag=row['tag']
         if tag=='인력운반' and not manual:continue
-        if tag=='손수레' and '손수레' not in work and '핸드카트' not in work:continue
+        if tag=='손수레' and tag not in equipment:continue
         if tag not in ('인력운반','손수레') and tag not in equipment|topics:continue
         counts=Counter(tokens(row['title']+' '+row['text']))
         score=sum(min(n,counts[t])*(1+math.log(1+len(sources))) for t,n in query.items() if t in counts)
         score/=1+len(row['text'])/600
         if tag in work or tag in equipment:score+=8
-        if score>0:result.append({**row,'retrieval_score':round(score,3),'selectable':True})
-    return sorted(result,key=lambda r:(-r['retrieval_score'],r['id']))[:limit]
+        focused=lifting and tag=='인력운반' and bool(re.search(r'근골격계|신체의 부담|취급빈도',row['text']))
+        if score>0:result.append({**row,'retrieval_score':round(score,3),'work_action_match':focused,'selectable':True})
+    return sorted(result,key=lambda r:(-int(r['work_action_match']),-r['retrieval_score'],r['id']))[:limit]

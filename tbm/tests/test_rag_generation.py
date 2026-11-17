@@ -12,13 +12,12 @@ class Provider:
     deny=False
     invalid_action=False
     async def json_chat(self,system,context,schema):
-        if context['task']=='select_tbm_actions':
+        if context['task']=='select_work_safety_actions':
             return json.dumps({'action_ids':[next(iter(context['actions']))]})
-        if context['task']=='compose_tbm_lesson':
-            ref=context['sources'][0]
-            return json.dumps({'cards':[{'stage':'물품 운반 준비','scenario':'통로에 장애물이 있으면 운반 중 부딪힘 위험이 있습니다.',
-                'check':'작업 전에 운반 통로와 장애물을 확인합니다.','method':'근거에 없는 작업을 실행한다.' if self.invalid_action else ref['safe_actions'][0],
-                'question':'오늘 운반 경로에 장애물이 있는지 확인했습니까?','reference_id':ref['id']}],'missing_information':[]})
+        if context['task']=='draft_work_briefing_card':
+            return json.dumps({'stage':'물품 운반 준비','unsafe_condition':'통로에 장애물이 있으면','consequence':'운반 중 부딪힐 수 있습니다.',
+                'action_id':'foreign-action' if self.invalid_action else next(iter(context['selected_actions'])),
+                'check_target':schema['properties']['check_target']['enum'][0]})
         return json.dumps({'checks':[{'card_index':0,'supported':not self.deny,'reason':'explicit test audit result'}]})
 
 class RagService(unittest.TestCase):
@@ -63,7 +62,7 @@ class RagService(unittest.TestCase):
         class InitiallyMalformed(Provider):
             attempts=0
             async def json_chat(self,system,context,schema):
-                if context['task']=='compose_tbm_lesson':
+                if context['task']=='draft_work_briefing_card':
                     self.attempts+=1
                     if self.attempts==1:return '{invalid JSON'
                     self.recovery=context
@@ -129,6 +128,34 @@ class RagService(unittest.TestCase):
             validate(Composition(cards=[card],missing_information=[]),'물류창고 용접 작업',[ref])
         card['scenario']='화기작업 중 불꽃과 불티가 비산되면 주변 작업자가 노출될 위험이 있습니다.'
         validate(Composition(cards=[card],missing_information=[]),'물류창고 용접 작업',[ref])
+
+    def test_decoder_does_not_truncate_korean_at_character_limits(self):
+        class CheckDecoder(Provider):
+            async def json_chat(self,system,context,schema):
+                if context['task']=='draft_work_briefing_card':
+                    for field in ('stage','unsafe_condition','consequence','check_target'):
+                        for key in ('pattern','minLength','maxLength'):
+                            assert key not in schema['properties'][field]
+                return await super().json_chat(system,context,schema)
+        ref=next(r for r in self.rows if r['id']=='transport-2020-26-a3')
+        lesson=asyncio.run(compose_lesson(CheckDecoder(),'수작업으로 상자 운반',[ref]))
+        self.assertTrue(lesson['ready'])
+
+    def test_audit_can_only_judge_the_one_card_actually_submitted(self):
+        class CheckAudit(Provider):
+            async def json_chat(self,system,context,schema):
+                if context['task']=='audit_conditional_risk':
+                    assert len(context['cards'])==1
+                    assert 'hypothetical_condition' in context['cards'][0]
+                    assert 'predicted_outcome' in context['cards'][0]
+                    assert 'question' not in context['cards'][0]
+                    assert schema['properties']['checks']['minItems']==1
+                    assert schema['properties']['checks']['maxItems']==1
+                    assert schema['$defs']['AuditItem']['properties']['card_index']['enum']==[0]
+                return await super().json_chat(system,context,schema)
+        ref=next(r for r in self.rows if r['id']=='transport-2020-26-a3')
+        lesson=asyncio.run(compose_lesson(CheckAudit(),'수작업으로 상자 운반',[ref]))
+        self.assertTrue(lesson['ready'])
 
     def test_local_model_configuration_rejects_external_endpoint(self):
         with patch.dict('os.environ',{'TBM_MVP_OLLAMA_ENDPOINT':'https://external.example/api/chat'}):

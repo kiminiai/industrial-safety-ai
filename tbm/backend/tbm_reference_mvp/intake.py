@@ -42,7 +42,8 @@ async def guess_equipment(provider,answer,definitions):
 def equipment_tags(work):
     tags=set()
     for tag,pattern in {'지게차':'지게차|forklift|포크리프트','컨베이어':'컨베이어|컨베어|conveyor','크레인':'크레인|crane',
-                        '롤테이너':'롤테이너|롤케이지|롤박스|rolltainer|roll cage'}.items():
+                        '롤테이너':'롤테이너|롤케이지|롤박스|rolltainer|roll cage',
+                        '손수레':r'손수레|핸드카트|수동\s*운반\s*대차|수동\s*대차|handcart'}.items():
         for match in re.finditer(pattern,work,re.I):
             tail=work[match.end():match.end()+35]
             before=work[max(0,match.start()-20):match.start()]
