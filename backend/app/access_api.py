@@ -43,7 +43,7 @@ class UserAccessUpdate(StrictModel):
 
 
 def install_access_routes(api,repo,store,*,team_identity_secret=None,password_login_enabled=False,
-                          password_login_required=False,enforce_user_auth=False):
+                          password_login_required=False,enforce_user_auth=False,tbm_preparation_enabled=False):
     def available():
         if store is None:raise DomainError('AUTH_NOT_CONFIGURED','사용자 인증 API가 설정되지 않았습니다.',503)
         return store
@@ -67,6 +67,10 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
     install_kpi_storage(api,available,actor,admin,repo)
     from .kpi_funnel import install_routes as install_kpi_funnel
     install_kpi_funnel(api,available,admin)
+    from .kpi_compare import install_routes as install_kpi_compare
+    install_kpi_compare(api,available,admin)
+    from .kpi_tbm_context import install_routes as install_kpi_tbm_context
+    install_kpi_tbm_context(api,repo,admin,tbm_preparation_enabled)
     from .tbm_input_drafts import install_input_drafts
     install_input_drafts(api,available,actor)
 

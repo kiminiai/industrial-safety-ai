@@ -198,7 +198,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
 
     api=APIRouter(prefix='/api/v1',dependencies=[Depends(guard)])
     install_access_routes(api,repo,access_store,team_identity_secret=team_identity_secret,password_login_enabled=password_login_enabled,
-                          password_login_required=password_login_required,enforce_user_auth=enforce_user_auth)
+                          password_login_required=password_login_required,enforce_user_auth=enforce_user_auth,
+                          tbm_preparation_enabled=tbm_enabled)
     @api.get('/capabilities')
     def capabilities():
         return {'backend_commit':startup_commit,
@@ -211,6 +212,13 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                     'roles':['admin','worker'],'notifications':'in_app_and_sse' if access_store is not None else 'disabled',
                     'browser_os_push':False,'workspace_url':'/api/v1/workspace' if access_store is not None else None,
                     'connection_contract':'workspace-v1' if access_store is not None else None},
+                'kpi_measurement':{'configured':access_store is not None,'administrator_only':True,
+                    'calculate_url':'/api/v1/admin/kpi/calculate',
+                    'funnel_comparison_url':'/api/v1/admin/kpi/funnel/compare',
+                    'funnel_comparison_csv_url':'/api/v1/admin/kpi/funnel/compare.csv',
+                    'tbm_context_enabled':access_store is not None and tbm_enabled,
+                    'tbm_context_url_template':'/api/v1/admin/kpi/tbm/{tbm_id}/revisions/{version}/context',
+                    'automatic_quality_or_approval':False},
                 'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
                 'search':search.status() if isinstance(search,AnalysisBM25Search) else None,
                 'model_connected':draft_provider is not None,'scope':'local_single_team',
