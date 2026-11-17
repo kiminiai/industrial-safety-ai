@@ -1,3 +1,4 @@
+import {accessToken, clearSession, storeSession} from './session.mjs';
 import {createRiskApi, RiskApiError, assessmentUpdatePayload} from './risk-api.mjs';
 import {startTelemetry} from '../telemetry';
 
@@ -11,7 +12,7 @@ export function connectBackend() {
     connecting = Promise.all([api.capabilities(), api.ready()]).then(([capabilities, ready]) => {
         if (ready.status !== 'ready') throw new RiskApiError('저장 서버가 준비 중입니다.');
         connection = {api, capabilities};
-        startTelemetry(capabilities.user_access?.configured === true, api);
+
         return capabilities;
     }).finally(() => {
         connecting = null;
@@ -47,4 +48,28 @@ export function downloadFile(file) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function restoreSession() {
+    if (!accessToken()) { clearSession(); return null; }
+    try {
+        const user = await getApi().currentUser();
+        storeSession(accessToken(), user);
+        startTelemetry(true, getApi());
+        return user;
+    } catch (error) {
+        if (error.status === 401) { clearSession(); return null; }
+        throw error;
+    }
+}
+export async function login(username, password) {
+    const result = await getApi().login(username, password);
+    storeSession(result.access_token, result.user);
+    try { if (!await restoreSession()) throw new Error('로그인 세션을 확인할 수 없습니다. 다시 로그인해 주세요.'); } catch (error) { clearSession(); throw error; }
+}
+export async function logout() {
+    try { await getApi().logout(); }
+    catch (error) { if (error.status !== 401) throw error; }
+    clearSession();
+    window.location.replace('/');
 }

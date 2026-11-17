@@ -1,3 +1,4 @@
+import {logout, errorMessage} from '../../api/connection';
 import {useEffect, useState} from "react";
 import {Bell, UserRound} from "lucide-react";
 import {useNavigate} from "react-router-dom";
@@ -6,6 +7,8 @@ import logo from "../../logo/logo.png";
 
 function Header() {
 
+    const [logoutError, setLogoutError] = useState('');
+    const [loggingOut, setLoggingOut] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [isMyPageOpen, setIsMyPageOpen] = useState(false);
@@ -90,13 +93,11 @@ function Header() {
     };
 
     // 로그아웃
-    const handleLogout = () => {
-        sessionStorage.removeItem("userRole");
-        sessionStorage.removeItem("userId");
-
-        setIsMyPageOpen(false);
-
-        navigate("/");
+    const handleLogout = async () => {
+        if (loggingOut) return;
+        setLoggingOut(true); setLogoutError('');
+        try { await logout(); }
+        catch (error) { setLogoutError(errorMessage(error)); setLoggingOut(false); }
     };
 
     // 읽지 않은 알림 개수
@@ -216,8 +217,9 @@ function Header() {
                         </div>
                     </div>
 
+                    {logoutError && <p role="alert">{logoutError}</p>}
                     <button
-                        className="logout-button"
+                        className="logout-button" disabled={loggingOut}
                         onClick={handleLogout}
                     >
                         로그아웃

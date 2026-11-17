@@ -1,3 +1,4 @@
+import {accessToken} from './api/session.mjs';
 
 import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
@@ -14,10 +15,16 @@ import ObservationSessionPage from './pages/ObservationSessionPage';
 import TBMPage from './pages/TBMPage';
 import LoginPage from './pages/LoginPage';
 
-import { connectBackend, errorMessage } from './api/connection';
+import { connectBackend, errorMessage, restoreSession } from './api/connection';
 import './styles/api-integration.css';
 
 export default function App() {
+    const [, refreshAuth] = useState(0);
+    useEffect(() => {
+        const changed = () => refreshAuth(n => n + 1);
+        window.addEventListener('safemate-auth-changed', changed);
+        return () => window.removeEventListener('safemate-auth-changed', changed);
+    }, []);
     const [connected, setConnected] = useState(false);
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
@@ -26,6 +33,7 @@ export default function App() {
         let active = true;
 
         connectBackend()
+            .then(() => restoreSession())
             .then(() => {
                 if (active) setConnected(true);
             })
@@ -61,7 +69,7 @@ export default function App() {
     return (
         <Routes>
             <Route path="/" element={<LoginPage />} />
-            <Route element={<AppLayout />}>
+            <Route element={accessToken() ? <AppLayout /> : <Navigate to="/" replace />}>
                 <Route path="/homepage" element={<HomePage />} />
                 <Route path="/assessment/new" element={<TaskInputPage />} />
                 <Route path="/assessment/draft" element={<AssessmentDraftPage />} />

@@ -1,3 +1,4 @@
+import {accessToken, clearSession} from './session.mjs';
 /** Frontend handoff only: no UI edits, persistent secrets, auto-save or write retries. */
 export class RiskApiError extends Error {
     constructor(message, details = {}) {
@@ -122,6 +123,7 @@ export function createRiskApi({
             if (typeof token !== 'string' || token.length < 32 || !/^[\x21-\x7e]+$/.test(token)) throw new RiskApiError('개발용 접근 키를 확인하세요.', {code: 'PROJECT_KEY_REQUIRED'});
             headers['X-Project-Key'] = token;
         }
+        if (authenticated && sameOriginProxy && accessToken()) headers.Authorization = 'Bearer ' + accessToken();
         if (requestKey !== undefined) headers['Idempotency-Key'] = key(requestKey);
         let encoded;
         if (body !== undefined) {
@@ -172,6 +174,7 @@ export function createRiskApi({
                     requestId
                 });
             }
+            if (response.status === 401 && authenticated && sameOriginProxy) clearSession();
             if (!response.ok) throw new RiskApiError(typeof data?.error?.message === 'string' ? data.error.message : 'API 요청 실패', {
                 code: typeof data?.error?.code === 'string' ? data.error.code : 'HTTP_ERROR',
                 status: response.status,
@@ -192,6 +195,9 @@ export function createRiskApi({
 
     const p = '/api/v1';
     return Object.freeze({
+        login: (username, password) => request('POST', `${p}/auth/login`, {body: {username, password}, authenticated: false}),
+        currentUser: () => request('GET', `${p}/auth/me`),
+        logout: () => request('POST', `${p}/auth/logout`),
         health: (o = {}) => request('GET', '/health', {...o, authenticated: false}),
         sendEventBatch: (events, o = {}) => {
             if (!Array.isArray(events) || events.length < 1 || events.length > 100) {

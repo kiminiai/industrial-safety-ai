@@ -1,3 +1,4 @@
+import {login, errorMessage} from '../api/connection';
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {User, LockKeyhole} from "lucide-react";
@@ -10,34 +11,19 @@ function LoginPage() {
     const [error, setError] = useState("");
 
     const navigate = useNavigate();
+    const [pending, setPending] = useState(false);
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
-        setError("");
-
-        if (
-            userId === import.meta.env.VITE_ADMIN_ID &&
-            password === import.meta.env.VITE_ADMIN_PASSWORD
-        ) {
-            sessionStorage.setItem("userRole", "admin");
-            sessionStorage.setItem("userId", userId);
-
-            navigate("/homepage");
-            return;
-        }
-
-        if (
-            userId === import.meta.env.VITE_WORKER_ID &&
-            password === import.meta.env.VITE_WORKER_PASSWORD
-        ) {
-            sessionStorage.setItem("userRole", "worker");
-            sessionStorage.setItem("userId", userId);
-
-            navigate("/homepage");
-            return;
-        }
-
-        setError("아이디 또는 비밀번호를 확인해 주세요.");
+        if (pending) return;
+        setError(''); setPending(true);
+        try {
+            await login(userId.trim(), password);
+            setPassword('');
+            navigate('/homepage', {replace: true});
+        } catch (error) {
+            setError(errorMessage(error));
+        } finally { setPending(false); }
     };
 
     return (
@@ -63,7 +49,7 @@ function LoginPage() {
                         <label className="login-input">
                             <User size={19}/>
                             <input
-                                type="text"
+                                type="text" autoComplete="username" required
                                 placeholder="아이디로 입력하세요"
                                 value={userId}
                                 onChange={(e) => setUserId(e.target.value)}
@@ -73,7 +59,7 @@ function LoginPage() {
                         <label className="login-input">
                             <LockKeyhole size={19}/>
                             <input
-                                type="password"
+                                type="password" autoComplete="current-password" required
                                 placeholder="비밀번호를 입력하세요"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
@@ -82,7 +68,7 @@ function LoginPage() {
 
                         {error && <p className="login-error">{error}</p>}
 
-                        <button type="submit" className="login-button">
+                        <button type="submit" disabled={pending} className="login-button">
                             로그인
                         </button>
                     </form>
