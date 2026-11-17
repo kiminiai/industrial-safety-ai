@@ -59,4 +59,12 @@ class Coverage(unittest.TestCase):
             changed=card.model_copy(update={'scenario':'환기장치가 작동하지 않으면, '+hazard+' 사고가 발생할 수 있습니다.'})
             with self.assertRaises(ValueError):validate(Composition(cards=[changed],missing_information=[]),'창고 BPM16N 전동 팔레트 트럭 배터리 충전',[ref])
 
+    def test_unstated_cargo_lift_damage_is_rejected(self):
+        ref=next(r for r in self.rows if r['id']=='coverage-cargo-lift')
+        method=source_actions(ref)[0]
+        card=Card(stage='화물 운반 중',scenario='적재하중을 초과하면, 승강기가 손상될 수 있습니다.',
+            check=source_check_candidate(method),method=method,question='오늘 화물 중량과 승강기 적재하중을 어떻게 확인하나요?',reference_id=ref['id'])
+        with self.assertRaisesRegex(ValueError,'물리적 사고|파손|손상|원문'):
+            validate(Composition(cards=[card],missing_information=[]),'창고 화물승강기 박스 운반',[ref])
+
 if __name__=='__main__':unittest.main()
