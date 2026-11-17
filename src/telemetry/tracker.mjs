@@ -126,8 +126,8 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
         exit();
         let a = state.attempts[flow];
         const version = flow === 'assessment'
-    ? 'assessment-v2-' + group
-    : flow + '-v1-' + group;
+            ? 'assessment-v2-' + group
+            : flow + '-v1-' + group;
         if (fresh || !a || a.ui !== uiVersion || a.version !== version || (a.closed && !resume)) {
             a = {id: uuid(), index: 0, version, ui: uiVersion, closed: false};
             state.attempts[flow] = a;
@@ -140,7 +140,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
     function advance(flow, step) {
         if (current?.flow === flow && current.step !== step) {
             emit('step_complete', 'completed');
-            current = null;
+            exit('navigated');
         }
 
         enter(flow, step);

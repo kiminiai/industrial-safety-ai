@@ -249,12 +249,14 @@ export default function TaskInputPage() {
 
         try {
             telemetry.enter('assessment', 'task_input');
+            telemetry.pageEnter('assessment_input');
 
             telemetry.buttonClick('search_hazards');
 
             await telemetry.wait(() => searchRisk(message));
 
             telemetry.advance('assessment', 'hazard_search');
+            telemetry.pageEnter('assessment_input');
         } catch (e) {
             setError(errorMessage(e));
             addMessage(
@@ -287,6 +289,7 @@ export default function TaskInputPage() {
 
         setBusy(true);
         setError("");
+        telemetry.buttonClick('generate_draft');
 
         try {
             const inputText = [
@@ -332,6 +335,7 @@ export default function TaskInputPage() {
             ));
 
             setDraft(d);
+            telemetry.advance('assessment', 'draft_review');
             setPicks([]);
 
             addMessage(
