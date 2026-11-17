@@ -99,3 +99,17 @@ test('storage namespaces keep pending events isolated between login accounts',as
  assert.equal(other.snapshot().pending,0);
  const restored=createStepTracker({...s.config,storageKey:'test-owner-a'});assert.equal(restored.snapshot().pending,1);
 });
+
+
+test('TBM descriptive stages use v4 and never resume the legacy v3 attempt',async()=>{
+ const s=setup();const old={id:'legacy-tbm-attempt',index:1,version:'tbm-v3-verification',ui:'ui-1',closed:false};
+ const legacy={event_id:'legacy-event',attempt_id:old.id,flow_id:'tbm',flow_version:old.version};
+ s.storage.setItem('safemate-step-events-v1',JSON.stringify({version:1,session:'old-session',attempts:{tbm:old},queue:[legacy],lost:0}));
+ const t=createStepTracker(s.config);t.enter('tbm','tbm_basic_info',{resume:true});t.pageEnter('tbm_basic_info');
+ t.advance('tbm','tbm_work_info');t.pageEnter('tbm_work_info');t.enter('tbm','tbm_education_review');t.finish('tbm');await t.flush();
+ assert.deepEqual(s.delivered[0],legacy);
+ const fresh=s.delivered.filter(e=>e.event_id!=='legacy-event');
+ assert(fresh.every(e=>e.flow_version==='tbm-v4-verification'&&e.attempt_id!==old.id));
+ assert.equal(new Set(fresh.map(e=>e.attempt_id)).size,1);
+ assert.deepEqual(fresh.filter(e=>e.event_type==='step_enter').map(e=>e.step_id),['tbm_basic_info','tbm_work_info','tbm_education_review']);
+});

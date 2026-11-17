@@ -70,7 +70,7 @@ const {randomUUID}=require('node:crypto');
   expect(new Set(ours.map(e=>e.event_id)).size).toBe(ids.size);expect(ours).toHaveLength(ids.size);
   expect(failedBatches.length).toBeGreaterThan(0);for(const e of failedBatches)expect(ours.some(r=>r.event_id===e.event_id)).toBe(true);
   for(const flow of ['assessment','tbm']){
-   const required=flow==='assessment'?['task_input','hazard_search','draft_review','assessment_review']:['a','b','c','d'];
+   const required=flow==='assessment'?['task_input','hazard_search','draft_review','assessment_review']:['tbm_basic_info','tbm_work_info','tbm_education_review'];
    expect(ours.filter(e=>e.flow_id===flow&&e.event_type==='step_enter').map(e=>e.step_id)).toEqual(expect.arrayContaining(required));
    expect(ours.some(e=>e.flow_id===flow&&e.event_type==='flow_complete')).toBe(true);
   }
@@ -79,9 +79,15 @@ const {randomUUID}=require('node:crypto');
   expect(ours.some(e=>e.step_id==='excel'&&e.event_type==='step_complete')).toBe(true);
   expect(ours.every(e=>e.active_ms<=e.elapsed_ms&&e.wait_ms<=e.elapsed_ms)).toBe(true);
   const duplicate=await api('POST','/api/v1/telemetry/events/batch',{events:acknowledged.slice(0,Math.min(acknowledged.length,100))});expect(duplicate.saved_count).toBe(0);expect(duplicate.duplicate_count).toBe(duplicate.received_count);
+  expect(versions).toEqual(expect.arrayContaining(['assessment-v3-verification','tbm-v4-verification']));
+  expect(ours.filter(e=>e.flow_id==='tbm').every(e=>e.flow_version==='tbm-v4-verification')).toBe(true);
   const ui=ours[0].ui_version;
   const summary=await api('GET','/api/v1/admin/telemetry/events/summary?from_ts='+(stamp-3600)+'&to_ts='+(stamp+60)+'&ui_version='+ui);
   expect(summary.duration_basis).toBe('last_event_index_per_visit_in_window');expect(summary.buttons.some(r=>r.target==='save_assessment'&&r.click_count>0)).toBe(true);
+  const funnel=await api('GET','/api/v1/admin/kpi/funnel?from_ts='+(stamp-3600)+'&to_ts='+(stamp+60)+'&flow_version=tbm-v4-verification&ui_version='+ui);
+  expect(funnel.items.length).toBeGreaterThan(0);
+  expect(funnel.items.every(r=>r.flow_version==='tbm-v4-verification'&&r.activity_basis==='visible_focused_nonwaiting')).toBe(true);
+  report.tbm_v4_kpi_funnel_verified=true;
   expect(eventErrors).toEqual([]);expect(pageErrors).toEqual([]);
   const pageIds=[...new Set(ours.map(e=>e.page_id).filter(Boolean))],targets=[...new Set(ours.map(e=>e.target).filter(Boolean))];
   report.telemetry={database_events:ours.length,exact_ids_preserved:true,failed_batch_recovered:true,duplicate_retry_no_new_rows:true,flow_versions:versions,ui_version:ui,page_ids:pageIds,button_targets:targets,summary_verified:true,error_statuses:eventErrors};

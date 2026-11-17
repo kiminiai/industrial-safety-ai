@@ -126,9 +126,8 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
         if (!fresh && current?.flow === flow && current.step === step) return;
         exit();
         let a = state.attempts[flow];
-        const version = flow === 'assessment'
-            ? 'assessment-v3-' + group
-            : flow + '-v3-' + group;
+        // v4 changes TBM step names only; v3 nonwaiting activity semantics stay unchanged.
+        const version = (flow === 'tbm' ? 'tbm-v4-' : flow + '-v3-') + group;
         if (fresh || !a || a.ui !== uiVersion || a.version !== version || (a.closed && !resume)) {
             a = {id: uuid(), index: 0, version, ui: uiVersion, closed: false};
             state.attempts[flow] = a;

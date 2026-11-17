@@ -5,7 +5,7 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 
 (async()=>{
- const dist=path.resolve(__dirname,'../dist');
+ const dist=path.resolve(process.env.SAFEMATE_TEST_DIST || path.join(__dirname,'../dist'));
  const out=path.resolve(__dirname,'../test-results/kpi');await fs.mkdir(out,{recursive:true});
  const examples=path.resolve(__dirname,'../../kpi-development-1117/backend/examples/kpi');
  const packet=JSON.parse(await fs.readFile(path.join(examples,'synthetic-complete.json'),'utf8'));
