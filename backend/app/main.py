@@ -34,6 +34,7 @@ from .tbm_assistant import install_assistant
 from .tbm_adaptation import install_adaptation
 from .tbm_generation import install_generation as install_tbm_generation, available as tbm_generation_available
 from .tbm_media import MediaCatalog
+from .tbm_export import TEMPLATE_VERSION as TBM_PPTX_TEMPLATE
 from .work_input import install_work_input, available as work_input_available, CONTRACT as WORK_INPUT_CONTRACT
 from . import field_observations
 from .tbm_schema import check_ready as check_tbm_ready
@@ -244,6 +245,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                                    'input_model':getattr(tbm_input_provider,'name',None) if tbm_enabled else None,
                                    'input_date':{'supported':True,'opt_in':'include_work_date','policy':'explicit_year_month_day_only'},
                                    'meeting_records':False,'generation':llm_education_enabled and tbm_generation_available(tbm_generation_provider),'pptx':pptx_enabled,
+                                   'pptx_template':TBM_PPTX_TEMPLATE if pptx_enabled else None,
                                    'education_template':tbm_enabled,'education_edit':tbm_enabled,
                                    'education_mode':'extractive_template',
                                    'llm_generation':llm_education_enabled and tbm_generation_available(tbm_generation_provider),

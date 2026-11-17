@@ -72,7 +72,11 @@ def checked_pages(file, document):
             raise ValueError(f'Incorrect model generation label on slide {page_no}.')
         if section['kind'] == 'ai_proposal' and 'AI 생성 제안 · 사실·현장 적합성 검토 필요' not in boxes[1]:
             raise ValueError(f'Missing AI proposal label on slide {page_no}.')
-        if f"\n항목 원문: {section['title']}\n{section['text']}\n\n" not in notes:
+        if deck.core_properties.subject == 'tbm-review-pptx-v2':
+            originals = [line.removeprefix('원문 JSON: ') for line in notes.split('\n') if line.startswith('원문 JSON: ')]
+            if len(originals) != 1 or json.loads(originals[0]) != {'title':section['title'],'text':section['text']}:
+                raise ValueError(f'Incorrect source text in the notes on slide {page_no}.')
+        elif f"\n항목 원문: {section['title']}\n{section['text']}\n\n" not in notes:
             raise ValueError(f'Incorrect source text in the notes on slide {page_no}.')
         pages.append((index, bool(match[2]), boxes[2]))
     groups = [(index, list(group)) for index, group in groupby(pages, key=lambda page: page[0])]
@@ -84,7 +88,12 @@ def checked_pages(file, document):
         # Layout may wrap lines or continue a section on another slide. The notes
         # retain the complete original line breaks as checked above.
         shown = ''.join(body.replace('\n', '') for _, _, body in group)
-        expected = (section['title'] + section['text']).replace('\n', '')
+        # Export v2 normalizes CRLF and expands tabs for display; originals stay
+        # in notes. Keep validation compatible with existing v1 downloads.
+        expected = section['title'] + '\n\n' + section['text']
+        if deck.core_properties.subject == 'tbm-review-pptx-v2':
+            expected = expected.replace('\r\n', '\n').replace('\r', '\n').expandtabs(4)
+        expected = expected.replace('\n', '')
         if shown != expected:
             raise ValueError(f'Visible text differs from the saved content in section {index}.')
     groups = [(index, list(group)) for index, group in groupby(media_pages, key=lambda page: page[0])]
@@ -104,7 +113,10 @@ def checked_pages(file, document):
         if source['license_url']: lines.append('이용조건: '+source['license_url'])
         if item['video_url']: lines.append('영상: '+item['video_url'])
         shown = ''.join(body.replace('\n', '') for _, _, _, body in credits)
-        if shown != ''.join(lines).replace('\n', ''):
+        expected = '\n\n'.join(lines)
+        if deck.core_properties.subject == 'tbm-review-pptx-v2':
+            expected = expected.replace('\r\n', '\n').replace('\r', '\n').expandtabs(4)
+        if shown != expected.replace('\n', ''):
             raise ValueError('Visible media credits differ from the saved source.')
     return len(deck.slides)
 

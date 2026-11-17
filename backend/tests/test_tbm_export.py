@@ -87,6 +87,47 @@ def test_invalid_note_metadata_is_not_silently_removed(env):
     with pytest.raises(DomainError) as exc: build_tbm_pptx(d)
     assert exc.value.code=='PPTX_TEXT_INVALID'
 
+
+def test_tabs_crlf_long_ids_and_body_spacing_are_lossless(env, tmp_path):
+    d=saved(env)
+    original=('가나다 작업\t확인\t담당\r\n' * 20) + '마지막 줄\r다음 줄'
+    d['education']['sections'][0]['text']=original
+    ids=['enterprise-'+('a'*90), 'enterprise-'+('b'*90)]
+    d['education']['sections'][0]['reference_ids']=ids
+    before=deepcopy(d)
+    file=tmp_path/'layout-v2.pptx'
+    file.write_bytes(build_tbm_pptx(d))
+    assert checked_pages(file,d)>len(d['education']['sections'])
+    deck=Presentation(file)
+    assert deck.core_properties.subject=='tbm-review-pptx-v2'
+    assert '전체 출처 ID는 발표자 노트 참조' in deck.slides[0].shapes[3].text
+    import json
+    for slide in deck.slides:
+        body=slide.shapes[2]
+        assert '\t' not in body.text and '_x000D_' not in body.text
+        paragraphs=body.text_frame.paragraphs
+        assert len(paragraphs)<=14
+        assert sum(p.line_spacing+p.space_after for p in paragraphs) <= (
+            body.height-body.text_frame.margin_top-body.text_frame.margin_bottom)
+    for rid in ids:assert rid in deck.slides[0].notes_slide.notes_text_frame.text
+    encoded=[line.removeprefix('원문 JSON: ') for line in deck.slides[0].notes_slide.notes_text_frame.text.split('\n')
+             if line.startswith('원문 JSON: ')]
+    assert json.loads(encoded[0])['text']==original
+    assert d==before
+    # Corrupting only the preserved original must also fail download validation.
+    notes=deck.slides[0].notes_slide.notes_text_frame
+    notes.text=notes.text.replace('원문 JSON: ', '원문 누락: ',1)
+    deck.save(file)
+    with pytest.raises(ValueError,match='source text'):checked_pages(file,d)
+
+
+def test_display_wrap_counts_expanded_tabs_and_keeps_blanks():
+    value='가\t나\r\n\t\t끝\r다음\n'
+    lines=wrapped_lines(value,width=8)
+    assert ''.join(lines).replace(' ','')=='가나끝다음'
+    assert lines[-1]==''
+    assert all(sum(2 if __import__('unicodedata').east_asian_width(c) in ('W','F') else 1 for c in line)<=8 for line in lines)
+
 def test_api_version_auth_flag_and_no_new_revision(env,monkeypatch):
     d=saved(env)
     c,db,repo,p=env
@@ -102,7 +143,9 @@ def test_api_version_auth_flag_and_no_new_revision(env,monkeypatch):
         assert r.status_code==200, r.text
         assert 'presentationml.presentation' in r.headers['content-type']
         assert r.headers['x-tbm-version']=='2' and 'no-store' in r.headers['cache-control']
+        assert r.headers['x-tbm-template']=='tbm-review-pptx-v2'
         assert r.headers['content-disposition'].endswith('v2.pptx"')
         assert len(Presentation(io.BytesIO(r.content)).slides)>0
         assert enabled.get(f"/api/v1/tbm/preparations/{d['tbm_id']}").json()==d
         assert enabled.get('/api/v1/capabilities').json()['tbm_preparation']['pptx'] is True
+        assert enabled.get('/api/v1/capabilities').json()['tbm_preparation']['pptx_template']=='tbm-review-pptx-v2'
