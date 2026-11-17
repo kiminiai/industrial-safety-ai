@@ -1,0 +1,235 @@
+{
+  "resource_links": 25,
+  "audited_entries": 37,
+  "unique_original_urls": 16,
+  "exhaustive": false,
+  "scope": "Every unique original URL in the current TBM catalog, not every logistics publication",
+  "sources": [
+    {
+      "source_url": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf",
+      "resource_ids": [
+        "nlic-1",
+        "nlic-2",
+        "nlic-3",
+        "nlic-4",
+        "nlic-5",
+        "nlic-6",
+        "nlic-7",
+        "nlic-8",
+        "nlic-9",
+        "nlic-10",
+        "nlic-11",
+        "nlic-12",
+        "nlic-13",
+        "nlic-14",
+        "nlic-15",
+        "nlic-16",
+        "nlic-17",
+        "nlic-18",
+        "corpus-nlic-warehouse-manual"
+      ],
+      "collected_at": "2026-11-17T02:14:03.874287+00:00",
+      "generation_allowed": false,
+      "status": "existing_verified_pdf",
+      "raw_sha256": "9e05b727218b4139aef52931d0d27ac3f662944094a1633d8ab1b0324516e69d",
+      "local_file": "raw\\logistics-library\\warehouse-manual.pdf",
+      "pages": 115
+    },
+    {
+      "source_url": "https://www.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download",
+      "resource_ids": [
+        "kosha-retail"
+      ],
+      "collected_at": "2026-11-17T02:14:03.874287+00:00",
+      "generation_allowed": false,
+      "status": "non_pdf_response",
+      "http_status": 200,
+      "raw_sha256": "a59c9b332ff17ddf7d1f92c833e267baee13e12b329e568de2cca90905b2e060"
+    },
+    {
+      "source_url": "https://www.nise.go.kr/eduCnts/sub03/page0224.jsp",
+      "resource_ids": [
+        "nise-rolltainer"
+      ],
+      "collected_at": "2026-11-17T02:14:03.986938+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_html_unreviewed",
+      "http_status": 200,
+      "raw_sha256": "803c02ddc2a127f7eb2cc19c171d496fb75f625ad9663f45635a940374e28e57",
+      "bytes": 35529,
+      "local_file": "raw\\catalog\\803c02ddc2a127f7eb2cc19c171d496fb75f625ad9663f45635a940374e28e57.html",
+      "transport": "Windows Schannel, normal certificate checks"
+    },
+    {
+      "source_url": "https://www.kosha.or.kr/ebook/fcatalog/access/ecatalogt.jsp?Dir=560&start=28",
+      "resource_ids": [
+        "kosha-logistics-training"
+      ],
+      "collected_at": "2026-11-17T02:14:04.291713+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_html_unreviewed",
+      "http_status": 200,
+      "raw_sha256": "0619d3bc33f6be3879e1d4e69d816bd535da5d931c23fa47e10f91f6b47bcd36",
+      "bytes": 16779,
+      "local_file": "raw\\catalog\\0619d3bc33f6be3879e1d4e69d816bd535da5d931c23fa47e10f91f6b47bcd36.html"
+    },
+    {
+      "source_url": "https://www.nlic.go.kr/nlic/download.action?DIV=bbs&DOC_ID=5889&DOC_SEQ=0&SEQ=0",
+      "resource_ids": [
+        "library-warehouse-fire-2021",
+        "corpus-warehouse-fire-2021"
+      ],
+      "collected_at": "2026-11-17T02:14:04.346795+00:00",
+      "generation_allowed": false,
+      "status": "existing_verified_pdf",
+      "raw_sha256": "f8b302b4ed85065c09c0b124030268d8b7408a63751fd6f2d1a9af112afa22a1",
+      "local_file": "raw\\logistics-library\\warehouse-fire-2021.pdf",
+      "pages": 79
+    },
+    {
+      "source_url": "https://www.moel.go.kr/local/seoulgangnam/common/downloadFile.do?bbs_id=LOCAL1&bbs_seq=20260700714&file_seq=20260701228",
+      "resource_ids": [
+        "library-fire-explosion-2026",
+        "corpus-fire-explosion-2026"
+      ],
+      "collected_at": "2026-11-17T02:14:04.346795+00:00",
+      "generation_allowed": false,
+      "status": "existing_verified_pdf",
+      "raw_sha256": "73c4606e04edb984d25c2841c2c1dc8bfcd66ca716f9c1985f8bdee04f586627",
+      "local_file": "raw\\logistics-library\\fire-explosion-2026.pdf",
+      "pages": 1
+    },
+    {
+      "source_url": "https://www.moel.go.kr/local/seoulgangnam/common/downloadFile.do?bbs_id=LOCAL1&bbs_seq=20260700714&file_seq=20260701229",
+      "resource_ids": [
+        "library-heat-prevention-2026",
+        "corpus-heat-prevention-2026"
+      ],
+      "collected_at": "2026-11-17T02:14:04.346795+00:00",
+      "generation_allowed": false,
+      "status": "existing_verified_pdf",
+      "raw_sha256": "4ea468f6f415198f9d8f8b5e6f059c3bcb126f5557e271822efda005a8272af9",
+      "local_file": "raw\\logistics-library\\heat-prevention-2026.pdf",
+      "pages": 2
+    },
+    {
+      "source_url": "https://www.moel.go.kr/local/seoulgangnam/common/downloadFile.do?bbs_id=LOCAL1&bbs_seq=20260700714&file_seq=20260701230",
+      "resource_ids": [
+        "library-heat-cases-2026"
+      ],
+      "collected_at": "2026-11-17T02:14:04.346795+00:00",
+      "generation_allowed": false,
+      "status": "existing_verified_pdf",
+      "raw_sha256": "05069d83272cd2e6afbf7d4c78b65a48703e6a96de64fe08167ef16225292c90",
+      "local_file": "raw\\logistics-library\\heat-cases-2026.pdf",
+      "pages": 2
+    },
+    {
+      "source_url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156773268",
+      "resource_ids": [
+        "corpus-156773268"
+      ],
+      "collected_at": "2026-11-17T02:14:04.346795+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_html_unreviewed",
+      "http_status": 200,
+      "raw_sha256": "b58d1ea6cc2e8213a1b3a43ff36a6b637efc16aad061c6f57330b4b25b0a1e92",
+      "bytes": 151347,
+      "local_file": "raw\\catalog\\b58d1ea6cc2e8213a1b3a43ff36a6b637efc16aad061c6f57330b4b25b0a1e92.html"
+    },
+    {
+      "source_url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156627842",
+      "resource_ids": [
+        "corpus-156627842"
+      ],
+      "collected_at": "2026-11-17T02:14:04.969286+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_html_unreviewed",
+      "http_status": 200,
+      "raw_sha256": "2c5f652ef0c523d7072a2fe2a1582fae57f6d3a2fe704bf24683b0e116b31d72",
+      "bytes": 151042,
+      "local_file": "raw\\catalog\\2c5f652ef0c523d7072a2fe2a1582fae57f6d3a2fe704bf24683b0e116b31d72.html"
+    },
+    {
+      "source_url": "https://www.korea.kr/briefing/pressReleaseView.do?newsId=156775997",
+      "resource_ids": [
+        "corpus-156775997"
+      ],
+      "collected_at": "2026-11-17T02:14:05.436951+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_html_unreviewed",
+      "http_status": 200,
+      "raw_sha256": "0bb1acbf0249e99782db5e44bf8c191013ec7e92c4a9c044afea31b714e28e33",
+      "bytes": 151152,
+      "local_file": "raw\\catalog\\0bb1acbf0249e99782db5e44bf8c191013ec7e92c4a9c044afea31b714e28e33.html"
+    },
+    {
+      "source_url": "https://www.moel.go.kr/common/downloadFile.do?file_seq=20200101160&bbs_seq=20200100734&bbs_id=19&file_ext=hwp",
+      "resource_ids": [
+        "corpus-transport-2020-26"
+      ],
+      "collected_at": "2026-11-17T02:14:05.901630+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_hwp",
+      "http_status": 200,
+      "raw_sha256": "347698e2ce75440ee05a736183ba797c0798f817a2630d0480d38af83a892d03",
+      "bytes": 1898496,
+      "local_file": "raw\\catalog\\347698e2ce75440ee05a736183ba797c0798f817a2630d0480d38af83a892d03.hwp"
+    },
+    {
+      "source_url": "https://law.go.kr/LSW/lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1016700461",
+      "resource_ids": [
+        "corpus-manual-lifting"
+      ],
+      "collected_at": "2026-11-17T02:14:06.171267+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_html_unreviewed",
+      "http_status": 200,
+      "raw_sha256": "d816419195b109308d3bca38f7894de544b4d10c68191f68d7c706ee7c11d961",
+      "bytes": 14289,
+      "local_file": "raw\\catalog\\d816419195b109308d3bca38f7894de544b4d10c68191f68d7c706ee7c11d961.html"
+    },
+    {
+      "source_url": "https://www.korea.kr/common/download.do?fileId=198519786&tblKey=GMN",
+      "resource_ids": [
+        "attachment-156773268"
+      ],
+      "collected_at": "2026-11-17T02:14:06.434660+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_pdf",
+      "http_status": 200,
+      "raw_sha256": "954d1d37c9a410e22f9fb58253482beed68791450835bb90c8612bfc51614c26",
+      "bytes": 124386,
+      "local_file": "raw\\catalog\\954d1d37c9a410e22f9fb58253482beed68791450835bb90c8612bfc51614c26.pdf",
+      "pages": 1
+    },
+    {
+      "source_url": "https://www.korea.kr/common/download.do?fileId=197716190&tblKey=GMN",
+      "resource_ids": [
+        "attachment-156627842"
+      ],
+      "collected_at": "2026-11-17T02:14:06.656341+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_pdf",
+      "http_status": 200,
+      "raw_sha256": "f6a7b880ef94a40abb2116d18312d6ee3d128a4ed7a8e33379fffcaed95ac0a1",
+      "bytes": 941566,
+      "local_file": "raw\\catalog\\f6a7b880ef94a40abb2116d18312d6ee3d128a4ed7a8e33379fffcaed95ac0a1.pdf",
+      "pages": 3
+    },
+    {
+      "source_url": "https://www.korea.kr/common/download.do?fileId=198547935&tblKey=GMN",
+      "resource_ids": [
+        "attachment-156775997"
+      ],
+      "collected_at": "2026-11-17T02:14:06.895814+00:00",
+      "generation_allowed": false,
+      "status": "downloaded_pdf",
+      "http_status": 200,
+      "raw_sha256": "dbb93290bbf45b016b10dcc4a13aaf0319534768a9ca4ad55441ebe20f19dea5",
+      "bytes": 882655,
+      "local_file": "raw\\catalog\\dbb93290bbf45b016b10dcc4a13aaf0319534768a9ca4ad55441ebe20f19dea5.pdf",
+      "pages": 8
+    }
+  ]
+}

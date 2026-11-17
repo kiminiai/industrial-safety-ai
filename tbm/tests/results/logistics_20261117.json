@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-17",
+  "conditions_are_synthetic": true,
+  "exhaustive_logistics_coverage": false,
+  "unit_tests_passed": 53,
+  "javascript_tests_passed": 2,
+  "live": {
+    "model": "tbm-qwen7b-q4km",
+    "database": "mysql",
+    "documents": 9,
+    "passages": 29,
+    "education_prompt_version": "tbm-rag-composition-v9",
+    "runtime_code_sha256": "c56b98e8da03fcf139ff5f7a983c7402423cbb733f8b83b6c08acc293320fe4c"
+  },
+  "source_catalog_links": 25,
+  "audited_unique_original_urls": 16,
+  "acquired_pdf_files": 8,
+  "acquired_pdf_pages": 211,
+  "unavailable_originals": [
+    {
+      "ids": [
+        "kosha-retail"
+      ],
+      "status": "non_pdf_response"
+    }
+  ],
+  "chrome_real_download_passed": true,
+  "records": [
+    {
+      "topic": "폭염",
+      "document_id": "6de5a35e-967e-4a74-b5fd-94a6f3f16439",
+      "document_version": 1,
+      "generator_version": "tbm-rag-composition-v8",
+      "current_export_validation_passed": true,
+      "current_export_sha256": "c8e8c4c52ff6325cb9aae083ad0e174ddbc560aebce93ab32be7487515b2a10f",
+      "slides": 6,
+      "reference_ids": [
+        "logistics-reviewed-heat-prevention-2026-temperature"
+      ],
+      "check_origins": [
+        "source_derived_candidate_selected_by_llm"
+      ],
+      "expert_validated": false
+    },
+    {
+      "topic": "화기작업",
+      "document_id": "e43569db-a795-4f30-b805-69dc98b466dc",
+      "document_version": 1,
+      "generator_version": "tbm-rag-composition-v9",
+      "current_export_validation_passed": true,
+      "current_export_sha256": "501f6cf898fdb32bd2dc573798ffae8af993af8089a8e7a87727053601b2a83e",
+      "slides": 4,
+      "reference_ids": [
+        "logistics-reviewed-fire-explosion-2026-spark"
+      ],
+      "check_origins": [
+        "source_derived_candidate_selected_by_llm"
+      ],
+      "expert_validated": false
+    },
+    {
+      "topic": "롤테이너 Chrome",
+      "document_id": "d1707a60-f690-45c4-9909-26aae8b34553",
+      "document_version": 1,
+      "generator_version": "tbm-rag-composition-v9",
+      "current_export_validation_passed": true,
+      "current_export_sha256": "4c9632d829ee4b55480b1e31171c2ba77056772213162cc402315fd7cfdd1b76",
+      "slides": 6,
+      "reference_ids": [
+        "nlic-rolltainer-load"
+      ],
+      "check_origins": [
+        "source_derived_candidate_selected_by_llm"
+      ],
+      "expert_validated": false
+    }
+  ],
+  "existing_service_http_status": 200,
+  "note": "Heat was generated on v8 and re-exported under v9 validation. Fire and Chrome generation are v9. This is functional acceptance, not expert safety validation or a new 100-case campaign.",
+  "acquired_hwp_files": 1,
+  "archived_html_files": 6,
+  "corpus_file_sha256": "eb338f638d47fe433343a01181417fb815433a428ef86fe77bbc835fac61fb27",
+  "visual_review": "Final heat/rolltainer and corrected v9 fire PPTX rendered; main text, check instructions and source layout reviewed. Expert safety review remains."
+}

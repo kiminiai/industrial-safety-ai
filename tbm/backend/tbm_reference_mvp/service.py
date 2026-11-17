@@ -21,8 +21,8 @@ from app.tbm_assistant import LABELS, Suggestions
 from app.tbm_export import build_tbm_pptx, MIME_TYPE
 from .model import TBMModel, configured_model
 from .lesson import lesson_text
-from .generation import compose_lesson, VERSION as LESSON_VERSION
-from .retrieval import retrieve,related_resources,resource_catalog
+from .generation import compose_lesson, validate as validate_composition, Composition, Card, VERSION as LESSON_VERSION
+from .retrieval import retrieve,related_resources,resource_catalog,acquisition_inventory
 from .visuals import select_visuals, ASSETS
 from .ppt_layout import build_field_pptx, VERSION as LAYOUT_VERSION
 from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,VERSION as INTAKE_VERSION
@@ -187,6 +187,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             conn.execute(select(docs.c.id).limit(1))
         return dict(token=token, database=engine.dialect.name, documents=len({r['document_id'] for r in sources}), passages=len(sources), model=provider.model, prompt_version=PROMPT_VERSION,
             intake_prompt_version=INTAKE_VERSION,runtime_code_sha256=runtime_code_sha256,
+            education_prompt_version=LESSON_VERSION,
             generation_mode='공식 원문 + 근거 연결 LLM 제안 + 사용자 편집', meeting_completed=False)
 
     @api.post('/api/conditions')
@@ -261,6 +262,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
     @api.get('/api/source-catalog')
     def source_catalog():
         return {'indexed_documents':len({r['document_id'] for r in sources}),'indexed_passages':len(sources),
+                'acquisition':acquisition_inventory(sources),
                 'resources':resource_catalog(),'notice':'원문 링크와 생성 허용 본문을 구분합니다. 링크만 있는 자료는 생성 근거로 자동 사용하지 않습니다.'}
 
     @api.post('/api/preview')
@@ -277,7 +279,8 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             {'lesson':lesson,'input':{'work_text':data.work_text},'references':content['references']})]
         preview_id=str(uuid.uuid4())
         prepared={'context':fingerprint(data.model_dump(mode='json',exclude_none=True)),'proposals':proposals,'model':provider.model,
-                  'lesson':lesson,'review_text':proposal_text,'visual_assets':visual_assets}
+                  'lesson':lesson,'review_text':proposal_text,'visual_assets':visual_assets,
+                  'references':content['references'],'references_sha256':fingerprint(content['references'])}
         with engine.begin() as conn:
             conn.execute(insert(prepared_table).values(id=preview_id,snapshot=json.dumps(prepared,ensure_ascii=False)))
         return {**content,'preview_id':preview_id,'model_generated':True,'mode':'general_tbm_only' if general_only else 'grounded_llm_questions',
@@ -287,13 +290,20 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
 
     @api.post('/api/documents')
     def save(data: Save):
-        content = draft(data)
         with engine.connect() as conn:
             raw_prepared=conn.execute(select(prepared_table.c.snapshot).where(prepared_table.c.id==data.preview_id)).scalar_one_or_none()
         prepared=json.loads(raw_prepared) if raw_prepared else None
         context=Preview(**{k:v for k,v in data.model_dump().items() if k in Preview.model_fields})
         if not prepared or prepared['context']!=fingerprint(context.model_dump(mode='json',exclude_none=True)):
             raise HTTPException(409,'초안 준비 이후 조건·근거가 바뀌었습니다. 초안을 다시 준비해 주세요.')
+        references=prepared.get('references')
+        if (not references or prepared.get('references_sha256')!=fingerprint(references)
+                or [r['id'] for r in references]!=data.reference_ids):
+            raise HTTPException(409,'생성 당시의 근거 기록을 확인할 수 없습니다. 초안을 다시 준비해 주세요.')
+        # A newly acquired corpus must never replace the sources the user reviewed.
+        content={'references':references}
+        if prepared.get('lesson',{}).get('version')!=LESSON_VERSION:
+            raise HTTPException(409,'교육 검증 기준이 갱신됐습니다. 초안을 다시 준비해 주세요.')
         if not data.reviewed:
             raise HTTPException(422, '원문과 현장 적용성을 검토한 뒤 저장해 주세요.')
         # Validate the exact reviewed text before persisting/exporting.
@@ -331,7 +341,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
                     model_proposals=prepared['proposals'], model=prepared['model'], preview_id=data.preview_id,
                     review_basis=review_basis(content['references'],prepared['proposals']),
                     lesson=prepared.get('lesson'), visual_assets=prepared.get('visual_assets'), original_review_text=prepared.get('review_text'),
-                    education_prompt_version=LESSON_VERSION,temperature=0,
+                    education_prompt_version=(prepared.get('lesson') or {}).get('version',LESSON_VERSION),temperature=0,
                     intake_id=data.intake_id,intake=load_intake(data.intake_id) if data.intake_id else None)
                 conn.execute(insert(revisions).values(id=document_id, version=version, request_id=data.request_id, payload_hash=payload_hash, snapshot=json.dumps(snapshot, ensure_ascii=False)))
             return snapshot
@@ -374,6 +384,13 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             raise HTTPException(422,'작업별 교육 내용의 근거를 먼저 보완해 주세요. 미완성 안내문을 교육자료로 출력하지 않습니다.')
         export_snapshot={**snapshot,'education':{**snapshot['education']}}
         lesson=snapshot.get('lesson')
+        if lesson and lesson.get('generation')=='llm_grounded_composition':
+            try:
+                composition=Composition(cards=[Card(**{key:card[key] for key in Card.model_fields}) for card in lesson['cards']],
+                                        missing_information=lesson.get('missing_information',[]))
+                validate_composition(composition,snapshot['input']['work_text'],snapshot['references'])
+            except (ValueError,KeyError,TypeError) as exc:
+                raise HTTPException(422,'저장된 교육안이 현재 근거 검증을 통과하지 못했습니다. 새 초안을 준비해 주세요. '+str(exc)[:300]) from exc
         if lesson:
             reviewed=next(s['text'] for s in snapshot['education']['sections'] if s['kind']=='review_note')
             export_snapshot['education']['sections']=[snapshot['education']['sections'][0],

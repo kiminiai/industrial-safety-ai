@@ -5,6 +5,16 @@ from pathlib import Path
 import httpx
 from urllib.parse import urlsplit
 
+def trace_response(model,context,content):
+    trace=os.environ.get('TBM_MVP_TRACE_DIR')
+    if not trace:return
+    import uuid
+    root=Path(trace).resolve();tbm=Path(__file__).resolve().parents[2]
+    if not root.is_relative_to(tbm):raise ValueError('Trace output must remain under tbm')
+    root.mkdir(parents=True,exist_ok=True)
+    (root/(uuid.uuid4().hex+'.json')).write_text(json.dumps({'task':context.get('task'),
+        'model':model,'context':context,'content':content},ensure_ascii=False,indent=2),encoding='utf-8')
+
 class TBMModel:
     model='tbm-qwen'
     def __init__(self):
@@ -15,13 +25,14 @@ class TBMModel:
             raise ValueError('Only the dedicated local TBM model ports are allowed')
     async def json_chat(self, system, context, schema):
         key=Path(os.environ['TBM_MVP_MODEL_KEY_FILE']).read_text(encoding='utf-8').strip()
-        async with httpx.AsyncClient(timeout=180,trust_env=False,follow_redirects=False) as client:
+        async with httpx.AsyncClient(timeout=300,trust_env=False,follow_redirects=False) as client:
             result=await client.post(self.endpoint,
                 headers={'Authorization':'Bearer '+key},json={'model':self.model,'temperature':0,'max_tokens':2400,
                 'messages':[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False)}],
                 'response_format':{'type':'json_schema','json_schema':{'name':'tbm_result','strict':True,'schema':schema}}})
         result.raise_for_status()
         message=result.json()['choices'][0]
+        trace_response(self.model,context,message['message']['content'])
         if message['finish_reason']!='stop':raise ValueError('Truncated model response')
         return message['message']['content']
 

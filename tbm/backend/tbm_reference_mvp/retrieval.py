@@ -10,6 +10,18 @@ RESOURCES=Path(__file__).resolve().parents[2]/'data'/'knowledge'/'logistics_reso
 def resource_catalog():
     return json.loads(RESOURCES.read_text(encoding='utf-8')) if RESOURCES.exists() else []
 
+def acquisition_inventory(sources):
+    manifest=RESOURCES.with_name('logistics-acquisition.json')
+    records=json.loads(manifest.read_text(encoding='utf-8')).get('sources',[]) if manifest.exists() else []
+    def available(record):
+        candidate=(RESOURCES.parent/record.get('local_file','missing')).resolve()
+        return candidate.is_relative_to(RESOURCES.parent.resolve()) and candidate.is_file()
+    return {'exhaustive':False,'originals_stay_local':True,'sources':[
+        {**{k:r.get(k) for k in ('id','title','source_url','topics','status','pdf_sha256','pages')},
+         'usable_text_pages':len(r.get('usable_text_pages',[])),
+         'original_available_on_this_server':available(r),
+         'indexed_excerpt_count':sum(row['document_id']==r['id'] for row in sources)} for r in records]}
+
 def related_resources(work):
     return [r for r in resource_catalog() if any(term.lower() in work.lower() for term in r['topics'])]
 
@@ -19,6 +31,13 @@ def tokens(text):
 
 def retrieve(work,sources,limit=5):
     equipment=equipment_tags(work)
+    topics=set()
+    for tag,pattern in {'폭염':r'폭염|온열|무더위|고온|더운|무더운',
+                        '화재대응':r'화재|피난|대피|소방|비상통로',
+                        '화기작업':r'용접|화기작업|화재위험작업|불티|불꽃'}.items():
+        for match in re.finditer(pattern,work):
+            tail=work[match.end():match.end()+20]
+            if not re.match(r'\s*(?:작업)?(?:은|는|을|를|이|가)?\s*(?:없|없이|아니|아님|미실시|미사용|안\s*함|하지\s*않)',tail):topics.add(tag)
     manual=bool(re.search('손수레|수작업|손으로|인력|손수레|핸드카트',work))
     result=[];query=Counter(tokens(work+' '+' '.join(equipment)))
     for row in sources:
@@ -26,7 +45,7 @@ def retrieve(work,sources,limit=5):
         tag=row['tag']
         if tag=='인력운반' and not manual:continue
         if tag=='손수레' and '손수레' not in work and '핸드카트' not in work:continue
-        if tag not in ('인력운반','손수레') and tag not in equipment:continue
+        if tag not in ('인력운반','손수레') and tag not in equipment|topics:continue
         counts=Counter(tokens(row['title']+' '+row['text']))
         score=sum(min(n,counts[t])*(1+math.log(1+len(sources))) for t,n in query.items() if t in counts)
         score/=1+len(row['text'])/600

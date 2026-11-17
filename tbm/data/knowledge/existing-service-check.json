@@ -1,0 +1,9 @@
+{
+  "checked_at": "2026-11-17T00:41:16.435044+00:00",
+  "transport": "existing approved Tailscale HTTPS",
+  "purpose": "tbm",
+  "http_status": 200,
+  "total": 0,
+  "identity_bypassed": false,
+  "existing_service_modified": false
+}
