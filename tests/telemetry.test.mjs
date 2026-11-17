@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createStepTracker} from '../src/telemetry/tracker.mjs';
 
+function ack(batch) { return {success:true,atomic:true,items:batch.map(e=>({event_id:e.event_id,duplicate:false}))}; }
+
 function setup(overrides={}) {
  let clock=0,id=0;const delivered=[],data=new Map();
  const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
- const config={storage,send:async e=>{delivered.push(structuredClone(e));return {ok:true,status:200};},
+ const config={storage,send:async batch=>{delivered.push(...structuredClone(batch));return ack(batch);},
   uuid:()=>`uuid-${++id}`,now:()=>clock,utc:()=>1794783600000+clock,uiVersion:'ui-1',group:'verification',...overrides};
  return {config,delivered,storage,advance:n=>{clock+=n;},tracker:createStepTracker(config)};
 }
@@ -19,7 +21,7 @@ test('one attempt follows A-B-C-D, repeated mount does not duplicate entry, succ
  assert.equal(new Set(delivered.map(e=>e.attempt_id)).size,1);
  assert.equal(delivered.at(-1).event_type,'flow_complete');
  assert.equal(delivered.at(-1).elapsed_ms,500);
- assert(delivered.every(e=>e.flow_version==='assessment-v1-verification'));
+ assert(delivered.every(e=>e.flow_version==='assessment-v2-verification'));
  assert(delivered.every((e,i)=>e.event_index===i+1));
  t.enter('assessment','a');await t.flush();assert.notEqual(delivered.at(-1).attempt_id,delivered[0].attempt_id);
 });
@@ -34,7 +36,7 @@ test('hidden time is elapsed only, waits are cumulative and do not double count'
 
 test('failed delivery retries the identical event, reload resumes attempt with new visit',async()=>{
  let online=false;const received=[];
- const s=setup({send:async e=>{received.push(structuredClone(e));if(!online)throw Error('offline');return {ok:true};}});
+ const s=setup({send:async batch=>{received.push(...structuredClone(batch));if(!online)throw Error('offline');return ack(batch);}});
  s.tracker.enter('assessment','a');await s.tracker.flush();const first=received[0];
  s.advance(1000);s.tracker.exit('unknown');await s.tracker.flush();online=true;
  const restored=createStepTracker(s.config);restored.enter('assessment','b');await restored.flush();
@@ -61,4 +63,39 @@ test('Excel is a separate completion on the saved attempt; invalid queues are bo
  const blocked=setup({send:async()=>({ok:false,status:503})});blocked.tracker.enter('tbm','a');
  for(let i=0;i<250;i++)blocked.tracker.heartbeat();await blocked.tracker.flush();
  assert(blocked.tracker.snapshot().pending<=200);assert(blocked.tracker.snapshot().lost>0);
+});
+
+
+test('partial or unrelated acknowledgements never discard queued events',async()=>{
+ for (const invalid of [b=>({success:true,atomic:true,items:[]}),
+   b=>({success:true,atomic:false,items:b.map(e=>({event_id:e.event_id,duplicate:false}))}),
+   b=>({success:true,atomic:true,items:b.map(e=>({event_id:'wrong-id',duplicate:false}))})]) {
+  let valid=false;const s=setup({send:async b=>valid?ack(b):invalid(b)});
+  s.tracker.enter('assessment','task_input');await s.tracker.flush();assert.equal(s.tracker.snapshot().pending,1);
+  valid=true;await s.tracker.flush();assert.equal(s.tracker.snapshot().pending,0);
+ }
+});
+
+test('queued events keep exact IDs across atomic failure and duplicate acknowledgement',async()=>{
+ let blocked=true;const batches=[];
+ const s=setup({send:async b=>{batches.push(structuredClone(b));if(blocked)throw Error('422');return {...ack(b),items:b.map(e=>({event_id:e.event_id,duplicate:true}))};}});
+ s.tracker.enter('assessment','task_input');await s.tracker.flush();const original=batches[0][0];
+ blocked=false;await s.tracker.flush();assert.deepEqual(batches.at(-1)[0],original);assert.equal(s.tracker.snapshot().pending,0);
+});
+
+test('actual frontend page and button events retain context through batch delivery',async()=>{
+ const s=setup(),t=s.tracker;t.enter('assessment','task_input');t.pageEnter('assessment_input');t.buttonClick('search_hazards');
+ s.advance(250);t.advance('assessment','hazard_search');t.pageEnter('assessment_input');t.buttonClick('generate_draft');await t.flush();
+ assert.deepEqual(s.delivered.filter(e=>e.event_type==='button_click').map(e=>e.target),['search_hazards','generate_draft']);
+ assert(s.delivered.filter(e=>e.event_type==='button_click').every(e=>e.page_id==='assessment_input'));
+ assert.equal(new Set(s.delivered.map(e=>e.event_id)).size,s.delivered.length);
+ assert(s.delivered.every((e,i)=>e.event_index===i+1));assert.equal(t.snapshot().pending,0);
+});
+
+test('storage namespaces keep pending events isolated between login accounts',async()=>{
+ const s=setup({storageKey:'test-owner-a',send:async()=>{throw Error('offline');}});
+ s.tracker.enter('assessment','task_input');await s.tracker.flush();
+ const other=createStepTracker({...s.config,storageKey:'test-owner-b',send:async b=>ack(b)});
+ assert.equal(other.snapshot().pending,0);
+ const restored=createStepTracker({...s.config,storageKey:'test-owner-a'});assert.equal(restored.snapshot().pending,1);
 });

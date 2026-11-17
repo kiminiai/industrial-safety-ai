@@ -55,7 +55,7 @@ export async function restoreSession() {
     try {
         const user = await getApi().currentUser();
         storeSession(accessToken(), user);
-        startTelemetry(true, getApi());
+        startTelemetry(true, getApi(), user.user_id);
         return user;
     } catch (error) {
         if (error.status === 401) { clearSession(); return null; }
