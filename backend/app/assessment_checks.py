@@ -3,7 +3,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 from .models import AssessmentInput
 
-POLICY_VERSION = 'assessment-input-checks-v1'
+POLICY_VERSION = 'assessment-input-checks-v2'
+NOT_RECORDED = frozenset({'미기재', '미입력', '미작성', '작성중'})
 NOTICE = ('입력 누락 안내입니다. 값이 있다는 사실은 현장 조치 이행·안전성·제출·승인을 '
           '확인한 것이 아닙니다. 실제 현장정보는 작성자가 확인해야 합니다.')
 
@@ -67,12 +68,30 @@ def check_assessment(value: AssessmentInput | dict) -> dict:
             if blank(current):
                 warn('CURRENT_MEASURES_MISSING', prefix + '.current_measures',
                      '현재 현장의 안전조치를 확인해 입력해 주세요. 과거 사례로 자동 대체하지 않습니다.', ti, ri)
+            elif risk.get('current_measure_items') is not None:
+                for index, item in enumerate(risk['current_measure_items']):
+                    if item.strip() in NOT_RECORDED:
+                        warn('CURRENT_MEASURES_NOT_RECORDED', prefix + f'.current_measure_items.{index}',
+                             '현재 조치에 미기재·미작성 표시가 있습니다. 실제 조치 여부를 확인해 주세요. 조치가 없다는 판정은 아닙니다.', ti, ri)
+                        break  # One warning per risk's control list; recheck after editing.
+            elif current.strip() in NOT_RECORDED:
+                warn('CURRENT_MEASURES_NOT_RECORDED', prefix + '.current_measures',
+                     '현재 조치가 미기재·미작성으로 표시됐습니다. 실제 조치 여부를 확인해 주세요. 조치가 없다는 판정은 아닙니다.', ti, ri)
             if blank(risk.get('current_risk_level')):
                 warn('CURRENT_RISK_LEVEL_MISSING', prefix + '.current_risk_level',
                      '현재 위험성 수준을 사업장 기준에 따라 직접 확인해 주세요.', ti, ri)
+            elif risk['current_risk_level'].strip() == '미평가':
+                warn('CURRENT_RISK_LEVEL_UNASSESSED', prefix + '.current_risk_level',
+                     '미평가 상태입니다. 실제 평가 진행 상태와 작성 기준을 확인해 주세요. 고위험 등급으로 자동 분류하지 않습니다.', ti, ri)
+            elif risk['current_risk_level'].strip() in NOT_RECORDED:
+                warn('CURRENT_RISK_LEVEL_NOT_RECORDED', prefix + '.current_risk_level',
+                     '현재 위험성 수준에 미기재·미작성 표시가 있습니다. 작성자가 확인해 주세요.', ti, ri)
             if risk.get('measures') and blank(risk.get('expected_risk_level')):
                 warn('EXPECTED_RISK_LEVEL_MISSING', prefix + '.expected_risk_level',
                      '개선대책을 작성한 항목의 개선 후 위험성 수준을 직접 확인해 주세요.', ti, ri)
+            elif risk.get('measures') and risk['expected_risk_level'].strip() in NOT_RECORDED | {'미평가'}:
+                warn('EXPECTED_RISK_LEVEL_NOT_ASSESSED', prefix + '.expected_risk_level',
+                     '개선 후 위험성 수준이 미평가·미작성 상태입니다. 대책의 실제 효과를 확인해 작성해 주세요.', ti, ri)
     return AssessmentChecks(
         assessment_id=document.get('assessment_id'), version=document.get('version'),
         document_state=document['document_state'], risk_item_count=risk_count,

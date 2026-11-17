@@ -41,7 +41,7 @@ from .tbm_schema import check_ready as check_tbm_ready
 from .clarification import (ClarificationRequest, RefinedSearchRequest, ClarificationResponse,
                             RefinedSearchResponse, clarify, context_record)
 from .search_service import retrieve as retrieve_results
-from .assessment_checks import AssessmentChecks, check_assessment, attach_check_headers
+from .assessment_checks import AssessmentChecks, check_assessment, attach_check_headers, POLICY_VERSION as INPUT_CHECK_POLICY
 from .assessment_query import list_assessments
 from .assessment_preview import PreviewRequest, AssessmentPreview, build_preview, CONTRACT_VERSION as PREVIEW_CONTRACT
 from .assessment_export import build_assessment_xlsx, MIME_TYPE as XLSX_MIME, TEMPLATE_VERSION
@@ -228,7 +228,13 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                               'contract':WORK_INPUT_CONTRACT,'stateless':True,'verbatim_only':True,
                               'model':getattr(work_input_provider,'name',None) if work_input_enabled else None,
                               'automatic_save':False,'quality_validated':False},
-                'assessment_checks':{'enabled':True,'scope':'input_presence_only'},
+                'assessment_checks':{'enabled':True,'scope':'input_presence_only','policy_version':INPUT_CHECK_POLICY,
+                                     'recorded_state_hints':True},
+                'assessment_input_review':{'configured':access_store is not None,'administrator_only':True,
+                    'policy_version':INPUT_CHECK_POLICY,'immutable_revision_required':True,
+                    'json_url':'/api/v1/admin/assessments/input-review',
+                    'csv_url':'/api/v1/admin/assessments/input-review.csv',
+                    'max_revisions':50,'max_risk_items':3000,'automatic_safety_verdict':False},
                 'assessment_measures':{'enabled':True,'contract':'assessment-measure-tracking-v1',
                     'user_reported_only':True,'automatic_completion':False},
                 'assessment_preview':{'enabled':True,'contract':PREVIEW_CONTRACT,'read_only':True},
