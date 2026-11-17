@@ -108,3 +108,25 @@ def test_duplicate_assessment_assignment_and_new_identity_on_resubmit_are_reject
     different=draft(c,tokens,'saved')
     assert transition(access,changed,'submit',who='worker',assessment_id=different['assessment_id'],assessment_version=1).status_code==422
     assert c.get('/api/v1/admin/workflow/assessment-metrics',headers=auth(tokens,'worker')).status_code==403
+
+
+def test_deadlock_retry_is_bounded_and_revoked_actor_cannot_mutate(access,monkeypatch):
+    import app.workflow_api as workflow
+    from sqlalchemy import update
+    from sqlalchemy.exc import OperationalError
+    from app.access_store import users
+    from app.errors import DomainError
+    c,store,admin,worker,other,tokens=access
+    with store.transaction() as conn:
+        conn.execute(update(users).where(users.c.user_id==worker['user_id']).values(active=0))
+    with pytest.raises(DomainError) as error:
+        workflow.command(store,worker,'revoked-actor-0001','assessment_request',None,{},lambda *args:{})
+    assert error.value.code=='FORBIDDEN'
+    calls=[]
+    def busy(*args):
+        calls.append(1)
+        raise OperationalError('synthetic',{},Exception(1213,'synthetic deadlock'))
+    monkeypatch.setattr(workflow,'_command',busy)
+    with pytest.raises(DomainError) as error:
+        workflow.command(store,admin,'retry-actor-0001','assessment_request',None,{},lambda *args:{})
+    assert error.value.code=='WORKFLOW_BUSY' and len(calls)==3

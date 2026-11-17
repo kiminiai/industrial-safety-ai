@@ -8,7 +8,7 @@ from uuid import uuid4
 from fastapi import Depends, Header, Query, Response
 from pydantic import Field
 from sqlalchemy import insert, select, update, func
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError,OperationalError
 
 from .access_store import users, work_items, work_events
 from .errors import DomainError
@@ -57,11 +57,24 @@ def active_user(c,uid):
 
 
 def command(store,user,key,kind,work_id,body,change):
+    # Each failed transaction is rolled back before retrying. Concurrent
+    # reassignment and submission may lock actor/assignee rows in opposite order.
+    for attempt in range(3):
+        try:return _command(store,user,key,kind,work_id,body,change)
+        except OperationalError as exc:
+            code=getattr(exc.orig,'args',())[0] if getattr(exc.orig,'args',()) else None
+            if code not in (1205,1213):raise
+            if attempt==2:raise DomainError('WORKFLOW_BUSY','동일 요청 키로 다시 시도해 주세요.',409) from None
+
+
+def _command(store,user,key,kind,work_id,body,change):
     if not key or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',key):
         raise DomainError('IDEMPOTENCY_KEY_REQUIRED','동일 동작에는 같은 요청 키를 사용하세요.',422)
     digest=hashlib.sha256(canonical({'kind':kind,'id':work_id,'body':body}).encode()).hexdigest()
     with store.transaction() as c:
-        c.execute(select(users.c.user_id).where(users.c.user_id==user['user_id']).with_for_update()).one()
+        current=c.execute(select(users).where(users.c.user_id==user['user_id']).with_for_update()).mappings().first()
+        if current is None or not current['active'] or current['role']!=user['role']:
+            raise DomainError('FORBIDDEN','현재 권한으로 업무를 변경할 수 없습니다.',403)
         prior=c.execute(select(work_events).where(work_events.c.user_id==user['user_id'],work_events.c.request_key==key)).mappings().first()
         if prior:
             if prior['request_hash']!=digest:raise DomainError('IDEMPOTENCY_CONFLICT','다른 내용에 요청 키를 재사용할 수 없습니다.',409)
