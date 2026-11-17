@@ -77,6 +77,8 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
     install_workflow(api,available,actor,admin,repo)
     from .action_workflow import install_routes as install_actions
     install_actions(api,available,actor,admin)
+    from .tbm_delivery import install_routes as install_delivery
+    install_delivery(api,available,actor,admin,repo,tbm_preparation_enabled)
     from .tbm_input_drafts import install_input_drafts
     install_input_drafts(api,available,actor)
 
