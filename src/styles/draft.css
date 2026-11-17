@@ -603,6 +603,9 @@
 
 .draft-heading h2 {
     margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--navy);
 }
 
 .draft-section {
@@ -617,6 +620,7 @@
     display: flex;
     flex-direction: column;
     gap: 5px;
+    padding-top: 10px;
 }
 
 .draft-section-heading h3 {
@@ -889,7 +893,10 @@
 }
 
 .measure-editor textarea {
-    min-height: 70px;
+    min-height: 52px;
+    padding: 7px 9px;
+    font-size: 11px;
+    line-height: 1.5;
     resize: vertical;
 }
 
@@ -939,24 +946,25 @@
 
 .measure-input-row {
     display: flex;
+    flex-direction: row;
     align-items: stretch;
-    gap: 5px;
+    gap: 8px;
     width: 100%;
 }
 
 .measure-input-row textarea {
     flex: 1;
+    width: 100px;
     min-width: 0;
-    min-height: 40px;
+    min-height: 42px;
 }
 
 .measure-input-row .measure-status-select {
-    flex: 0 0 90px;
-    width: 100px;
-    min-height: 55px;
-    padding: 8px;
+    flex: 0 0 100px;
+    width: 85px;
+    min-width: 85px;
+    min-height: 42px;
     font-size: 11px;
-    cursor: pointer;
 }
 
 .measure-confirm-info {
@@ -964,6 +972,15 @@
     grid-template-columns: 1fr 1fr;
     gap: 9px;
     padding-top: 3px;
+}
+
+/* 확인자 / 확인일 폰트 크기 */
+.measure-confirm-info label {
+    font-size: 11px;
+}
+
+.measure-confirm-info input {
+    font-size: 11px;
 }
 
 .measure-editor .measure-help {
@@ -992,16 +1009,24 @@
 
 @media (max-width: 360px) {
     .measure-input-row {
-        flex-direction: column;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 5px;
+    }
+
+    .measure-input-row textarea {
+        flex: 1;
+        min-width: 0;
+        min-height: 42px;
     }
 
     .measure-input-row .measure-status-select {
-        flex: none;
-        width: 100%;
-        min-height: 40px;
+        flex: 0 0 76px;
+        width: 76px;
+        min-width: 76px;
+        min-height: 42px;
     }
 }
-
 .risk-level-field {
     display: flex;
     flex-direction: column;
@@ -1040,4 +1065,255 @@
     border-color: #1E3A8A;
     background: #1E3A8A;
     color: #f3f6fb;
+}
+
+
+
+
+/* ========================================
+   STEP 2. 수정할 위험요인
+======================================== */
+
+.risk-edit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+/* 위험요인 카드 */
+.assessment-input-page .risk-edit-item {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+    padding: 13px 42px 13px 14px;
+    border: 1px solid #e5eaf3;
+    border-radius: 10px;
+    background: #fff;
+    box-sizing: border-box;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+/* 선택된 위험요인 */
+.assessment-input-page .risk-edit-item.active {
+    border-color: var(--blue);
+    background: #f7f9ff;
+}
+
+/* 위험요인 선택 영역 */
+.assessment-input-page .risk-edit-select {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* 번호 + 상태 */
+.assessment-input-page .risk-edit-item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+}
+
+/* 위험요인 번호 */
+.assessment-input-page .risk-edit-number {
+    color: #52627c;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* 입력 상태 */
+.assessment-input-page .risk-edit-status {
+    flex-shrink: 0;
+    padding: 3px 7px;
+    border-radius: 5px;
+    color: #8290a5;
+    background: #f1f3f7;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.assessment-input-page .risk-edit-status.completed {
+    color: #39845a;
+    background: #edf6f0;
+}
+
+/* 위험요인 내용 */
+.assessment-input-page .risk-edit-select > strong {
+    display: block;
+    width: 100%;
+    padding-right: 2px;
+    color: #344563;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.assessment-input-page .risk-edit-item.active
+.risk-edit-select > strong {
+    color: var(--navy);
+    font-weight: 600;
+}
+
+/* 삭제 버튼 - 오른쪽 상단 고정 */
+.assessment-input-page .risk-delete-button {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    color: #9aa5b5;
+    background: transparent;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.2s, background 0.2s;
+}
+
+.assessment-input-page .risk-delete-button:hover {
+    color: #d94b4b;
+}
+
+/* 위험요인 추가 버튼 */
+.assessment-input-page .risk-add-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px dashed #c4d1e5;
+    border-radius: 9px;
+    color: var(--blue);
+    background: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.assessment-input-page .risk-add-button:hover:not(:disabled) {
+    border-color: var(--blue);
+    background: #f5f8ff;
+}
+
+.assessment-input-page .risk-add-button span {
+    font-size: 16px;
+    line-height: 1;
+}
+
+.assessment-input-page .risk-add-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* 위험요인 추가 입력창 */
+.risk-add-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    margin-top: 12px;
+}
+
+.risk-add-editor textarea {
+    width: 100%;
+    min-height: 70px;
+    padding: 10px 12px;
+    border: 1px solid var(--blue);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--navy);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.6;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.risk-add-editor textarea:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(59, 105, 190, 0.1);
+}
+
+.risk-add-editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.risk-add-editor-actions button {
+    min-height: 34px;
+    padding: 7px 14px;
+    border: 1px solid #dce3ed;
+    border-radius: 7px;
+    background: #fff;
+    color: #52627c;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.risk-add-editor-actions button.primary-action {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #fff;
+}
+
+.risk-add-editor-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* 위험성 수준 및 담당 정보 글자 크기 */
+.risk-level-label,
+.measure-editor-card .api-fields label {
+    font-size: 12px;
+}
+
+.measure-editor-card .api-fields input,
+.measure-editor-card .api-fields select {
+    font-size: 12px;
+}
+
+/* 위험성 수준 및 담당 정보 */
+.risk-level-label {
+    font-size: 12px;
+}
+
+.draft-section > .api-fields label {
+    font-size: 12px;
+}
+
+.draft-section > .api-fields input {
+    font-size: 12px;
 }
