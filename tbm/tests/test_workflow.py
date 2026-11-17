@@ -227,6 +227,33 @@ class Workflow(unittest.TestCase):
             self.assertEqual(self.client.get('/api/documents').json(),[])
         finally:Provider.json_chat=original
 
+    def test_answer_retry_returns_same_turn_and_conflicting_resubmit_is_blocked(self):
+        first=self.post('intake',{'message':'물류 적재 작업'}).json()
+        payload={'turn_id':first['turn_id'],'answer':'모름'}
+        once=self.post('intake',payload)
+        again=self.post('intake',{**payload,'answer':'모르겠습니다'})
+        self.assertEqual(once.status_code,200)
+        self.assertEqual(again.json()['turn_id'],once.json()['turn_id'])
+        self.assertEqual(len(again.json()['answers']),1)
+        self.assertEqual(self.post('intake',{**payload,'answer':'L카'}).status_code,409)
+
+    def test_additional_detail_preserves_context_without_recursive_copy(self):
+        ready=self.post('intake',{'message':'실내 창고에서 손수레로 박스 운반'}).json()
+        self.assertEqual(ready['status'],'ready')
+        payload={'context_id':ready['turn_id'],'answer':'통로에 사람이 함께 다닙니다.'}
+        once=self.post('intake',payload).json()
+        self.assertEqual(once['description'],ready['description'])
+        self.assertEqual(once['work_text'].count('추가 확인 정보:'),1)
+        self.assertEqual(self.post('intake',payload).json()['turn_id'],once['turn_id'])
+        duplicate=self.post('intake',{'context_id':once['turn_id'],'answer':payload['answer']})
+        self.assertEqual(duplicate.status_code,409)
+
+    def test_duplicate_legacy_fields_render_once(self):
+        from tbm_reference_mvp.intake import confirmed_text
+        text=confirmed_text('물류 작업',[{'field':'equipment_name','answer':'L카'},{'field':'equipment_name','answer':'모름'}])
+        self.assertEqual(text.count('정확한 장비명:'),1)
+        self.assertIn('모름',text)
+
     def test_each_team_identity_can_generate_save_and_export(self):
         for index,login in enumerate(('owner@example.com','front@example.com','analyst@example.com')):
             h={'Host':'test.tailnet.ts.net:8443','Tailscale-User-Login':login,'Origin':'https://test.tailnet.ts.net:8443'}
@@ -305,7 +332,10 @@ class Workflow(unittest.TestCase):
         accepted=self.post('intake',{'turn_id':inferred['turn_id'],'answer':'네 맞습니다.'}).json()
         self.assertTrue(accepted['equipment_inference']['confirmed'])
         self.assertIn('사용자가 확인한 장비명: 지게차',accepted['work_text'])
-        rejected=self.post('intake',{'turn_id':inferred['turn_id'],'answer':'아니요 손수레입니다.'}).json()
+        self.assertEqual(self.post('intake',{'turn_id':inferred['turn_id'],'answer':'아니요 손수레입니다.'}).status_code,409)
+        fresh=self.post('intake',{'message':'물류 적재 작업'}).json()
+        other=self.post('intake',{'turn_id':fresh['turn_id'],'answer':'앞에 포크 두 개가 달린 전동 운반장비입니다.'}).json()
+        rejected=self.post('intake',{'turn_id':other['turn_id'],'answer':'아니요 손수레입니다.'}).json()
         self.assertFalse(rejected['equipment_inference']['confirmed'])
         self.assertNotIn('사용자가 확인한 장비명: 지게차',rejected['work_text'])
 

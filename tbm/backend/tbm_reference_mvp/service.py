@@ -26,7 +26,7 @@ from .generation import compose_lesson, validate as validate_composition, Compos
 from .retrieval import retrieve,related_resources,resource_catalog,acquisition_inventory,work_tags
 from .visuals import select_visuals, ASSETS
 from .ppt_layout import build_field_pptx, VERSION as LAYOUT_VERSION
-from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,VERSION as INTAKE_VERSION
+from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,normalized_answer,unique_answers,VERSION as INTAKE_VERSION
 
 PROMPT_VERSION = 'tbm-reference-condition-v1'
 PROMPT = ('Classify the Korean message into TBM fields. Return compact JSON only. '
@@ -90,6 +90,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         Column('snapshot', Text().with_variant(LONGTEXT(), 'mysql'), nullable=False))
     intake_table=Table('tbm_mvp_intakes',metadata,Column('id',String(36),primary_key=True),
         Column('snapshot',Text().with_variant(LONGTEXT(),'mysql'),nullable=False))
+    replies=Table('tbm_mvp_intake_replies',metadata,Column('parent_id',String(36),primary_key=True),Column('answer_hash',String(64),nullable=False),Column('snapshot',Text().with_variant(LONGTEXT(),'mysql'),nullable=False))
     state = Table('tbm_mvp_document_state', metadata,
         Column('document_id', String(36), primary_key=True),
         *[Column(name, DateTime().with_variant(DATETIME(fsp=6), 'mysql'), nullable=True)
@@ -210,21 +211,48 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             raise HTTPException(502, '모델 분류 실패. 원문을 작업조건 칸에 직접 확인·입력할 수 있습니다.') from exc
         return dict(proposals=valid, model=provider.model, prompt_version=PROMPT_VERSION, requires_confirmation=True)
 
+    active_turns=set()
+    def prior_reply(parent,answer_hash):
+        with engine.connect() as conn:row=conn.execute(select(replies).where(replies.c.parent_id==parent)).mappings().first()
+        if row:
+            if row['answer_hash']!=answer_hash:raise HTTPException(409,'이미 답변한 질문입니다. 같은 항목에 다시 입력할 수 없습니다.')
+            return json.loads(row['snapshot'])
+
     @api.post('/api/intake')
     async def intake(data:IntakeRequest):
+        parent=data.turn_id or data.context_id
+        answer_hash=fingerprint(normalized_answer(data.answer or ''))
+        if parent:
+            prior=prior_reply(parent,answer_hash)
+            if prior:return prior
+            if parent in active_turns:raise HTTPException(409,'이 답변을 처리 중입니다. 중복 전송하지 마세요.')
+            active_turns.add(parent)
+        try:return await intake_step(data,answer_hash)
+        finally:
+            if parent:active_turns.discard(parent)
+
+    async def intake_step(data:IntakeRequest,answer_hash):
         ask_equipment_name=False
         if data.message is not None:
-            if data.turn_id is not None or data.answer is not None:raise HTTPException(422,'시작 입력과 답변은 구분해 주세요.')
+            if data.turn_id is not None or data.context_id is not None or data.answer is not None:raise HTTPException(422,'시작 입력과 답변은 구분해 주세요.')
             description=data.message
             answers=[]
             inference=None
+        elif data.context_id is not None:
+            if data.turn_id is not None or data.answer is None:raise HTTPException(422,'추가 확인 정보만 입력해 주세요.')
+            previous=load_intake(data.context_id)
+            if previous['status']!='ready':raise HTTPException(409,'진행 중인 질문에 먼저 답해 주세요.')
+            if any(normalized_answer(row['answer'])==normalized_answer(data.answer) for row in previous['answers']):raise HTTPException(409,'이미 작성한 답변입니다. 새로운 작업 정보가 있을 때만 추가해 주세요.')
+            description=previous['description']
+            answers=unique_answers([*previous['answers'],{'field':'detail','question':'추가로 확인한 실제 작업정보','answer':data.answer,'question_origin':'user_additional_detail'}])
+            inference=previous.get('equipment_inference')
         else:
             if data.turn_id is None or data.answer is None:raise HTTPException(422,'답변할 질문과 답변을 입력해 주세요.')
             previous=load_intake(data.turn_id)
             if previous['status']!='asking':raise HTTPException(409,'이미 확인이 끝난 대화입니다.')
             description=previous['description']
-            answers=[*previous['answers'],{'field':previous['field'],'question':previous['question'],
-                'answer':data.answer,'question_origin':previous.get('question_origin')}]
+            answers=unique_answers([*previous['answers'],{'field':previous['field'],'question':previous['question'],
+                'answer':data.answer,'question_origin':previous.get('question_origin')}])
             inference=previous.get('equipment_inference')
             if previous['field']=='equipment_confirmation' and inference:
                 affirmative=bool(re.search('^(네|예|맞|yes|맞습니다)',data.answer,re.I)) or inference['candidate'] in equipment_tags(data.answer)
@@ -253,8 +281,17 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             'model':provider.model,'prompt_version':INTAKE_VERSION,'requires_confirmation':True,
             'question_origin':question_origin,'equipment_inference':inference}
         turn_id=str(uuid.uuid4())
-        with engine.begin() as conn:conn.execute(insert(intake_table).values(id=turn_id,snapshot=json.dumps(value,ensure_ascii=False)))
-        return {**value,'turn_id':turn_id}
+        response={**value,'turn_id':turn_id}
+        try:
+            with engine.begin() as conn:
+                conn.execute(insert(intake_table).values(id=turn_id,snapshot=json.dumps(value,ensure_ascii=False)))
+                if data.turn_id or data.context_id:conn.execute(insert(replies).values(parent_id=data.turn_id or data.context_id,answer_hash=answer_hash,snapshot=json.dumps(response,ensure_ascii=False)))
+        except IntegrityError:
+            if data.turn_id or data.context_id:
+                prior=prior_reply(data.turn_id or data.context_id,answer_hash)
+                if prior:return prior
+            raise
+        return response
 
     @api.post('/api/search')
     def search(data: Search):

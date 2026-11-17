@@ -1,0 +1,25 @@
+{
+  "ui": {
+    "ui_fixture": true,
+    "real_llm": false,
+    "duplicate_detail_submit_disabled": true,
+    "requests": 3,
+    "pending_input_locked": true,
+    "finished_submit_disabled": true,
+    "repeated_handler_blocked": true,
+    "condition_field_once": true
+  },
+  "live_api": {
+    "live_mysql": true,
+    "real_llm": false,
+    "new_initial_context": 200,
+    "additional_detail": 200,
+    "cross_process_retry": 200,
+    "same_result_id": true,
+    "duplicate_detail": 409,
+    "consumed_context_changed_answer": 409,
+    "original_description_unchanged": true,
+    "work_detail_label_count": 1,
+    "saved_documents_unchanged": true
+  }
+}
