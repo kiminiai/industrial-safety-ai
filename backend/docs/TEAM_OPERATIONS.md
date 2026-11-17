@@ -164,3 +164,7 @@ node scripts/check_team_workflow.cjs $teamUrl $frontendDir $privateOutputDir
 ## 계정·알림·체류 시간 추가 운영 점검
 
 `scripts.check_access_service`로 별도 DB 스키마·실행 Tailscale 식별·기존 업무 접근·본인 알림함·체류 집계 권한·수집 계약을 읽기 전용 확인한다. 데이터 삽입·알림 발송·모델 호출은 하지 않는다. [ACCESS_SERVICE_CHECK.md](ACCESS_SERVICE_CHECK.md)의 명령과 한계를 따른다.
+
+## WBS 담당 전수 대조·검토시간 관찰 지원 · 2026-11-17
+
+[담당 101개 항목](WBS_OWNER_REVIEW_20261117.md)을 대조하고 WBS 188행의 [관리자 검토 관찰 API](REVIEW_ACTIVITY_20261117.md)를 보완했다. 실제 검토 결정과 평가표 버전을 연결하며 반복 활동·대기·미측정을 구분한다. 기존 계정 DB 표를 재사용하고 프론트/분석은 변경하지 않는다. 운영 확인과 잔여 공동 작업은 두 문서에 기록한다.

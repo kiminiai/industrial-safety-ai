@@ -88,15 +88,17 @@ def _command(store,user,key,kind,work_id,body,change):
         result.update(kind=kind,work_id=work_id or str(uuid4()),version=(row['version']+1 if row else 1),updated_at=stamp)
         result['approval_meaning']='human_document_review_not_safety_or_legal_certification'
         raw=canonical(result)
+        unique_reference = (result.get('assessment_id') if kind == 'assessment_request' else
+                            result.get('unique_reference') if kind == 'review_observation' else None)
         if row:
             c.execute(update(work_items).where(work_items.c.kind==kind,work_items.c.work_id==work_id)
                 .values(version=result['version'],payload_json=raw,updated_at=stamp,
                         state=result['state'],assignee_user_id=result.get('assignee_user_id'),
-                        request_assessment_id=result.get('assessment_id') if kind=='assessment_request' else None))
+                        request_assessment_id=unique_reference))
         else:
             c.execute(insert(work_items).values(kind=kind,work_id=result['work_id'],version=1,payload_json=raw,
                 created_by=user['user_id'],updated_at=stamp,state=result['state'],assignee_user_id=result.get('assignee_user_id'),
-                request_assessment_id=result.get('assessment_id') if kind=='assessment_request' else None))
+                request_assessment_id=unique_reference))
         c.execute(insert(work_events).values(user_id=user['user_id'],request_key=key,request_hash=digest,
             kind=kind,work_id=result['work_id'],version=result['version'],operation=body.get('operation','create'),
             received_at=stamp,response_json=raw))
@@ -216,12 +218,15 @@ def install_routes(api,available,actor,admin,repo):
 
     @api.get('/admin/workflow/assessment-metrics')
     def metrics(response:Response,as_of:int|None=Query(None,ge=0),
-                measurement_group:Literal['verification','internal-roleplay','field','unclassified']='unclassified',user=Depends(admin)):
+                measurement_group:Literal['verification','internal-roleplay','field','unclassified']='unclassified',
+                request_id:str|None=Query(None,min_length=1,max_length=64),user=Depends(admin)):
         from .kpi_measurement import MeasurementPacket,Workflow,calculate
         store=available();cutoff=int(store.clock()) if as_of is None else as_of
         if cutoff>int(store.clock()):raise DomainError('INVALID_RANGE','미래 시점의 이력을 계산하지 않습니다.',422)
-        latest=select(work_events.c.kind,work_events.c.work_id,func.max(work_events.c.version).label('version')).where(
-            work_events.c.kind=='assessment_request',work_events.c.received_at<=cutoff).group_by(work_events.c.kind,work_events.c.work_id).subquery()
+        latest_query=select(work_events.c.kind,work_events.c.work_id,func.max(work_events.c.version).label('version')).where(
+            work_events.c.kind=='assessment_request',work_events.c.received_at<=cutoff)
+        if request_id is not None:latest_query=latest_query.where(work_events.c.work_id==request_id)
+        latest=latest_query.group_by(work_events.c.kind,work_events.c.work_id).subquery()
         with store.engine.connect() as c:
             rows=c.execute(select(work_events.c.response_json).join(latest,
                 (work_events.c.kind==latest.c.kind)&(work_events.c.work_id==latest.c.work_id)&
@@ -229,17 +234,25 @@ def install_routes(api,available,actor,admin,repo):
         if len(rows)>2000:raise DomainError('WORKFLOW_METRICS_TOO_LARGE','최대 2,000개 요청의 측정 범위입니다.',422)
         documents=[json.loads(r[0]) for r in rows]
         documents=[d for d in documents if d.get('measurement_group','unclassified')==measurement_group]
+        from .review_activity import activity_for_requests
+        with store.engine.connect() as c:
+            activity, measured_reviews = activity_for_requests(c, documents, cutoff)
         workflows=[Workflow(assessment_id=d['assessment_id'],evidence_id=d['work_id'],
-            submitted_at=d['first_submitted_at'],approved_at=d['approved_at'],rework_requests=d['rework_count'])
+            submitted_at=d['first_submitted_at'],approved_at=d['approved_at'],rework_requests=d['rework_count'],
+            review_completed=d['state']=='approved', review_activity_seconds=activity.get(d['work_id']))
             for d in documents if d['first_submitted_at'] is not None]
         packet=MeasurementPacket(protocol_version='server-document-workflow-v1',cohort=measurement_group,as_of=cutoff,workflows=workflows)
         result=calculate(packet)
         response.headers['Cache-Control']='no-store'
-        return {'as_of':cutoff,'measurement_group':measurement_group,'request_count':len(documents),'submitted_assessment_count':len(workflows),
+        return {'as_of':cutoff,'measurement_group':measurement_group,'request_id':request_id,
+            'request_count':len(documents),'submitted_assessment_count':len(workflows),
             'results':[r for r in result['results'] if r['id'] in (6,7,8)],
             'basis':'server_recorded_human_document_transitions','historical_snapshot':True,
-            'real_world_participation_verified':False,'review_activity_collected':False,
-            'notice':'서버의 명시적 제출·보완·승인 이력 기준입니다. 실제 검토 활동시간은 별도 측정합니다.'}
+            'real_world_participation_verified':False,'review_activity_collected':measured_reviews>0,
+            'review_activity_basis':'reported_observations_not_independently_verified',
+            'review_activity_contract':'review-observation-v1',
+            'fully_observed_review_count':measured_reviews,
+            'notice':'검토시간은 승인된 평가 건의 모든 검토 회차 관찰이 있어야 계산합니다. 대기·비활동은 제외하며 미관측은 0초로 대체하지 않습니다.'}
 
     @api.get('/assessment-requests/{work_id}/history')
     def history(work_id:str,response:Response,user=Depends(actor),after_version:int=Query(0,ge=0),limit:int=Query(50,ge=1,le=100)):

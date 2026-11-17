@@ -46,8 +46,10 @@ KPI 6 uses recorded correction counts across submitted requests. KPI 7 uses the
 first submission through latest approval in calendar seconds. Reopened requests
 are pending until reapproved. Historical cutoffs reconstruct events as of that
 time instead of reading current state. Cohorts are isolated; automated checks use
-`verification`. A field label does not verify real-world participation. KPI 8 is
-unmeasured because review activity has not been observed. These APIs do not claim
+`verification`. A field label does not verify real-world participation. KPI 8 now
+accepts explicit reviewer observations linked to every completed decision round;
+it remains unmeasured when any required observation is absent or incomplete.
+See [review observation contract](REVIEW_ACTIVITY_20261117.md). These APIs do not claim
 quality improvements, accident reduction, or a complete end-to-end user funnel.
 
 ## Storage and rollout
