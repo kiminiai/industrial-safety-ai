@@ -1,0 +1,52 @@
+{
+  "scope": "team_https",
+  "completed": true,
+  "stage": "complete",
+  "assessment_entry": "e5_draft",
+  "backend_commit": "2c688ea6460654398d91ab46f85dd33c45b0ba09",
+  "access_backend": {
+    "workspace": true,
+    "inbox": true,
+    "sse": true,
+    "overview": true,
+    "notifications_sent": false,
+    "administrator_notification_ui_added": false
+  },
+  "login_ui": "frontend_environment_comparison; server_auth_not_connected",
+  "analyst_evidence_bundle_verified": true,
+  "generated_proposal_count": 1,
+  "generated_proposals_and_evidence_visible": true,
+  "simulated_save_failure_preserved_input": true,
+  "assessment_id": "assessment_f10bf05cb7f9475ab039a5ee502fc8f8",
+  "search_engine": "e5",
+  "saved_draft_id": "run_19a7a401f91c410188ea949d18c0c7cf",
+  "selected_citation_verified": true,
+  "source_measure_fields_verified": true,
+  "excel_content_verified": true,
+  "tbm_id": "tbm_a88e675625b149dc9ffe2569791057be",
+  "exports": [
+    {
+      "version": 2,
+      "slides": 8,
+      "file": "tbm-education-v2.pptx",
+      "sha256": "7c1f3554efcb6c983a7114a474236830c5be5c07c01e03901a59a5557906690f"
+    },
+    {
+      "version": 3,
+      "slides": 10,
+      "file": "tbm-education-v3.pptx",
+      "sha256": "18488d1815b3d3a8e1b961137df7cc5a72a5469b87c3a5a99c5a693332187054"
+    }
+  ],
+  "telemetry": {
+    "browser_to_database_verified": true,
+    "events": 26,
+    "groups": "verification",
+    "ui_versions": [
+      "d916a170faad2d48c781d81c5a21a63437723fa1"
+    ],
+    "automatic_customer_dropout_inference": false
+  },
+  "frontend_source_changed": false,
+  "analysis_source_changed": false
+}

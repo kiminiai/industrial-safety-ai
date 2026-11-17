@@ -1,0 +1,54 @@
+{
+  "date": "2026-11-17",
+  "authorization": "User requested equal administrator privileges for all existing approved teammates",
+  "scope": "existing_approved_tailnet_team_members",
+  "store_and_home_account_roles_updated": true,
+  "role": "admin",
+  "roles_before": "worker",
+  "permission_exception_code_deployed": false,
+  "frontend_or_analysis_code_changed": false,
+  "actual_store_member_api_verification": {
+    "method": "operator_internal_api_with_normal_signed_team_identity; not_teammate_browser_test",
+    "users": [
+      {
+        "role": "admin",
+        "all_workspace_permissions": true,
+        "exports": {
+          "xlsx": {
+            "status": 200,
+            "content_verified": true,
+            "sha256": "fde5b7db53777abb31e8ef061d85f76ff9a9a87ca27fca25750735c085e16bc5"
+          },
+          "csv": {
+            "status": 200,
+            "content_verified": true,
+            "sha256": "f794895029829fa3a1bcaf99341176e911b58c1cd718550ad8e1a59252aa32b1"
+          }
+        },
+        "admin_users": 200,
+        "admin_overview": 200
+      },
+      {
+        "role": "admin",
+        "all_workspace_permissions": true,
+        "exports": {
+          "xlsx": {
+            "status": 200,
+            "content_verified": true,
+            "sha256": "fde5b7db53777abb31e8ef061d85f76ff9a9a87ca27fca25750735c085e16bc5"
+          },
+          "csv": {
+            "status": 200,
+            "content_verified": true,
+            "sha256": "f794895029829fa3a1bcaf99341176e911b58c1cd718550ad8e1a59252aa32b1"
+          }
+        },
+        "admin_users": 200,
+        "admin_overview": 200
+      }
+    ]
+  },
+  "home_member_browser_test_performed": false,
+  "teammate_browser_retest_pending": true,
+  "application_login_and_notification_ui_still_not_server_connected": true
+}
