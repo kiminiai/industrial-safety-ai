@@ -1,0 +1,21 @@
+{
+  "scope": "actual public UI; PC/mobile; real search; synthetic 503 generation response; no LLM generation or DB writes",
+  "results": [
+    {
+      "width": 1100,
+      "missing_date_stays_visible": true,
+      "missing_title_focused": true,
+      "invalid_input_sent_no_preview_request": true,
+      "selection_preserved": true,
+      "generic_error_recovery": true
+    },
+    {
+      "width": 390,
+      "missing_date_stays_visible": true,
+      "missing_title_focused": true,
+      "invalid_input_sent_no_preview_request": true,
+      "selection_preserved": true,
+      "generic_error_recovery": true
+    }
+  ]
+}
