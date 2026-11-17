@@ -258,6 +258,150 @@
     ]
   },
   "operating_v13": {
-    "pending": true
-  }
+    "completed": true,
+    "expected_scenarios": [
+      1,
+      2,
+      3
+    ],
+    "real_model": true,
+    "manual_education_edit": false,
+    "runtime": {
+      "database": "mysql",
+      "documents": 9,
+      "passages": 29,
+      "model": "tbm-qwen7b-q4km",
+      "prompt_version": "tbm-reference-condition-v1",
+      "intake_prompt_version": "tbm-condition-dialogue-v2",
+      "runtime_code_sha256": "31ff55b7ba603a8616032fb5478338d4536e59b6e2dad87ad25d36988f828f7c",
+      "education_prompt_version": "tbm-rag-composition-v13-context",
+      "generation_mode": "공식 원문 + 근거 연결 LLM 제안 + 사용자 편집",
+      "meeting_completed": false
+    },
+    "cases": [
+      {
+        "scenario": 1,
+        "name": "이동식_선반_재고정리",
+        "passed": true,
+        "document_id": "88e62f5e-8ad7-40cc-9e97-be4af93b92dd",
+        "version": 1,
+        "slides": 8,
+        "images": 1,
+        "diagram": "manual_carry",
+        "pptx_sha256": "1011b33c2047c206550ab62f9ccc70e1a37d032eeb3e99de52da0a943b2778c9",
+        "elapsed_seconds": 130.6,
+        "idempotent_retry_verified": true,
+        "card_attempts": [
+          1,
+          1,
+          1
+        ],
+        "generated_fields": [
+          "stage",
+          "scenario"
+        ],
+        "field_origins": {
+          "stage": "model",
+          "scenario": "model_condition_and_consequence",
+          "question": "model_selected_source_check_target_with_service_grammar"
+        },
+        "condition_quotes_verified": true,
+        "rendered_visual_review": true,
+        "generated_scenarios": [
+          "물품 중량이 크거나, 취급빈도가 높거나, 운반거리가 길거나, 운반속도가 빠르다면, 근로자의 신체 부담이 증가할 수 있습니다.",
+          "무게중심을 낮추지 않고, 대상물에 몸을 밀착하지 않으면, 근로자의 신체 부담이 증가할 수 있습니다.",
+          "물품의 중량이 과도하게 크고, 작업자가 이를 인력으로 들어올리는 경우에는, 근로자의 목이나 허리 등에 무리한 부담을 줄 수 있습니다."
+        ]
+      },
+      {
+        "scenario": 2,
+        "name": "수동_대차_물품운반",
+        "passed": true,
+        "document_id": "bbc25b6c-7444-4bdf-8ab0-d4be26b33f6a",
+        "version": 1,
+        "slides": 8,
+        "images": 1,
+        "diagram": "handcart_transport",
+        "pptx_sha256": "7c35289e3e86114710ca009dd8a0d658e9eb158a0af2ddc9f74fe1687d1061db",
+        "elapsed_seconds": 144.3,
+        "idempotent_retry_verified": true,
+        "card_attempts": [
+          1,
+          1,
+          1
+        ],
+        "generated_fields": [
+          "stage",
+          "scenario"
+        ],
+        "field_origins": {
+          "stage": "model",
+          "scenario": "model_condition_and_consequence",
+          "question": "model_selected_source_check_target_with_service_grammar"
+        },
+        "condition_quotes_verified": true,
+        "rendered_visual_review": true,
+        "generated_scenarios": [
+          "적재물의 무게중심이 높게 올라간 경우에는, 손수레 운전 시 적재물이 흔들려 안전이 위협받을 수 있습니다.",
+          "적재물의 무게가 어느 한 방향에 편중되어 시야를 가리게 만든 경우에는, 대차의 안정성이 저하되어 운반 중에 흔들림이 발생할 수 있습니다.",
+          "구르기 쉬운 하물이 고정되지 않고 운반 중에 굴러 떨어진 경우에는, 하물이 운반 도중에 굴러 떨어지면 작업자가 부상을 입을 수 있습니다."
+        ]
+      },
+      {
+        "scenario": 3,
+        "name": "롤테이너_운반적재",
+        "passed": true,
+        "document_id": "96f42787-b05a-413b-b9f8-060ddd2ecbf1",
+        "version": 1,
+        "slides": 6,
+        "images": 1,
+        "diagram": "rolltainer_loading",
+        "pptx_sha256": "13acadedc336e3c7d5ffde1a1216cc5f4f193c4317dd629e9831faf31b3a1b2e",
+        "elapsed_seconds": 140.1,
+        "idempotent_retry_verified": true,
+        "card_attempts": [
+          2,
+          1
+        ],
+        "generated_fields": [
+          "stage",
+          "scenario"
+        ],
+        "field_origins": {
+          "stage": "model",
+          "scenario": "model_condition_and_consequence",
+          "question": "model_selected_source_check_target_with_service_grammar"
+        },
+        "condition_quotes_verified": true,
+        "rendered_visual_review": true,
+        "generated_scenarios": [
+          "적재물이 무게 중심을 고려하지 않고 불균형하게 적재되면, 롤테이너의 안정성이 저하되어 운반 중 흔들림이 발생할 수 있습니다.",
+          "제품 허용하중을 초과하여 화물을 적재하는 경우에는, 롤테이너가 과부하되어 안전성이 저하될 수 있습니다."
+        ]
+      }
+    ]
+  },
+  "operating_checks": {
+    "main_service_status": 200,
+    "local_official_originals_available": 5,
+    "legacy_exports": [
+      {
+        "topic": "폭염",
+        "status": 200,
+        "bytes": 97825
+      },
+      {
+        "topic": "화기작업",
+        "status": 200,
+        "bytes": 49958
+      },
+      {
+        "topic": "롤테이너 Chrome",
+        "status": 200,
+        "bytes": 111033
+      }
+    ],
+    "existing_snapshot_integrity_passed": true
+  },
+  "frontend_analysis_code_changed": false
 }
