@@ -1,5 +1,16 @@
 # SafeMate 프론트엔드
 
+## 2026-11-18 로컬 개발의 새 TBM 연결
+
+`integration/safemate-ui-1111`을 pull한 뒤 실행 중인 개발 서버를 종료하고 `npm run dev`로 다시 실행하세요. 로컬의 **TBM 자료 생성** 메뉴 또는 `/tbm` 주소로 접속하면 팀 서버의 새 TBM으로 이동합니다.
+
+- 실제 주소: https://desktop-dvrjegp.tailf0cb1c.ts.net/tbm/
+- Tailscale 연결과 팀 서버 접근 권한이 필요합니다. 주소창이 팀 서버 주소로 바뀌는 것이 정상입니다.
+- 로컬에서 모델·TBM DB를 설치하거나 프로젝트 키를 브라우저에 넣을 필요가 없습니다. 로컬 로그인 토큰·입력값은 팀 주소로 전달하지 않습니다. TBM의 저장 자료는 팀 서버에 남습니다.
+- 평가표·로그인·알림의 기존 로컬 API 설정은 그대로입니다. 해당 API가 준비되지 않아도 새 TBM은 위 주소로 직접 접속할 수 있습니다.
+- 이 연결은 `npm run dev` 전용입니다. 배포 빌드에는 삽입하지 않으며 `npm run preview`는 운영 서버의 TBM 통합 실행을 대신하지 않습니다. TBM에서 메인으로 돌아가면 팀 서버 화면으로 이동합니다. 로컬 개발 화면으로 복귀하려면 브라우저 뒤로가기를 사용하세요.
+- 원인: 기존 로컬 `/tbm`은 React의 `TBMPage.jsx`를 열었지만, 운영은 별도 게이트웨이가 새 TBM으로 이동시켰습니다. 개발 서버에도 같은 목적의 메뉴 이동을 추가했습니다.
+
 ## 매장에서 이어서 개발하기
 
 매장 PC의 브라우저에서 로그인 없이 작업조건 입력, E5 검색, AI 초안 검토, 평가표 저장, Excel·CSV·교육용 PPTX 출력을 진행합니다. 두 브랜치와 DB·모델을 새 PC에 준비하거나 기존 설치를 시작하는 절차는 [매장 실행 안내](https://github.com/kiminiai/industrail-safety-ai/blob/integration/safemate-handoff-1111/backend/docs/STORE_QUICKSTART.md)에 있습니다. API 주소와 프로젝트 키는 프론트 서버 프로세스가 관리합니다.
