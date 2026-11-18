@@ -5,7 +5,7 @@ export function clearSession() {
     window.dispatchEvent(new Event('safemate-auth-changed'));
 }
 export function storeSession(token, user) {
-    if (typeof token !== 'string' || !token || !['admin', 'worker'].includes(user?.role) || typeof user?.user_id !== 'string' || !user.user_id || typeof user?.username !== 'string') throw new Error('로그인 응답을 확인해 주세요.');
+    if (typeof token !== 'string' || !token || !['admin', 'worker', 'developer'].includes(user?.role) || typeof user?.user_id !== 'string' || !user.user_id || typeof user?.username !== 'string') throw new Error('로그인 응답을 확인해 주세요.');
     sessionStorage.setItem(KEY, token);
     sessionStorage.setItem('safemate-auth-user-id', user.user_id);
     sessionStorage.setItem('userRole', user.role);

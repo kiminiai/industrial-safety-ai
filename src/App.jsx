@@ -79,7 +79,7 @@ export default function App() {
                 <Route path="/assessments" element={<AssessmentListPage />} />
                 <Route path="/assessments/:id/history" element={<AssessmentHistoryPage />} />
                 <Route path="/assessments/:id/reviews/:version" element={<FieldReviewPage />} />
-                <Route path="/observations/new" element={<ObservationSessionPage />} />
+                <Route path="/observations/new" element={sessionStorage.getItem('userRole') === 'developer' ? <ObservationSessionPage /> : <Navigate to="/homepage" replace />} />
                 <Route path="/tbm" element={<TbmReferencePage />} />
                 <Route path="/tbm-classic" element={<TBMPage />} />
                 <Route path="/kpi" element={<KpiMeasurementPage />} />

@@ -9,8 +9,8 @@ export default function KpiMeasurementPage() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [saved, setSaved] = useState(false);
-    const isAdmin = sessionStorage.getItem('userRole') === 'admin';
-    if (!isAdmin) return <main><p role="alert">관리자만 측정 기록을 조회할 수 있습니다.</p></main>;
+    const isDeveloper = sessionStorage.getItem('userRole') === 'developer';
+    if (!isDeveloper) return <main><p role="alert">개발자 전용 측정 기능입니다.</p></main>;
     async function run(save = false) {
         setError(''); setBusy(true); setSaved(false); setReport(null);
         try {

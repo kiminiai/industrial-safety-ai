@@ -41,7 +41,7 @@ function Sidebar() {
 
       <nav className="sidebar-nav">
         {(capabilities()?.field_observations?.enabled ? [...menuItems,{name:'작업 관찰 시작',path:'/observations/new',icon:Timer}] : menuItems).map((item) => {
-          if (item.path === '/kpi' && sessionStorage.getItem('userRole') !== 'admin') return null;
+          if (['/kpi','/observations/new'].includes(item.path) && sessionStorage.getItem('userRole') !== 'developer') return null;
           const Icon = item.icon;
 
           return (

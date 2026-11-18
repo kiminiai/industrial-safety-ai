@@ -61,7 +61,7 @@ function SavedReview({id, version}) {
                         <p>초안 {i + 1}을 사용한 저장 항목 · {hazards.join(' / ')}</p>
                         <DraftSources runId={runId} label={'초안 ' + (i + 1) + '의 전체 제안과 인용 원문 보기'}/>
                     </section>)}
-                    {doc.document_state === 'saved' && capabilities()?.field_observations?.enabled &&
+                    {sessionStorage.getItem('userRole') === 'developer' && doc.document_state === 'saved' && capabilities()?.field_observations?.enabled &&
                         <ObservationForm aid={id} version={version}/>}
                 </>}
     </section>;
