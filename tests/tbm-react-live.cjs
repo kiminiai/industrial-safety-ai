@@ -2,7 +2,7 @@
 const {chromium,expect}=require('@playwright/test');
 const fs=require('node:fs/promises'),path=require('node:path');
 (async()=>{
- const base=process.env.SAFEMATE_TEST_URL||'http://127.0.0.1:5191';
+ const base=process.env.SAFEMATE_TEST_URL||'http://127.0.0.1:5192';
  const out=process.env.SAFEMATE_TEST_OUTPUT;
  const {accounts}=JSON.parse(await fs.readFile(process.env.SAFEMATE_LOGIN_ACCOUNTS,'utf8'));
  const account=accounts.find(x=>x.role==='admin');
@@ -19,6 +19,8 @@ const fs=require('node:fs/promises'),path=require('node:path');
   await page.getByRole('link',{name:'TBM 자료 생성',exact:true}).click();
   await expect(page).toHaveURL(base+'/tbm');
   const root=page.locator('[data-tbm-react]');await expect(root.locator('#status')).toContainText('연결됨');
+  const isolated=await page.request.get(base+'/tbm/api/status');
+  expect((await isolated.json()).database, 'Refuse TBM writes unless the backend is isolated SQLite').toBe('sqlite');
   await root.locator('#title').fill('verification React TBM '+Date.now());
   await root.locator('#date').fill('2026-11-19');
   await root.locator('#work').fill('물류창고에서 지게차로 팔레트를 운반합니다. 보행자와 이동 동선이 겹칩니다. 운전 자격과 작업구역 출입통제 방법을 확인합니다.');
