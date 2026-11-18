@@ -1,0 +1,28 @@
+{
+  "protocol_version": "synthetic-six-activities-v1",
+  "cohort": "verification",
+  "as_of": 30,
+  "records": [{
+    "participant_id": "synthetic-P01",
+    "observer_id": "synthetic-observer",
+    "evidence_id": "synthetic-observation-sheet",
+    "observation_method": "manual_observation",
+    "method_label": "safemate",
+    "trial": {"trial_id": "synthetic-trial-1", "pair_id": "synthetic-pair-1",
+      "scenario_version": "synthetic-scenario-v1", "method": "assisted", "outcome": "completed"},
+    "started_at_ms": 1000,
+    "ended_at_ms": 10000,
+    "coverage_complete": true,
+    "activities_reviewed": ["condition_input", "source_search", "draft_writing", "evidence_check", "review", "revision"],
+    "segments": [
+      {"state":"active","activity":"condition_input","started_at_ms":1000,"ended_at_ms":2000},
+      {"state":"active","activity":"source_search","started_at_ms":2000,"ended_at_ms":3000},
+      {"state":"waiting","started_at_ms":3000,"ended_at_ms":5000},
+      {"state":"active","activity":"draft_writing","started_at_ms":5000,"ended_at_ms":6000},
+      {"state":"active","activity":"evidence_check","started_at_ms":6000,"ended_at_ms":7000},
+      {"state":"active","activity":"review","started_at_ms":7000,"ended_at_ms":8000},
+      {"state":"active","activity":"revision","started_at_ms":8000,"ended_at_ms":9000},
+      {"state":"inactive","started_at_ms":9000,"ended_at_ms":10000}
+    ]
+  }]
+}
