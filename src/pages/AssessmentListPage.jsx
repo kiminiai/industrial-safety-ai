@@ -384,33 +384,45 @@ function AssessmentListPage() {
                                 )}
 
                                 {/* Excel / CSV 다운로드 */}
-                                <td>
-                                    {/* STEP 2 하단 버튼 */}
-                                    <div className="api-actions">
+                                    <td>
+                                        <div className="api-actions">
 
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                telemetry.buttonClick('previous_draft_section');
-                                                setStep(1);
-                                            }}
-                                        >
-                                            이전 단계
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="download-button"
+                                                data-telemetry-target="download_assessment_excel"
+                                                disabled={
+                                                    busy ||
+                                                    item.document_state !== "saved" ||
+                                                    !excelEnabled
+                                                }
+                                                onClick={() =>
+                                                    handleDownload(item, false)
+                                                }
+                                            >
+                                                <Download size={14} />
+                                                Excel
+                                            </button>
 
-                                        <button
-                                            type="button"
-                                            className="primary-action"
-                                            onClick={goToNextRisk}
-                                        >
-                                            {expandedRiskIndex !== null &&
-                                            expandedRiskIndex < riskItems.length - 1
-                                                ? '다음 위험요인'
-                                                : '최종 검토'}
-                                        </button>
+                                            <button
+                                                type="button"
+                                                className="download-button"
+                                                data-telemetry-target="download_assessment_csv"
+                                                disabled={
+                                                    busy ||
+                                                    item.document_state !== "saved" ||
+                                                    !csvEnabled
+                                                }
+                                                onClick={() =>
+                                                    handleDownload(item, true)
+                                                }
+                                            >
+                                                <Download size={14} />
+                                                CSV
+                                            </button>
 
-                                    </div>
-                                </td>
+                                        </div>
+                                    </td>
 
                             </tr>
                         ))
