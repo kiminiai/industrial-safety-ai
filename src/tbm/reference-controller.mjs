@@ -991,6 +991,7 @@ export function mountTbmReference(root) {
             root.dispatchEvent(
                 new CustomEvent('tbm:preview-ready')
             );
+            measurement.review();
         });
 
     $('save').onclick = () =>
