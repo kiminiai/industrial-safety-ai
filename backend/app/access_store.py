@@ -16,7 +16,7 @@ metadata=MetaData()
 users=Table('service_users',metadata,Column('user_id',String(64),primary_key=True),
     Column('username',String(100),unique=True,nullable=False),Column('display_name',String(100),nullable=False),
     Column('password_hash',String(200),nullable=False),Column('role',String(10),nullable=False),
-    Column('active',Integer,nullable=False),CheckConstraint("role IN ('admin','worker')"))
+    Column('active',Integer,nullable=False),CheckConstraint("role IN ('admin','worker','developer')"))
 sessions=Table('service_sessions',metadata,Column('token_hash',String(64),primary_key=True),
     Column('user_id',String(64),ForeignKey(users.c.user_id),nullable=False),
     Column('expires_at',Integer,nullable=False),Column('revoked',Integer,nullable=False))
@@ -154,7 +154,7 @@ class AccessStore:
         if not isinstance(username,str) or not re.fullmatch(r'[A-Za-z0-9_.@-]{1,100}',username):raise ValueError('Invalid username')
         username=username.lower()
         if not isinstance(display_name,str) or not 1<=len(display_name.strip())<=100:raise ValueError('Invalid display name')
-        if role not in ('admin','worker'):raise ValueError('Unsupported role')
+        if role not in ('admin','worker','developer'):raise ValueError('Unsupported role')
         encoded=password_hash(password)
         with self.transaction() as c:
             if c.execute(select(users.c.user_id).where(users.c.username==username)).first():

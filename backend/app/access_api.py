@@ -20,7 +20,7 @@ class Login(StrictModel):
     model_config=ConfigDict(str_strip_whitespace=False)
     username:str=Field(min_length=1,max_length=100,pattern=r'^[A-Za-z0-9_.@-]+$')
     password:str=Field(min_length=1,max_length=256)
-    role:Literal['admin','worker']|None=None
+    role:Literal['admin','worker','developer']|None=None
 
 
 class NewUser(Login):
@@ -56,21 +56,25 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
         if user['role']!='admin':raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
         return user
 
+    def developer(user=Depends(actor)):
+        if user['role']!='developer':raise DomainError('FORBIDDEN','개발자 전용 측정 기능입니다.',403)
+        return user
+
     def private(response):response.headers['Cache-Control']='no-store'
     from .visit_api import install_visit_routes
     install_visit_routes(api,available,actor,admin)
     from .step_events import install_step_event_routes
-    install_step_event_routes(api,available,actor,admin)
+    install_step_event_routes(api,available,actor,developer)
     from .kpi_measurement import install_routes as install_kpi
-    install_kpi(api,admin)
+    install_kpi(api,developer)
     from .kpi_storage import install_routes as install_kpi_storage
-    install_kpi_storage(api,available,actor,admin,repo)
+    install_kpi_storage(api,available,actor,developer,repo)
     from .kpi_funnel import install_routes as install_kpi_funnel
-    install_kpi_funnel(api,available,admin)
+    install_kpi_funnel(api,available,developer)
     from .kpi_compare import install_routes as install_kpi_compare
-    install_kpi_compare(api,available,admin)
+    install_kpi_compare(api,available,developer)
     from .kpi_tbm_context import install_routes as install_kpi_tbm_context
-    install_kpi_tbm_context(api,repo,admin,tbm_preparation_enabled)
+    install_kpi_tbm_context(api,repo,developer,tbm_preparation_enabled)
     from .tbm_approval_context import install_routes as install_tbm_approval_context
     install_tbm_approval_context(api,available,admin,repo,tbm_preparation_enabled)
     from .assessment_input_review import install_routes as install_input_review
@@ -106,7 +110,8 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
         return {'contract':'workspace-v1','user':user,
                 'permissions':{'assessment_export':not enforce_user_auth or user['role']=='admin',
                     'admin_overview':user['role']=='admin','manage_users':user['role']=='admin',
-                    'send_reminders':user['role']=='admin','telemetry_export':user['role']=='admin'},
+                    'send_reminders':user['role']=='admin','telemetry_export':user['role']=='developer',
+                    'measurement_tools':user['role']=='developer'},
                 'permissions_scope':'role_authorization_only_check_capabilities_for_features',
                 'administrator':{'available':user['role']=='admin','overview_url':'/api/v1/admin/overview' if user['role']=='admin' else None},
                 'notifications':{'inbox_url':'/api/v1/notifications','events_url':'/api/v1/notifications/events',

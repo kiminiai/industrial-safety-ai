@@ -154,6 +154,9 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 from .team_identity import resolve_actor
                 actor=resolve_actor(request,access_store,team_identity_secret,password_login_enabled,password_login_required)
             else:actor=access_store.authenticate(request.headers.get('authorization'))
+            if ('/observations' in request.url.path or '/admin/kpi/' in request.url.path or
+                    '/admin/telemetry/' in request.url.path) and actor['role']!='developer':
+                raise DomainError('FORBIDDEN','개발자 전용 측정 기능입니다.',403)
             if request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin':
                 raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 권한이 필요합니다.',403)
     def idempotency(idempotency_key: Annotated[str | None,Header()]=None):
@@ -209,7 +212,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                     'password_login_required':password_login_required,
                     'login_url':'/api/v1/auth/login','current_user_url':'/api/v1/auth/me','logout_url':'/api/v1/auth/logout',
                     'session_lifetime_seconds':28800,
-                    'roles':['admin','worker'],'notifications':'in_app_and_sse' if access_store is not None else 'disabled',
+                    'roles':['admin','worker','developer'],'notifications':'in_app_and_sse' if access_store is not None else 'disabled',
                     'browser_os_push':False,'workspace_url':'/api/v1/workspace' if access_store is not None else None,
                     'connection_contract':'workspace-v1' if access_store is not None else None},
                 'kpi_measurement':{'configured':access_store is not None,'administrator_only':True,

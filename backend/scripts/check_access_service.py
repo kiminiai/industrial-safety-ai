@@ -34,7 +34,7 @@ def inspect_access(private_path,team_path,*,transport=None,store_factory=AccessS
             checks['legacy_workflow_preserved']='ok' if (mode.get('identity_mode') in ('tailscale','tailscale_or_password')
                 and mode.get('password_login_required') is not True and type(mode.get('workflow_enforced')) is bool) else 'mismatch'
             status,me=fetch(team['public_origin']+'/api/v1/auth/me')
-            valid=status==200 and isinstance(me,dict) and me.get('role') in ('admin','worker')
+            valid=status==200 and isinstance(me,dict) and me.get('role') in ('admin','worker','developer')
             checks['https_identity']='ok' if valid else 'unavailable'
             matches=False
             if valid and checks['access_database_schema']=='ok':

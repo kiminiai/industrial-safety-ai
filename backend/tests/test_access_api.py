@@ -19,12 +19,13 @@ def access(tmp_path,source_bundle,monkeypatch):
     admin=store.create_user('admin',PASSWORD,'합성 관리자','admin')
     worker=store.create_user('worker',PASSWORD,'합성 실무자','worker')
     other=store.create_user('other',PASSWORD,'다른 합성 실무자','worker')
+    store.create_user('developer',PASSWORD,'합성 개발자','developer')
     db=Database.for_test(tmp_path/'business.sqlite')
     app=create_app(database=db,api_key=KEY,access_store=store,enforce_user_auth=True)
     with TestClient(app,headers={'X-Project-Key':KEY}) as client:
         ingest(db,source_bundle)
         tokens={name:client.post('/api/v1/auth/login',json={'username':name,'password':PASSWORD}).json()['access_token']
-                for name in ('admin','worker','other')}
+                for name in ('admin','worker','other','developer')}
         yield client,store,admin,worker,other,tokens
     store.engine.dispose();db.close()
 
@@ -164,9 +165,10 @@ def test_all_role_recipient_directory_is_paged_and_excludes_disabled_accounts(ac
     client,store,admin,worker,other,tokens=access
     with store.transaction() as c:c.execute(update(users).where(users.c.user_id==other['user_id']).values(active=0))
     result=client.get('/api/v1/admin/users?role=all&limit=1',headers=auth(tokens)).json()
-    assert result['total']==2 and len(result['items'])==1
+    assert result['total']==3 and len(result['items'])==1
     second=client.get('/api/v1/admin/users?role=all&limit=1&offset=1',headers=auth(tokens)).json()
-    assert {result['items'][0]['user_id'],second['items'][0]['user_id']}=={admin['user_id'],worker['user_id']}
+    third=client.get('/api/v1/admin/users?role=all&limit=1&offset=2',headers=auth(tokens)).json()
+    assert len({result['items'][0]['user_id'],second['items'][0]['user_id'],third['items'][0]['user_id']})==3
     workspace=client.get('/api/v1/workspace',headers=auth(tokens)).json()
     assert workspace['notifications']['recipient_directory_url']=='/api/v1/admin/users?role=all'
     document=draft(client,tokens)

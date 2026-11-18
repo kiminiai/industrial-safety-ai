@@ -58,7 +58,7 @@ def validate(data):
             if any(tuple(row[e.parent.name] for e in fk.elements) not in allowed for row in rows
                    if all(row[e.parent.name] is not None for e in fk.elements)):
                 raise ValueError('Missing referenced row')
-    if any(row['role'] not in ('admin','worker') or row['active'] not in (0,1) for row in tables['service_users']):
+    if any(row['role'] not in ('admin','worker','developer') or row['active'] not in (0,1) for row in tables['service_users']):
         raise ValueError('Invalid access role')
     return tables
 

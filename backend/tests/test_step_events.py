@@ -19,7 +19,7 @@ def send(access, who='worker', **changes):
     return client.post('/api/v1/telemetry/events', json=event(store, **changes), headers=auth(tokens, who))
 
 
-def query(access, route='/api/v1/admin/telemetry/events', who='admin', **changes):
+def query(access, route='/api/v1/admin/telemetry/events', who='developer', **changes):
     client, store, _, _, _, tokens = access
     now = int(store.clock())
     return client.get(route, params=dict(from_ts=now-100, to_ts=now+100) | changes,
@@ -101,3 +101,9 @@ def test_events_backup_restore_and_legacy_compatibility(access, tmp_path):
         legacy = {**data, 'tables': {k:v for k,v in data['tables'].items() if k not in absent}}
         legacy['sha256'] = digest({k:v for k,v in legacy.items() if k!='sha256'})
         assert validate(legacy)['service_step_events'] == []
+
+
+# Measurement administration is now developer-only; normal actor collection remains unchanged.
+from test_access_api import auth as _role_auth
+def auth(tokens,name="developer"):
+    return _role_auth(tokens,name)

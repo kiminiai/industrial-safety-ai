@@ -47,3 +47,9 @@ def test_actual_immutable_revision_and_no_source_text_disclosure(access,monkeypa
         assert c.get(path.replace('/1/context','/2/context')).json()['tbm_version']==2
         assert c.get(path.replace('/1/context','/999/context')).status_code==404
         assert c.get(path,headers=auth(tokens,'worker')).status_code==403
+
+
+# Measurement administration is now developer-only; normal actor collection remains unchanged.
+from test_access_api import auth as _role_auth
+def auth(tokens,name="developer"):
+    return _role_auth(tokens,name)

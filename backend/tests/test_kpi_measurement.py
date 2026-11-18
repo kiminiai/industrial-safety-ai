@@ -140,3 +140,9 @@ def test_attempt_link_requires_own_received_events_and_real_revision(access):
     assert client.post(path,json={**data,'assessment_id':another['assessment_id']},headers=auth(tokens,'worker')).status_code==409
     r=client.get('/api/v1/admin/telemetry/attempt-links',headers=auth(tokens))
     assert r.status_code==200 and len(r.json()['items'])==1 and 'user_id' not in r.json()['items'][0]
+
+
+# Measurement administration is now developer-only; normal actor collection remains unchanged.
+from test_access_api import auth as _role_auth
+def auth(tokens,name="developer"):
+    return _role_auth(tokens,name)

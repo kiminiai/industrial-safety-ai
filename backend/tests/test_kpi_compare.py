@@ -101,3 +101,9 @@ def test_comparison_and_csv_identify_reported_completion_with_missing_order():
     assert all(row['counting_version']=='ordered-step-entry-v2' for row in records)
     assert all(row['before_reported_completions_without_ordered_path']=='1' for row in records)
     assert all(row['after_reported_completions_without_ordered_path']=='0' for row in records)
+
+
+# Measurement administration is now developer-only; normal actor collection remains unchanged.
+from test_access_api import auth as _role_auth
+def auth(tokens,name="developer"):
+    return _role_auth(tokens,name)

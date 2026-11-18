@@ -196,3 +196,9 @@ def test_api_ordered_summary_retains_original_events_and_reported_completion(acc
     assert summary['cohorts'][0]['reported_completions_without_ordered_path']==1
     assert response.json()['items'][0]['status']=='completed'
     assert client.get('/api/v1/admin/telemetry/events',params=params,headers=auth(tokens)).json()==before
+
+
+# Measurement administration is now developer-only; normal actor collection remains unchanged.
+from test_access_api import auth as _role_auth
+def auth(tokens,name="developer"):
+    return _role_auth(tokens,name)
