@@ -62,7 +62,7 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
 
     def private(response):response.headers['Cache-Control']='no-store'
     from .visit_api import install_visit_routes
-    install_visit_routes(api,available,actor,admin)
+    install_visit_routes(api,available,actor,developer)
     from .step_events import install_step_event_routes
     install_step_event_routes(api,available,actor,developer)
     from .kpi_measurement import install_routes as install_kpi

@@ -5,7 +5,7 @@ from app.access_store import AccessStore
 from scripts.check_access_service import inspect_access
 
 
-@pytest.mark.parametrize('role',['admin','worker'])
+@pytest.mark.parametrize('role',['admin','worker','developer'])
 @pytest.mark.parametrize('enforced',[False,True])
 @pytest.mark.parametrize('failure',[None,'mode','identity','summary','contract','network'])
 def test_read_only_checks_detect_failures_and_never_return_private_details(tmp_path,role,enforced,failure):
@@ -25,7 +25,7 @@ def test_read_only_checks_detect_failures_and_never_return_private_details(tmp_p
         if path.endswith('/notifications'):return httpx.Response(200,json={'items':[],'unread_count':0})
         if path.endswith('/summary'):
             if failure=='summary':return httpx.Response(500,json={'private':'secret'})
-            return httpx.Response(403 if role=='worker' else 200,json={'items':[],'measurement':'client_reported','automatic_dropout_inference':False})
+            return httpx.Response(200 if role=='developer' else 403,json={'items':[],'measurement':'client_reported','automatic_dropout_inference':False})
         if path=='/openapi.json':return httpx.Response(200,json={'paths':{} if failure=='contract' else {'/api/v1/telemetry/visits':{'put':{}}}})
         raise AssertionError(path)
     result=inspect_access(private,team,transport=httpx.MockTransport(respond),store_factory=lambda _:store)

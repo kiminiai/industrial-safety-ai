@@ -47,7 +47,7 @@ def inspect_access(private_path,team_path,*,transport=None,store_factory=AccessS
             checks['private_inbox']='ok' if status==200 and isinstance(inbox,dict) and isinstance(inbox.get('items'),list) and type(inbox.get('unread_count')) is int else 'unavailable'
             stamp=int(time.time())
             status,summary=fetch(team['public_origin']+'/api/v1/admin/telemetry/summary',params={'from_ts':stamp-60,'to_ts':stamp+1})
-            if valid and me['role']=='worker':good=status==403
+            if valid and me['role'] in ('admin','worker'):good=status==403
             else:good=(valid and status==200 and isinstance(summary,dict) and isinstance(summary.get('items'),list)
                 and summary.get('measurement')=='client_reported' and summary.get('automatic_dropout_inference') is False)
             checks['telemetry_summary_authorization']='ok' if good else 'mismatch'

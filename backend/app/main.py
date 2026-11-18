@@ -154,10 +154,12 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                 from .team_identity import resolve_actor
                 actor=resolve_actor(request,access_store,team_identity_secret,password_login_enabled,password_login_required)
             else:actor=access_store.authenticate(request.headers.get('authorization'))
-            if ('/observations' in request.url.path or '/admin/kpi/' in request.url.path or
+            if (request.url.path == '/api/v1/field-observations/export.csv' or
+                    '/observations' in request.url.path or '/admin/kpi/' in request.url.path or
                     '/admin/telemetry/' in request.url.path) and actor['role']!='developer':
                 raise DomainError('FORBIDDEN','개발자 전용 측정 기능입니다.',403)
-            if request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin':
+            if (request.url.path.startswith('/api/v1/assessments/') and
+                    request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin'):
                 raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 권한이 필요합니다.',403)
     def idempotency(idempotency_key: Annotated[str | None,Header()]=None):
         if not idempotency_key or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',idempotency_key):

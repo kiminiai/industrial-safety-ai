@@ -20,7 +20,7 @@ def test_cumulative_updates_and_retries_do_not_double_count(access):
     assert put(access,revision=2,elapsed_ms=20000,active_ms=7000,outcome='navigated').status_code==200
     assert put(access,revision=2,elapsed_ms=20000,active_ms=7000,outcome='navigated').json()['duplicate'] is True
     stamp=int(store.clock())
-    summary=client.get('/api/v1/admin/telemetry/summary',params={'from_ts':stamp-100,'to_ts':stamp+100},headers=auth(tokens)).json()
+    summary=client.get('/api/v1/admin/telemetry/summary',params={'from_ts':stamp-100,'to_ts':stamp+100},headers=auth(tokens,'developer')).json()
     assert summary['items']==[dict(page_id='assessment',step_id='work',outcome='navigated',visits=1,elapsed_ms=20000,active_ms=7000)]
     assert summary['automatic_dropout_inference'] is False
 
@@ -44,6 +44,7 @@ def test_identity_is_server_owned_and_workers_cannot_aggregate(access):
     with store.engine.connect() as c:assert c.execute(select(func.count()).select_from(visits)).scalar()==2
     params={'from_ts':0,'to_ts':1}
     assert client.get('/api/v1/admin/telemetry/summary',params=params,headers=auth(tokens,'worker')).status_code==403
-    assert client.get('/api/v1/admin/telemetry/summary',params=params,headers=auth(tokens)).json()['items']==[]
-    assert client.get('/api/v1/admin/telemetry/summary',params={'from_ts':1,'to_ts':1},headers=auth(tokens)).status_code==422
-    assert client.get('/api/v1/admin/telemetry/summary',params={'from_ts':0,'to_ts':32*86400},headers=auth(tokens)).status_code==422
+    assert client.get('/api/v1/admin/telemetry/summary',params=params,headers=auth(tokens)).status_code==403
+    assert client.get('/api/v1/admin/telemetry/summary',params=params,headers=auth(tokens,'developer')).json()['items']==[]
+    assert client.get('/api/v1/admin/telemetry/summary',params={'from_ts':1,'to_ts':1},headers=auth(tokens,'developer')).status_code==422
+    assert client.get('/api/v1/admin/telemetry/summary',params={'from_ts':0,'to_ts':32*86400},headers=auth(tokens,'developer')).status_code==422
