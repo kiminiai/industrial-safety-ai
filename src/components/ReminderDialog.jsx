@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import Modal from './common/Modal';
 import {getApi, errorMessage} from '../api/connection';
 import {newRequestKey} from '../api/risk-api.mjs';
+import "../styles/reminder-dialog.css"
 
 export default function ReminderDialog({item, onClose, onSent}) {
     const [workers, setWorkers] = useState([]);
@@ -67,24 +68,92 @@ export default function ReminderDialog({item, onClose, onSent}) {
         }
     }
 
-    return <Modal isOpen title="작업 작성 요청" onClose={() => {
-        if (!submitting.current) onClose();
-    }}>
-        <p>{item.title}</p>
-        <p>작성 요청을 보낼 작업자를 선택해 주세요</p>
-        {loading && <p role="status">작업자 목록을 불러오는 중…</p>}
-        {error && <p role="alert">{error}</p>}
-        {!loading && !error && !workers.length && <p>등록된 작업자가 없습니다</p>}
-        <div className="reminder-recipients">
-            {workers.map(worker => <label key={worker.user_id} className="reminder-recipient">
-                <input type="checkbox" checked={selected.includes(worker.user_id)}
-                       disabled={sending || (!selected.includes(worker.user_id) && selected.length >= 100)}
-                       onChange={e => setSelected(previous => e.target.checked ? [...previous, worker.user_id] : previous.filter(id => id !== worker.user_id))}/>
-                {worker.display_name} ({worker.username})
-            </label>)}
+   return (
+    <Modal
+        isOpen
+        title="작업 작성 요청"
+        onClose={() => {
+            if (!submitting.current) onClose();
+        }}
+    >
+        <div className="reminder-dialog-content">
+
+            <p className="reminder-guide">
+                작성 요청을 보낼 작업자를 선택해 주세요.
+            </p>
+
+            {loading && (
+                <p role="status" className="reminder-message">
+                    작업자 목록을 불러오는 중...
+                </p>
+            )}
+
+            {error && (
+                <p role="alert" className="reminder-error">
+                    {error}
+                </p>
+            )}
+
+            {!loading && !error && !workers.length && (
+                <p className="reminder-empty">
+                    등록된 작업자가 없습니다.
+                </p>
+            )}
+
+            {!loading && workers.length > 0 && (
+                <>
+                    <div className="reminder-list-header">
+                        <span>작업자 목록</span>
+                        <span>
+                            {selected.length}명 선택
+                        </span>
+                    </div>
+
+                    <div className="reminder-recipients">
+                        {workers.map(worker => (
+                            <label
+                                key={worker.user_id}
+                                className="reminder-recipient"
+                            >
+                                <input
+                                    type="checkbox"
+                                    checked={selected.includes(worker.user_id)}
+                                    disabled={
+                                        sending ||
+                                        (!selected.includes(worker.user_id) &&
+                                            selected.length >= 100)
+                                    }
+                                    onChange={e =>
+                                        setSelected(previous =>
+                                            e.target.checked
+                                                ? [...previous, worker.user_id]
+                                                : previous.filter(
+                                                    id => id !== worker.user_id
+                                                )
+                                        )
+                                    }
+                                />
+
+                                <span className="reminder-worker-info">
+                                    <strong>{worker.display_name}</strong>
+                                    <small>{worker.username}</small>
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                </>
+            )}
+
+            <button
+                type="button"
+                className="reminder-send-button"
+                disabled={loading || sending || !selected.length}
+                onClick={send}
+            >
+                {sending ? '전송 중...' : '작성 요청 보내기'}
+            </button>
+
         </div>
-        <button type="button" disabled={loading || sending || !selected.length} onClick={send}>
-            {sending ? '전송 중…' : '작성 요청 보내기'}
-        </button>
-    </Modal>;
+    </Modal>
+);
 }

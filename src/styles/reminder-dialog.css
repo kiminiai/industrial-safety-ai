@@ -1,0 +1,173 @@
+
+/* ==============================
+   작성 요청 알림 팝업
+================================ */
+
+.reminder-dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    color: #263750;
+    box-sizing: border-box;
+}
+
+.reminder-guide {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* 작업자 목록 상단 */
+
+.reminder-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #e8edf5;
+    font-size: 13px;
+    font-weight: 700;
+    color: #344563;
+}
+
+.reminder-list-header span:last-child {
+    color: #31558a;
+    font-size: 12px;
+}
+
+/* 작업자 목록 */
+
+.reminder-recipients {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 2px 4px 2px 0;
+}
+
+.reminder-recipients::-webkit-scrollbar {
+    width: 5px;
+}
+
+.reminder-recipients::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+.reminder-recipients::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* 개별 작업자 */
+
+.reminder-recipient {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: 9px 13px;
+    border: 1px solid #e5eaf2;
+    border-radius: 9px;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    box-sizing: border-box;
+}
+
+.reminder-recipient:hover {
+    background: #f5f8fd;
+    border-color: #b9c9e0;
+}
+
+.reminder-recipient:has(input:checked) {
+    background: #eff5ff;
+    border-color: #5278ae;
+}
+
+.reminder-recipient input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    flex-shrink: 0;
+    accent-color: #294b7a;
+    cursor: pointer;
+}
+
+.reminder-recipient input[type="checkbox"]:disabled {
+    cursor: not-allowed;
+}
+
+.reminder-worker-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.reminder-worker-info strong {
+    color: #293b55;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.reminder-worker-info small {
+    color: #8995a7;
+    font-size: 11px;
+}
+
+/* 안내 및 오류 */
+
+.reminder-message,
+.reminder-empty {
+    margin: 0;
+    padding: 18px;
+    border-radius: 9px;
+    background: #f5f7fb;
+    color: #64748b;
+    font-size: 12px;
+    text-align: center;
+}
+
+.reminder-error {
+    margin: 0;
+    padding: 11px 13px;
+    border: 1px solid #f2d1d1;
+    border-radius: 8px;
+    background: #fff6f6;
+    color: #c04444;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 작성 요청 버튼 */
+
+.reminder-send-button {
+    width: 100%;
+    min-height: 43px;
+    margin-top: 2px;
+    border: none;
+    border-radius: 8px;
+    background: #243f68;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, opacity 0.2s ease;
+}
+
+.reminder-send-button:hover:not(:disabled) {
+    background: #172f52;
+}
+
+.reminder-send-button:disabled {
+    background: #aab6c7;
+    cursor: not-allowed;
+    opacity: 0.75;
+}
+
+.reminder-recipient {
+    margin: 0;
+}

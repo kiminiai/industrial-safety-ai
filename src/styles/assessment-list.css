@@ -391,7 +391,6 @@
 }
 
 .download-button:hover:not(:disabled) {
-    border-color: #315da9;
     background: #eef2ff;
     color: #193875;
 }
@@ -511,4 +510,42 @@
 
 .assessment-table-wrapper::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
+}
+
+/* =====================================
+   작성 요청 알림 버튼
+===================================== */
+
+.notify-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 11px;
+    border: 1px solid #dce5ff;
+    border-radius: 7px;
+    background: #ffffff;
+    color: #294b7a;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.notify-button:hover:not(:disabled) {
+    background: #eef2ff;
+}
+
+.notify-button:disabled {
+    background: #aab6c7;
+    border-color: #aab6c7;
+    color: #ffffff;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.notify-button svg {
+    flex-shrink: 0;
 }

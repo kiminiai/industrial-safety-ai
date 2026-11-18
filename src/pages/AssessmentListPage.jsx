@@ -277,7 +277,6 @@ function AssessmentListPage() {
                     <thead>
                         <tr>
                             <th>번호</th>
-                            <th>버전</th>
                             <th>작업명</th>
                             <th>평가일</th>
                             <th>상태</th>
@@ -300,13 +299,6 @@ function AssessmentListPage() {
                                     {/* 번호 */}
                                     <td>
                                         {currentPage * itemsPerPage + index + 1}
-                                    </td>
-
-                                    {/* 버전 */}
-                                    <td>
-                                        <span className="version-number">
-                                            v{item.version}
-                                        </span>
                                     </td>
 
                                     {/* 작업명 */}
@@ -353,19 +345,6 @@ function AssessmentListPage() {
                                                 )}/history`}
                                             >
                                                 수정 이력
-                                            </Link>
-
-                                            <span className="manage-divider">
-                                                |
-                                            </span>
-
-                                            <Link
-                                                className="review-text-link"
-                                                to={`/assessments/${encodeURIComponent(
-                                                    item.assessment_id
-                                                )}/reviews/${item.version}`}
-                                            >
-                                                현장 검토
                                             </Link>
                                         </div>
                                     </td>
