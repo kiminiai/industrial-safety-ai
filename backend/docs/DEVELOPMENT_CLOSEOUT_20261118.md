@@ -57,3 +57,19 @@ python -m scripts.prepare_writing_observations <비공개 관찰 JSON> --output 
 
 WBS: <https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit#gid=111600116>
 퍼널 설계 원본: <https://github.com/kiminiai/industrail-safety-ai/issues/14>.
+
+## 최신 소스 전체 회귀 및 생략 항목 재확인
+
+코드 `e744bb0`과 인계 문서 `e7b4090`이 포함된 상태에서 전체 backend/tests를 실행했다.
+
+- 전체 수집 1,488개: **1,462 통과·실패/오류 0·생략 26**, 351.81초.
+- 생략된 분석 연동을 현재 읽기 전용 `feature/data-analysis` (`e0a5850`)에 연결해 재실행했다. 검토된 BM25/그룹화 blob 지문을 먼저 대조했다. 전처리는 고정 Git 객체를 사용했다. 관련 세 파일 **42 통과·생략/실패 0**, 8.15초.
+- 두 실행의 42개를 단순히 더하지 않는다. 후속 실행은 첫 실행의 생략 14개와 이미 통과한 28개를 포함한다. 고유 사례 기준 **1,476 통과·생략 12**다.
+- 남은 생략: 실제 MySQL 전용 10개와 Windows 심볼릭 링크 권한이 필요한 2개. 현재 업무 계정으로 새 일회용 DB 생성을 시도했으나 MySQL **1044**로 거절됐다. 테스트 DB는 만들어지지 않았고 운영 DB에 시험 행을 쓰거나 기존 DB를 초기화하지 않았다. 권한을 확장하거나 기존 DB를 일회용 대상으로 돌려 쓰지 않았다.
+- 후속 분석 시험은 실제 검토된 검색/전처리 코드와 합성 원본·합성 채팅 서버를 사용한다. 실제 E5 추론·실제 LLM 내용 품질·실제 MySQL 시험 10개 통과로 표현하지 않는다.
+- 기존 Starlette/AnyIO 별칭 폐기 예정 경고 1종은 남는다.
+- 운영 HTTPS `/ready`와 `/api/v1/capabilities`는 200, 실행 API `a63adc2`, 비밀번호 로그인 필수 true를 확인했다. `/`, `/tbm`, `/tbm/` 모두 승인 화면 `index-DBu6e_lq.js`를 제공한다. 오프라인 도구와 문서 푸시 때문에 운영 API를 재시작하지 않았다.
+
+비공개 로컬 증빙: `output/backend-closeout-1118-tests.xml`, `output/backend-analysis-closeout-1118-tests.xml`.
+첫 XML SHA256: `983bc95b2ad117cf5e0ad94e968edebf5c6ed5a1d7e1b2da4da2a9ae6c53112a`.
+이 결과는 자동 기능 회귀 증빙이며 전체 현업 검수·11/19 사용자 시험 완료를 의미하지 않는다.
