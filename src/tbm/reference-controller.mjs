@@ -233,13 +233,13 @@ export function mountTbmReference(root) {
     function reset() {
         stateCounter++;
         $('source-review').replaceChildren();
-        $('review').value = '';
+
         prepared = false;
         documentId = null;
         version = 0;
+        previewId = '';
         requestId = crypto.randomUUID();
-        $('reviewed').checked = false;
-        $('reviewed').disabled = true;
+
         $('save').disabled = true;
         $('download').classList.add('hidden');
         $('saved').textContent = '';
@@ -280,16 +280,6 @@ export function mountTbmReference(root) {
         $('preview').disabled = !selected;
         $('preview-help').textContent = selected ? '제목 또는 날짜가 변경됐습니다. 선택한 원문은 유지됩니다. 초안을 다시 준비해 주세요.' : '작업조건을 확인하고 검색 결과의 원문을 선택하면 초안을 준비할 수 있습니다.';
         feedback($('preview-help').textContent);
-    });
-    listen($('review'), 'input', () => {
-        measurement.review();
-        requestId = crypto.randomUUID();
-        $('reviewed').checked = false;
-        $('save').disabled = true;
-        $('download').classList.add('hidden');
-    });
-    listen($('reviewed'), 'change', () => {
-        $('save').disabled = !prepared || !$('reviewed').checked;
     });
 
     function payload() {
@@ -491,10 +481,13 @@ export function mountTbmReference(root) {
             check.value = row.id;
             check.disabled = !row.selectable;
             check.onchange = () => {
-                $('preview-help').textContent = '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
+                $('preview-help').textContent =
+                    '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
+
                 stateCounter++;
-                $('review').value = '';
                 prepared = false;
+                previewId = '';
+
                 $('save').disabled = true;
                 $('preview').disabled = !root.querySelector('.reference:checked');
                 $('download').classList.add('hidden');
@@ -542,13 +535,12 @@ export function mountTbmReference(root) {
         const data = await call('preview', payload());
         if (stamp !== stateCounter) throw Error('작업조건이 변경됐습니다. 초안을 다시 준비해 주세요.');
         showSourceReview(data);
-        measurement.review();
-        $('review').value = data.review_text;
+
         previewId = data.preview_id;
         prepared = data.education_ready === true;
-        $('save').disabled = true;
-        $('reviewed').disabled = !prepared;
-        $('reviewed').checked = false;
+
+        $('save').disabled = !prepared;
+
         requestId = crypto.randomUUID();
         feedback(data.notice);
 
@@ -559,15 +551,15 @@ export function mountTbmReference(root) {
     $('save').onclick = () => busy($('save'), async () => {
         if (!prepared) throw Error('먼저 초안을 준비해 주세요.');
         const data = await call('documents', {
-            ...payload(),
-            preview_id: previewId,
-            reviewed: $('reviewed').checked,
-            review_text: $('review').value,
-            expected_version: version,
-            document_id: documentId,
-            request_id: requestId
-            , measurement_context: measurement.context()
-        });
+    ...payload(),
+    preview_id: previewId,
+    reviewed: false,
+    review_text: '',
+    expected_version: version,
+    document_id: documentId,
+    request_id: requestId,
+    measurement_context: measurement.context()
+});
         measurement.saved();
         documentId = data.tbm_id;
         version = data.version;
