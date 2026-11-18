@@ -1,4 +1,4 @@
-"""Small, dependency-free XLSX review export. Not a final/legal company form.
+"""Saved assessment export using the user-selected company sample form.
 
 All input is stored as inline text, never formulas, macros or external links.
 The development endpoint is disabled by default pending form/role agreement.
@@ -14,7 +14,7 @@ from .errors import DomainError
 from .measure_tracking import measure_text
 
 MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-TEMPLATE_VERSION = 'assessment-review-table-v1'
+TEMPLATE_VERSION = 'assessment-company-form-v1'
 NS = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'
 REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 NOTICE = '작성 검토본입니다. 저장·파일 출력은 제출·승인·현장 조치 완료·법적 적합성 확인이 아닙니다.'
@@ -105,6 +105,12 @@ STYLES = b'''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 
 
 def build_assessment_xlsx(document: dict) -> bytes:
+    """Render the selected form first, retaining the complete detail/check sheets."""
+    from .company_assessment_export import add_company_form
+    return add_company_form(document, _build_review_xlsx(document))
+
+
+def _build_review_xlsx(document: dict) -> bytes:
     """Export one already-read saved snapshot without reads, writes or inference."""
     if document.get('document_state') != 'saved':
         raise DomainError('EXPORT_REQUIRES_SAVED_DOCUMENT', '작성중 문서는 먼저 저장본으로 저장해 주세요.', 409)

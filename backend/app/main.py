@@ -144,7 +144,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     allowed=[s.strip() for s in os.environ.get('CORS_ORIGINS','http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',') if s.strip()]
     if '*' in allowed: raise RuntimeError('Wildcard CORS is not enabled in this development package.')
     app.add_middleware(CORSMiddleware,allow_origins=allowed,allow_credentials=False,
-                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Authorization','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition','X-TBM-Template','X-TBM-Version'])
+                       allow_methods=['GET','POST','PUT'],allow_headers=['X-Project-Key','Authorization','Content-Type','Idempotency-Key','X-Request-ID'],expose_headers=['X-Request-ID','Retry-After','X-Assessment-Warning-Count','X-Assessment-Review-Url','Content-Disposition','X-Assessment-Template','X-TBM-Template','X-TBM-Version'])
 
     async def guard(request:Request,x_project_key: Annotated[str | None,Header()]=None):
         if not x_project_key or not x_project_key.isascii() or not secrets.compare_digest(x_project_key,token):
@@ -401,7 +401,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return check_assessment(result)
 
     @api.get('/assessments/{assessment_id}/export.xlsx',response_class=Response,
-             responses={200:{'content':{XLSX_MIME:{}},'description':'개발용 작성 검토본'}})
+             responses={200:{'content':{XLSX_MIME:{}},'description':'선택한 위험성평가 양식 및 저장 내용 상세본'}})
     def export_assessment(assessment_id:str,expected_version:int=Query(ge=1)):
         if not excel_enabled:
             raise DomainError('EXCEL_EXPORT_DISABLED','출력 양식·권한 합의 전에는 Excel 출력이 비활성화됩니다.',503)
@@ -412,7 +412,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         filename = f"risk-assessment-v{result['version']}.xlsx"
         response = Response(content=content,media_type=XLSX_MIME,headers={
             'Content-Disposition':f'attachment; filename="{filename}"',
-            'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'})
+            'X-Content-Type-Options':'nosniff','Cache-Control':'no-store',
+            'X-Assessment-Template':TEMPLATE_VERSION})
         attach_check_headers(response,result)
         return response
     @api.get('/assessments/{assessment_id}/export.csv',response_class=Response)

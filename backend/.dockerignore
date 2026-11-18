@@ -12,6 +12,7 @@ chroma
 *.db*
 *.sqlite*
 *.xlsx
+!app/templates/assessment-company-form-v1.xlsx
 *.csv
 *.jsonl
 *.parquet
