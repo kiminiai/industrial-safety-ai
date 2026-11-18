@@ -202,6 +202,31 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.client.get('/api/status',headers={'Host':'attacker.example'}).status_code,403)
         self.assertEqual(self.client.get('/api/documents/missing/export.pptx?version=1').status_code,404)
 
+    def test_frontend_476afab_generated_draft_save_preserves_unreviewed_state(self):
+        data={**self.save,'reviewed':False,'review_text':'','request_id':'frontend-476afab-draft'}
+        response=self.post('documents',data)
+        self.assertEqual(response.status_code,200,response.text)
+        saved=response.json()
+        self.assertFalse(saved['reviewed']);self.assertFalse(saved['meeting_completed'])
+        self.assertEqual(saved['review_status'],'not_reviewed')
+        self.assertEqual(saved['education']['mode'],'generated_draft')
+        self.assertEqual(saved['education']['sections'][1]['text'],saved['original_review_text'])
+        self.assertEqual(self.post('documents',data).json(),saved)
+        loaded=self.client.get('/api/documents/'+saved['tbm_id']).json()
+        self.assertEqual(loaded,saved)
+        context=self.client.get('/api/documents/'+saved['tbm_id']+'/measurement-context?version=1').json()
+        self.assertFalse(context['reviewed']);self.assertEqual(context['review_status'],'not_reviewed')
+        export=self.client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1')
+        self.assertEqual(export.status_code,200,export.text[:100] if export.status_code!=200 else '')
+        self.assertEqual(export.content[:2],b'PK')
+
+    def test_empty_reviewed_text_and_unreviewed_client_edit_remain_rejected(self):
+        for changes in ({'reviewed':True,'review_text':''},
+                        {'reviewed':False,'review_text':'unconfirmed client edit'}):
+            response=self.post('documents',{**self.save,**changes})
+            self.assertEqual(response.status_code,422)
+        self.assertEqual(self.client.get('/api/documents').json(),[])
+
     def test_fabricated_condition_is_removed(self):
         result=self.post('conditions',{'message':'지게차 운반'}).json()
         self.assertEqual(result['proposals'],[{'field':'work_text','quote':'지게차 운반'}])

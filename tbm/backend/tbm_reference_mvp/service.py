@@ -58,7 +58,7 @@ class MeasurementContext(Strict):
 
 class Save(Preview):
     reviewed: bool
-    review_text: str = Field(min_length=1, max_length=10000)
+    review_text: str = Field(min_length=0, max_length=10000)
     expected_version: int = Field(ge=0)
     document_id: str | None = None
     request_id: str = Field(min_length=8, max_length=80)
@@ -376,12 +376,20 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         content={'references':references}
         if prepared.get('lesson',{}).get('version')!=LESSON_VERSION:
             raise HTTPException(409,'교육 검증 기준이 갱신됐습니다. 초안을 다시 준비해 주세요.')
-        if not data.reviewed:
-            raise HTTPException(422, '원문과 현장 적용성을 검토한 뒤 저장해 주세요.')
+        # 476afab saves the server-prepared draft without a human review field.
+        # Preserve that distinction; never synthesize reviewed=True or client text.
+        generated_draft = not data.reviewed and not data.review_text
+        if not data.reviewed and not generated_draft:
+            raise HTTPException(422, '수정한 내용은 검토 확인 후 저장해 주세요.')
+        if generated_draft and not (prepared.get('lesson') or {}).get('ready'):
+            raise HTTPException(422, '생성 검증을 통과한 초안만 보관할 수 있습니다.')
+        review_text = prepared.get('review_text','') if generated_draft else data.review_text
+        if not isinstance(review_text,str) or not review_text.strip() or len(review_text)>10000:
+            raise HTTPException(422, '저장할 교육 내용이 없습니다. 초안을 다시 준비해 주세요.')
         # Validate the exact reviewed text before persisting/exporting.
         from app.tbm_export import wrapped_lines
         try:
-            wrapped_lines(data.review_text)
+            wrapped_lines(review_text)
             wrapped_lines(data.title)
         except Exception as exc:
             raise HTTPException(422, '출력할 문자를 확인해 주세요.') from exc
@@ -402,11 +410,12 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
                     conn.execute(insert(docs).values(id=document_id, version=1))
                 version = data.expected_version + 1
                 snapshot = dict(tbm_id=document_id, version=version, input={'title':data.title, 'work_date':str(data.work_date), 'work_text':data.work_text},
-                    education={'mode':'user_edited', 'model_generated':True, 'context_sha256':fingerprint(content['references']), 'sections':[
+                    education={'mode':'generated_draft' if generated_draft else 'user_edited', 'model_generated':True, 'context_sha256':fingerprint(content['references']), 'sections':[
                         {'title':'확인한 작업조건', 'text':data.work_text, 'kind':'user_input', 'reference_ids':[]},
-                        {'title':'검토한 TBM 교육 내용', 'text':data.review_text, 'kind':'review_note', 'reference_ids':data.reference_ids},
+                        {'title':'생성된 TBM 교육 초안' if generated_draft else '검토한 TBM 교육 내용', 'text':review_text, 'kind':'review_note', 'reference_ids':data.reference_ids},
                         *[{'title':'공식 원문 · '+r['tag'], 'text':r['text']+'\n\n출처: '+r['source_url']+'\nPDF '+str(r['page'])+'쪽 | '+r['license']+'\n'+r['limitation'], 'kind':'reference', 'reference_ids':[r['id']]} for r in content['references']]
-                    ]}, references=content['references'], reviewed=True, meeting_completed=False,
+                    ]}, references=content['references'], reviewed=data.reviewed,
+                    review_status='not_reviewed' if generated_draft else 'client_confirmed', meeting_completed=False,
                     prompt_version=PROMPT_VERSION, source_mode='general_tbm_only' if all(r['kind']=='진행기준' for r in content['references']) else 'grounded_llm_questions',
                     model_proposals=prepared['proposals'], model=prepared['model'], preview_id=data.preview_id,
                     review_basis=review_basis(content['references'],prepared['proposals']),
@@ -500,6 +509,8 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
     def measurement_context(document_id: str, version: int = Query(ge=1)):
         saved=load(document_id,version)
         return {'contract_version':'tbm-reference-measurement-v1',
+                'reviewed':bool(saved.get('reviewed')),
+                'review_status':saved.get('review_status','client_confirmed' if saved.get('reviewed') else 'not_reviewed'),
                 'tbm_id':saved['tbm_id'],'tbm_version':saved['version'],
                 'measurement_context':saved.get('measurement_context'),
                 'linkage_basis':'client_reported_at_save',
