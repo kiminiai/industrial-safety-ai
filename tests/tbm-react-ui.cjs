@@ -8,11 +8,14 @@ const path=require('node:path');
  const out=process.env.SAFEMATE_TEST_OUTPUT;
  if(!out||!process.env.SAFEMATE_LOGIN_ACCOUNTS)throw Error('Private account/output paths required');
  const {accounts}=JSON.parse(await fs.readFile(process.env.SAFEMATE_LOGIN_ACCOUNTS,'utf8'));
- const account=accounts.find(x=>x.role==='admin');
+ const role=process.env.SAFEMATE_TEST_ROLE||'admin';
+ const candidates=accounts.filter(x=>x.role===role);
+ const account=candidates[Number(process.env.SAFEMATE_TEST_ACCOUNT_INDEX||0)];
+ if(!account)throw Error('Requested private test account missing');
  const browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage();page.setDefaultTimeout(20000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const report={completed:false,synthetic_tbm_backend:true,business_document_writes:false};
+ const report={completed:false,account_role:role,synthetic_tbm_backend:true,business_document_writes:false};
  const component=path.resolve(__dirname,'../src/pages/TbmReferencePage.jsx');
  const original=await fs.readFile(component,'utf8');
  try{
