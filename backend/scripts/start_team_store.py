@@ -38,6 +38,7 @@ def start(runtime, *, rebuild=False):
     env['TBM_LLM_MODEL'] = paths.get('tbm_llm_model', '')
     env['TBM_INPUT_MODEL'] = paths.get('tbm_input_model', '')
     env['TBM_MEDIA_CATALOG_PATH'] = paths.get('tbm_media_catalog_path', '')
+    env['PUBLIC_MEDIA_RECEIPT_PATH'] = paths.get('public_media_receipt_path', '')
     env['WORK_INPUT_ASSISTANT_ENABLED'] = '1' if paths.get('work_input_assistant_enabled') else '0'
     env['WORK_INPUT_MODEL'] = paths.get('work_input_model', '')
     env['PASSWORD_LOGIN_ENABLED']='1' if paths.get('password_login_enabled') else '0'

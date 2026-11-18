@@ -1,0 +1,25 @@
+{
+  "source": {
+    "source_id": "kosha-media-links-15139398",
+    "title": "한국산업안전보건공단 안전보건자료 링크 서비스 메타데이터",
+    "publisher": "한국산업안전보건공단",
+    "source_url": "https://www.data.go.kr/data/15139398/openapi.do",
+    "usage": "common",
+    "content_kind": "education",
+    "logistics_applicability": "pending",
+    "reuse_review": "reference_only",
+    "reuse_basis": "공식 API의 자료명·발행일·링크 검색용. 연결된 각 자료의 공공누리 조건·본문 적합성은 별도 검토하며 생성 근거로 자동 적재하지 않음."
+  },
+  "endpoint": "https://apis.data.go.kr/B552468/selectMediaList01/getselectMediaList01",
+  "mode": "json_pages",
+  "key_env": "KOSHA_MEDIA_SERVICE_KEY",
+  "key_parameter": "serviceKey",
+  "params": {"ctgr04_kr": "Y", "callApiId": "1030"},
+  "page_size": 1000,
+  "max_pages": 20,
+  "item_path": ["body", "items", "item"],
+  "total_path": ["body", "totalCount"],
+  "success_path": ["header", "resultCode"],
+  "success_value": "00",
+  "attempts": 2
+}
