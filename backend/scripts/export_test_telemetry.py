@@ -4,7 +4,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -33,6 +33,57 @@ class Selection(BaseModel):
         if synthetic != (self.purpose == 'verification'):
             raise ValueError('Verification and participant cohorts must stay separate')
         return self
+
+
+def check_saved_results(client, headers, attempts):
+    """Check linked immutable revisions, not a completion event or latest document.
+
+    A client-declared link does not prove that this attempt created the revision,
+    nor that the save occurred in the selected event receipt window.
+    """
+    cache = {}
+    for attempt in attempts:
+        if attempt['flow_id'] != 'assessment':
+            attempt['saved_result_check'] = {'applicable': False,
+                'reason': 'TBM has a separate document and revision contract'}
+            continue
+        references = []
+        for link in attempt['result_links']:
+            document_id, version = link['assessment_id'], link['assessment_version']
+            if not isinstance(document_id, str) or not document_id or type(version) is not int or version < 1:
+                raise ValueError('Invalid assessment result reference')
+            key = (document_id, version)
+            if key not in cache:
+                reference = {'assessment_id': document_id, 'assessment_version': version}
+                response = client.get('/api/v1/assessments/' + quote(document_id, safe='')
+                    + '/revisions/' + str(version), headers=headers)
+                if response.status_code == 404:
+                    cache[key] = {**reference, 'revision_exists_verified': False,
+                        'document_state': None, 'saved_revision_verified': False}
+                else:
+                    revision = checked(response)
+                    if (revision.get('assessment_id') != document_id or
+                            type(revision.get('version')) is not int or revision['version'] != version or
+                            revision.get('document_state') not in ('draft', 'saved')):
+                        raise ValueError('Assessment revision response does not match its reference')
+                    cache[key] = {**reference, 'revision_exists_verified': True,
+                        'document_state': revision['document_state'],
+                        'saved_revision_verified': revision['document_state'] == 'saved'}
+            # Only reference metadata is exported; no assessment text or account data.
+            if cache[key] not in references:
+                references.append(cache[key].copy())
+        if len({r['assessment_id'] for r in references}) > 1:
+            raise ValueError('One assessment attempt links different documents')
+        missing = any(not r['revision_exists_verified'] for r in references)
+        saved = any(r['saved_revision_verified'] for r in references)
+        state = ('no_result_link' if not references else 'linked_revision_missing' if missing else
+                 'saved_revision_verified' if saved else 'linked_draft_only')
+        attempt['saved_result_check'] = {'applicable': True, 'state': state, 'references': references,
+            'reported_completion': attempt['status'] == 'completed',
+            'completion_with_saved_revision': attempt['status'] == 'completed' and saved and not missing,
+            'link_basis': 'client_declared', 'attempt_produced_revision_verified': False,
+            'save_in_event_window_verified': False, 'approval_verified': False,
+            'quality_passed': None}
 
 
 def collect(client, account, selection):
@@ -94,6 +145,7 @@ def collect(client, account, selection):
                     raise ValueError('Events changed during export or calculation differs; retry a closed window')
             attempt['actor_key'] = original
             attempt['result_links'] = actual['result_links']
+        check_saved_results(client, headers, local['items'])
         missing = sorted(set(selection.actor_keys) - {e['actor_key'] for e in rows})
         return {'selection': selection.model_dump(), 'events': rows, 'attempts': local['items'],
                 'funnel_summary': summarize_funnel(internal), 'missing_actor_keys': missing,
@@ -125,6 +177,9 @@ def write_packet(report, destination):
         '활동/대기 시간은 방문별 마지막 event_index의 누적값만 합산합니다. 원시 행을 모두 합치지 마세요.\n'
         '미관측 전환은 실제 이탈/태만/실패가 아닙니다. 최종 저장 완료는 품질·승인·이행 완료가 아닙니다.\n'
         '평가표 result_links와 별도 TBM 저장 문서는 다른 계약입니다. TBM 문서 연결은 별도 불변 버전으로 대조합니다.\n'
+        'saved_result_check는 연결된 불변 평가표의 draft/saved 상태를 조회한 결과입니다. 최신본 상태를 대신 쓰지 않습니다.\n'
+        '완료 이벤트만 있거나 연결본이 draft/누락이면 저장 검증 완료로 표시하지 않습니다.\n'
+        '연결은 클라이언트 선언입니다. 해당 시도가 그 버전을 생성했는지·조회 구간 안에 저장됐는지·공식 M05 완료율은 별도 대조가 필요합니다.\n'
         'missing_actor_keys는 기록 미관측이며 참가자 수/실패 분모를 자동 보정하지 않습니다.\n', encoding='utf-8')
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in destination.iterdir() if p.is_file()}
     (destination / 'sha256.json').write_text(json.dumps(hashes, indent=2), encoding='utf-8')
