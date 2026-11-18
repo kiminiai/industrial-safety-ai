@@ -1100,6 +1100,9 @@
 /* 선택된 위험요인 */
 .ai-adoption-target { padding: 12px; border-left: 4px solid var(--blue); background: #eef4ff; overflow-wrap: anywhere; }
 .risk-selected-badge { padding: 2px 7px; border-radius: 5px; background: #243f83; color: white; font-weight: 700; }
+.assessment-input-page .risk-edit-item { flex-wrap: wrap; }
+.risk-inline-editor { flex-basis: 100%; width: 100%; min-width: 0; }
+.risk-inline-editor .draft-section { margin-top: 12px; padding: 12px; }
 .assessment-input-page .risk-edit-item.active {
     border-color: var(--blue);
     background: #f7f9ff;

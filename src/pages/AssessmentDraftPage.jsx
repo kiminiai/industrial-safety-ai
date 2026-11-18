@@ -6,6 +6,7 @@ import '../styles/draft.css';
 import MeasureEditor from '../components/MeasureEditor';
 import AiMeasureSuggestions from '../components/AiMeasureSuggestions';
 import {addProposedMeasure, reviewForRisk} from '../utils/aiMeasureAdoption.mjs';
+import {reviewKey,reviewSignature,reviewSteps,nextUnconfirmed,removeReviewAt} from '../utils/riskReviewNavigation.mjs';
 
 export default function AssessmentDraftPage() {
     const navigate = useNavigate();
@@ -29,6 +30,7 @@ export default function AssessmentDraftPage() {
     // 위험요인 추가 입력 상태
     const [isAddingRisk, setIsAddingRisk] = useState(false);
     const [newRiskHazard, setNewRiskHazard] = useState('');
+    const [confirmedRisks,setConfirmedRisks]=useState(()=>state?.draftConfirmedRisks||{});
 
     useEffect(() => {
         if (payload) {
@@ -55,6 +57,22 @@ export default function AssessmentDraftPage() {
     const riskItems = task?.risk_items ?? [];
     const risk = riskItems[riskIndex];
     const aiReview = reviewForRisk(review, taskIndex, riskIndex, risk);
+    const steps=reviewSteps(payload,confirmedRisks);
+    const nextRisk=nextUnconfirmed(steps,taskIndex,riskIndex);
+    const position=steps.findIndex(s=>s.taskIndex===taskIndex&&s.riskIndex===riskIndex);
+    function selectRisk(t,r) {
+        setTaskIndex(t);setRiskIndex(r);
+        requestAnimationFrame(()=>document.getElementById(`risk-card-${t}-${r}`)?.scrollIntoView({block:'start'}));
+    }
+    function confirmRiskAndContinue() {
+        if(!risk)return;
+        const confirmed={...confirmedRisks,[reviewKey(taskIndex,riskIndex)]:reviewSignature(task,risk)};
+        setConfirmedRisks(confirmed);
+        if(nextRisk){
+            telemetry.buttonClick('next_risk_review');
+            selectRisk(nextRisk.taskIndex,nextRisk.riskIndex);
+        }else goToConfirm(confirmed);
+    }
 
     function adoptAiProposal(proposalIndex) {
         setPayload(previous => {
@@ -133,6 +151,7 @@ export default function AssessmentDraftPage() {
 
     // 위험요인 삭제
     function removeRisk(index) {
+        setConfirmedRisks(previous=>removeReviewAt(previous,taskIndex,index));
         setPayload(previous => {
             const next = structuredClone(previous);
             next.tasks[taskIndex].risk_items.splice(index, 1);
@@ -189,7 +208,7 @@ export default function AssessmentDraftPage() {
     }
 
     // 최종 검토 페이지 이동
-    function goToConfirm() {
+    function goToConfirm(confirmed=confirmedRisks) {
         telemetry.buttonClick('go_to_review');
 
         telemetry.advance(
@@ -205,9 +224,150 @@ export default function AssessmentDraftPage() {
                 draftTaskIndex: taskIndex,
                 draftRiskIndex: riskIndex,
                 draftStep: step
+                ,draftConfirmedRisks:confirmed
             }
         });
     }
+
+    const selectedRiskEditor = risk ? (
+<>
+                            <AiMeasureSuggestions item={aiReview} risk={risk} riskNumber={riskIndex + 1} onAdopt={adoptAiProposal}/>
+
+                            {/* 안전보건조치 */}
+                            <section className="draft-section">
+                                <div className="draft-section-heading">
+                                    <h3>안전보건조치</h3>
+                                    <p>
+                                        현재 시행 중인 조치와 추가 위험 감소
+                                        대책을 구분해 입력해 주세요.
+                                    </p>
+                                </div>
+
+                                <div className="measure-editor-card">
+                                    <MeasureEditor
+                                        key={`${taskIndex}:${riskIndex}`}
+                                        risk={risk}
+                                        onChange={updateRisk}
+                                    />
+                                </div>
+                            </section>
+
+                            {/* 위험성 수준 및 담당 정보 */}
+                            <section className="draft-section">
+                                <div className="draft-section-heading">
+                                    <h3>위험성 수준 및 담당 정보</h3>
+                                    <p>
+                                        현재 위험성과 개선 후 위험성을 확인하고
+                                        담당 정보를 입력해 주세요.
+                                    </p>
+                                </div>
+
+                                <div className="api-fields">
+
+                                    <div className="risk-level-field">
+                                        <span className="risk-level-label">
+                                            현재 위험성 수준
+                                        </span>
+
+                                        <div className="risk-level-buttons">
+                                            {['상', '중', '하'].map(level => (
+                                                <button
+                                                    key={level}
+                                                    type="button"
+                                                    className={`risk-level-button ${
+                                                        risk.current_risk_level === level
+                                                            ? 'active'
+                                                            : ''
+                                                    }`}
+                                                    onClick={() =>
+                                                        edit('current_risk_level', level)
+                                                    }
+                                                    aria-pressed={
+                                                        risk.current_risk_level === level
+                                                    }
+                                                >
+                                                    {level}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div className="risk-level-field">
+                                        <span className="risk-level-label">
+                                            개선 후 위험성 수준
+                                        </span>
+
+                                        <div className="risk-level-buttons">
+                                            {['상', '중', '하'].map(level => (
+                                                <button
+                                                    key={level}
+                                                    type="button"
+                                                    className={`risk-level-button ${
+                                                        risk.expected_risk_level === level
+                                                            ? 'active'
+                                                            : ''
+                                                    }`}
+                                                    onClick={() =>
+                                                        edit('expected_risk_level', level)
+                                                    }
+                                                    aria-pressed={
+                                                        risk.expected_risk_level === level
+                                                    }
+                                                >
+                                                    {level}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <label>
+                                        담당자
+                                        <input
+                                            value={risk.assignee_name || ''}
+                                            maxLength={100}
+                                            onChange={e =>
+                                                edit('assignee_name', e.target.value || null)
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        담당부서
+                                        <input
+                                            value={risk.assignee_department || ''}
+                                            maxLength={150}
+                                            onChange={e =>
+                                                edit('assignee_department', e.target.value || null)
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        개선 예정일
+                                        <input
+                                            type="date"
+                                            value={risk.due_date || ''}
+                                            onChange={e =>
+                                                edit('due_date', e.target.value || null)
+                                            }
+                                        />
+                                    </label>
+
+                                    <label>
+                                        완료일 (직접 확인한 경우)
+                                        <input
+                                            type="date"
+                                            value={risk.completed_date || ''}
+                                            onChange={e =>
+                                                edit('completed_date', e.target.value || null)
+                                            }
+                                        />
+                                    </label>
+
+                                </div>
+                            </section>
+                        </>
+    ) : null;
 
     return (
         <div className="assessment-input-page">
@@ -369,20 +529,22 @@ export default function AssessmentDraftPage() {
             {step === 2 && (
                 <>
                     {/* 위험요인 선택 및 추가 */}
-                    <section className="draft-section">
+                    <section className="draft-section" id="risk-review-start">
 
                         <div className="draft-section-heading">
-                            <h3>수정할 위험요인</h3>
+                            <h3>위험요인별 안전보건조치</h3>
                             <p>
-                                위험요인을 선택하여 각각의 안전보건조치와
-                                위험성 수준을 입력해 주세요.
+                                다음 버튼으로 각 위험요인을 순서대로 확인해 주세요. 카드를 눌러 이동할 수도 있습니다.
                             </p>
+                            <p role="status">위험요인 확인 {steps.filter(s=>s.confirmed).length}/{steps.length} · 다음 버튼으로 현재 항목을 확인합니다.</p>
+                            <p>작업 {taskIndex + 1}: {task?.name} · 위험요인 {riskIndex + 1}/{riskItems.length}</p>
                         </div>
 
                         <div className="risk-edit-list">
                             {riskItems.map((item, index) => (
                                 <div
                                     key={index}
+                                    id={`risk-card-${taskIndex}-${index}`}
                                     className={`risk-edit-item ${
                                         riskIndex === index ? 'active' : ''
                                     }`}
@@ -392,14 +554,18 @@ export default function AssessmentDraftPage() {
                                         type="button"
                                         className="risk-edit-select"
                                         aria-pressed={riskIndex === index}
-                                        onClick={() => setRiskIndex(index)}
+                                        aria-expanded={riskIndex === index}
+                                        aria-controls={`risk-panel-${taskIndex}-${index}`}
+                                        onClick={() => selectRisk(taskIndex,index)}
                                     >
                                         <div className="risk-edit-item-top">
                                             <span className="risk-edit-number">
                                                 위험요인 {index + 1}
                                             </span>
                                             {riskIndex === index && <span className="risk-selected-badge">선택됨</span>}
+                                            <span>{steps.find(s=>s.taskIndex===taskIndex&&s.riskIndex===index)?.confirmed?'확인함':'미확인'}</span>
                                             <span>추가 대책 {(item.measures || []).length}건</span>
+                                            <span aria-hidden="true">{riskIndex === index ? '▴' : '▾'}</span>
                                         </div>
 
                                         <strong>
@@ -417,6 +583,9 @@ export default function AssessmentDraftPage() {
                                     >
                                         ×
                                     </button>
+                                    {riskIndex === index && <div className="risk-inline-editor" id={`risk-panel-${taskIndex}-${index}`} role="region" aria-label={`위험요인 ${index + 1} 조치 편집`}>
+                                        {selectedRiskEditor}
+                                    </div>}
                                 </div>
                             ))}
                         </div>
@@ -481,147 +650,6 @@ export default function AssessmentDraftPage() {
 
                     </section>
 
-                    {/* 선택한 위험요인의 AI 참고자료 */}
-                    {risk && (
-                        <>
-                            <AiMeasureSuggestions item={aiReview} risk={risk} riskNumber={riskIndex + 1} onAdopt={adoptAiProposal}/>
-
-                            {/* 안전보건조치 */}
-                            <section className="draft-section">
-                                <div className="draft-section-heading">
-                                    <h3>안전보건조치</h3>
-                                    <p>
-                                        현재 시행 중인 조치와 추가 위험 감소
-                                        대책을 구분해 입력해 주세요.
-                                    </p>
-                                </div>
-
-                                <div className="measure-editor-card">
-                                    <MeasureEditor
-                                        key={`${taskIndex}:${riskIndex}`}
-                                        risk={risk}
-                                        onChange={updateRisk}
-                                    />
-                                </div>
-                            </section>
-
-                            {/* 위험성 수준 및 담당 정보 */}
-                            <section className="draft-section">
-                                <div className="draft-section-heading">
-                                    <h3>위험성 수준 및 담당 정보</h3>
-                                    <p>
-                                        현재 위험성과 개선 후 위험성을 확인하고
-                                        담당 정보를 입력해 주세요.
-                                    </p>
-                                </div>
-
-                                <div className="api-fields">
-
-                                    <div className="risk-level-field">
-                                        <span className="risk-level-label">
-                                            현재 위험성 수준
-                                        </span>
-
-                                        <div className="risk-level-buttons">
-                                            {['상', '중', '하'].map(level => (
-                                                <button
-                                                    key={level}
-                                                    type="button"
-                                                    className={`risk-level-button ${
-                                                        risk.current_risk_level === level
-                                                            ? 'active'
-                                                            : ''
-                                                    }`}
-                                                    onClick={() =>
-                                                        edit('current_risk_level', level)
-                                                    }
-                                                    aria-pressed={
-                                                        risk.current_risk_level === level
-                                                    }
-                                                >
-                                                    {level}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div className="risk-level-field">
-                                        <span className="risk-level-label">
-                                            개선 후 위험성 수준
-                                        </span>
-
-                                        <div className="risk-level-buttons">
-                                            {['상', '중', '하'].map(level => (
-                                                <button
-                                                    key={level}
-                                                    type="button"
-                                                    className={`risk-level-button ${
-                                                        risk.expected_risk_level === level
-                                                            ? 'active'
-                                                            : ''
-                                                    }`}
-                                                    onClick={() =>
-                                                        edit('expected_risk_level', level)
-                                                    }
-                                                    aria-pressed={
-                                                        risk.expected_risk_level === level
-                                                    }
-                                                >
-                                                    {level}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <label>
-                                        담당자
-                                        <input
-                                            value={risk.assignee_name || ''}
-                                            maxLength={100}
-                                            onChange={e =>
-                                                edit('assignee_name', e.target.value || null)
-                                            }
-                                        />
-                                    </label>
-
-                                    <label>
-                                        담당부서
-                                        <input
-                                            value={risk.assignee_department || ''}
-                                            maxLength={150}
-                                            onChange={e =>
-                                                edit('assignee_department', e.target.value || null)
-                                            }
-                                        />
-                                    </label>
-
-                                    <label>
-                                        개선 예정일
-                                        <input
-                                            type="date"
-                                            value={risk.due_date || ''}
-                                            onChange={e =>
-                                                edit('due_date', e.target.value || null)
-                                            }
-                                        />
-                                    </label>
-
-                                    <label>
-                                        완료일 (직접 확인한 경우)
-                                        <input
-                                            type="date"
-                                            value={risk.completed_date || ''}
-                                            onChange={e =>
-                                                edit('completed_date', e.target.value || null)
-                                            }
-                                        />
-                                    </label>
-
-                                </div>
-                            </section>
-                        </>
-                    )}
-
                     {!risk && (
                         <div className="draft-empty">
                             등록된 위험요인이 없습니다.
@@ -635,18 +663,20 @@ export default function AssessmentDraftPage() {
                             type="button"
                             onClick={() => {
                                 telemetry.buttonClick('previous_draft_section');
-                                setStep(1);
+                                if(position>0){const previous=steps[position-1];selectRisk(previous.taskIndex,previous.riskIndex);}
+                                else setStep(1);
                             }}
                         >
-                            이전 단계
+                            {position>0?'이전 위험요인':'이전 단계'}
                         </button>
 
                         <button
                             type="button"
                             className="primary-action"
-                            onClick={goToConfirm}
+                            onClick={confirmRiskAndContinue}
+                            disabled={!risk}
                         >
-                            최종 검토
+                            {nextRisk?'다음 위험요인':'최종 검토'}
                         </button>
                     </div>
                 </>
