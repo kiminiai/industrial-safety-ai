@@ -7,7 +7,7 @@ def row(**changes):
     return dict(user_id='synthetic-worker',attempt_id='attempt-1',flow_id='assessment',
         flow_version='assessment-v3-verification',ui_version='ui-1',step_visit_id='visit-1',
         step_id='input',event_index=1,event_type='step_progress',outcome='open',
-        active_ms=1000,wait_ms=2000,**changes)
+        active_ms=1000,wait_ms=2000,elapsed_ms=4000,**changes)
 
 
 def test_latest_cumulative_value_and_revisit_are_not_double_counted():
