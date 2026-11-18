@@ -1,12 +1,12 @@
 # TBM 승인 참조 대조 — 2026-11-18
 
-WBS189·202의 백엔드 측정 지원 보완이다. 기존 `context` 응답은 그대로 유지하며, 명시적으로 선택한 **승인 이력 버전**을 TBM 불변 버전과 대조하는 관리자 전용 읽기 API를 추가했다.
+WBS189·202의 백엔드 측정 지원 보완이다. 기존 `context` 응답은 그대로 유지하며, 명시적으로 선택한 **승인 이력 버전**을 TBM 불변 버전과 대조하는 개발자 전용 읽기 API다. 최초 구현의 관리자 정책은 11/18 측정 권한 분리 후 대체됐다. 상위 검사와 개별 API의 권한 충돌 수정·실서버 증빙은 [후속 인계서](ROLE_PERMISSION_RECHECK_20261118.md)를 따른다.
 
 `GET /api/v1/admin/kpi/tbm/{tbm_id}/revisions/{version}/approval-context`
 
 필수 질의: `request_id`, `approval_version`(작성 요청 승인 이벤트의 버전). `expected_request_version`은 선택적 현재 요청 버전 검사이며 오래되면 409다. 평가표 버전과 요청 이벤트 버전은 서로 다르다.
 
-- 실제 승인 이벤트가 아니면 422, 없는 요청/TBM 버전은 404, 실무자는 403이다.
+- 개발자의 조회에서 실제 승인 이벤트가 아니면 422, 없는 요청/TBM 버전은 404다. 관리자·실무자는 403이다. 개발자에게 현업 승인 변경 권한을 부여하지 않는다.
 - 승인 당시 평가표 ID·버전, 같은 현장, 실제 불변 저장본 존재를 대조한다.
 - `approved_snapshot_reference_verified`: 선택한 과거 승인과 정확히 연결됐다는 뜻이다.
 - `selected_approval_is_current`와 `current_approved_reference_verified`: 현재도 해당 승인 상태인지 별도로 표시한다. 재개 후 과거 정상 연결을 현재 승인으로 표시하지 않는다.
