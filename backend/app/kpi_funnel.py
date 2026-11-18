@@ -1,7 +1,7 @@
 """Latest cumulative visit values only. Version cohorts are never pooled."""
 import hashlib
 from collections import defaultdict
-from statistics import median
+from statistics import mean, median
 
 from fastapi import Depends, Query, Response
 from sqlalchemy import select
@@ -84,7 +84,7 @@ def summarize_funnel(rows):
             paths[key] = path
         steps = []
         for position, step in enumerate(order):
-            reached, advanced, activities = set(), set(), []
+            reached, advanced, activities, elapsed, waits = set(), set(), [], [], []
             for key in starts:
                 items = attempts[key]
                 path = paths[key]
@@ -101,11 +101,16 @@ def summarize_funnel(rows):
                     if visit not in visits or event['event_index'] > visits[visit]['event_index']:
                         visits[visit]=event
                 activities.append(sum(e['active_ms'] for e in visits.values()))
+                elapsed.append(sum(e['elapsed_ms'] for e in visits.values()))
+                waits.append(sum(e['wait_ms'] for e in visits.values()))
             steps.append(dict(step_id=step,reached_attempts=len(reached),advanced_attempts=len(advanced),
                 next_step=order[position+1] if position+1<len(order) else 'flow_complete',
                 conversion_percent=100*len(advanced)/len(reached) if reached else None,
                 not_observed_advancing=len(reached-advanced),
-                median_reported_nonwaiting_active_ms=median(activities) if activities else None))
+                median_reported_nonwaiting_active_ms=median(activities) if activities else None,
+                mean_reported_elapsed_ms=mean(elapsed) if elapsed else None,
+                mean_reported_nonwaiting_active_ms=mean(activities) if activities else None,
+                mean_reported_wait_ms=mean(waits) if waits else None))
         output.append(dict(flow_id=flow,flow_version=version,ui_version=ui,supported=True,
             observed_started_attempts=len(starts),observed_completed_started_attempts=len(completed),
             reported_complete_started_attempts=len(reported_complete),
