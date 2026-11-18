@@ -51,6 +51,11 @@ class Preview(Search):
     conditions_confirmed: bool
     intake_id: str | None=Field(default=None,min_length=36,max_length=36)
 
+class MeasurementContext(Strict):
+    attempt_id: str = Field(min_length=1,max_length=64,pattern=r'^[A-Za-z0-9][A-Za-z0-9_-]*$')
+    flow_version: str = Field(min_length=1,max_length=64,pattern=r'^tbm-reference-v1-[A-Za-z0-9_-]+$')
+    ui_version: str = Field(min_length=1,max_length=64,pattern=r'^[A-Za-z0-9][A-Za-z0-9_-]*$')
+
 class Save(Preview):
     reviewed: bool
     review_text: str = Field(min_length=1, max_length=10000)
@@ -58,6 +63,7 @@ class Save(Preview):
     document_id: str | None = None
     request_id: str = Field(min_length=8, max_length=80)
     preview_id: str = Field(min_length=10, max_length=80)
+    measurement_context: MeasurementContext | None = None
 
 class Archive(Strict):
     expected_version: int = Field(ge=1)
@@ -67,6 +73,11 @@ class Education(Strict):
 
 def fingerprint(value):
     return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+def save_fingerprint(data):
+    value=data.model_dump(mode='json')
+    if data.measurement_context is None:value.pop('measurement_context')
+    return fingerprint(value)
 
 
 def review_basis(references, proposals):
@@ -346,7 +357,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
 
     @api.post('/api/documents')
     def save(data: Save):
-        payload_hash = fingerprint(data.model_dump(mode='json'))
+        payload_hash = save_fingerprint(data)
         with engine.connect() as conn:
             prior = prior_result(conn, data.request_id, payload_hash)
             if prior is not None:
@@ -374,7 +385,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             wrapped_lines(data.title)
         except Exception as exc:
             raise HTTPException(422, '출력할 문자를 확인해 주세요.') from exc
-        payload_hash = fingerprint(data.model_dump(mode='json'))
+        payload_hash = save_fingerprint(data)
         document_id = data.document_id or str(uuid.uuid4())
         try:
             with engine.begin() as conn:
@@ -402,6 +413,8 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
                     lesson=prepared.get('lesson'), visual_assets=prepared.get('visual_assets'), original_review_text=prepared.get('review_text'),
                     education_prompt_version=(prepared.get('lesson') or {}).get('version',LESSON_VERSION),temperature=0,
                     intake_id=data.intake_id,intake=load_intake(data.intake_id) if data.intake_id else None)
+                if data.measurement_context is not None:
+                    snapshot['measurement_context']=data.measurement_context.model_dump()
                 now = datetime.now(timezone.utc).replace(tzinfo=None)
                 has_state = conn.execute(select(state.c.document_id).where(state.c.document_id == document_id)).scalar_one_or_none()
                 if has_state:
@@ -482,6 +495,17 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
     @api.get('/api/documents/{document_id}')
     def get_document(document_id: str, version: int | None = None):
         return load(document_id, version)
+
+    @api.get('/api/documents/{document_id}/measurement-context')
+    def measurement_context(document_id: str, version: int = Query(ge=1)):
+        saved=load(document_id,version)
+        return {'contract_version':'tbm-reference-measurement-v1',
+                'tbm_id':saved['tbm_id'],'tbm_version':saved['version'],
+                'measurement_context':saved.get('measurement_context'),
+                'linkage_basis':'client_reported_at_save',
+                'revision_exists_verified':True,'actor_ownership_verified':False,
+                'training_performed_verified':False,'approval_verified':False,
+                'preparation_activity_seconds':None,'quality_passed':None}
 
     @api.get('/api/visuals/{key}.png')
     def visual(key: str):

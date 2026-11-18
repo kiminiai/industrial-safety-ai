@@ -55,6 +55,27 @@ class IntegratedWorkflow(unittest.TestCase):
             self.assertIn('token',status.json())
             self.assertEqual(client.post('/tbm/api/search',json={'work_text':'synthetic'}).status_code,403)
 
+    def test_reference_measurement_context_is_revision_bound_and_legacy_replay_compatible(self):
+        from tbm_reference_mvp.service import Save,save_fingerprint,fingerprint
+        old=Save(**self.fixture.save)
+        legacy=old.model_dump(mode='json');legacy.pop('measurement_context')
+        self.assertEqual(save_fingerprint(old),fingerprint(legacy))
+        context={'attempt_id':'synthetic-attempt','flow_version':'tbm-reference-v1-verification','ui_version':'synthetic-ui'}
+        body={**self.fixture.save,'measurement_context':context}
+        saved=self.client.post('/tbm/api/documents',headers=self.token,json=body)
+        self.assertEqual(saved.status_code,200,saved.text)
+        doc=saved.json();self.assertEqual(doc['measurement_context'],context)
+        path='/tbm/api/documents/'+doc['tbm_id']+'/measurement-context'
+        result=self.client.get(path,params={'version':doc['version']}).json()
+        self.assertEqual(result['measurement_context'],context)
+        self.assertFalse(result['approval_verified']);self.assertFalse(result['actor_ownership_verified'])
+        self.assertIsNone(result['preparation_activity_seconds'])
+        self.assertEqual(self.client.post('/tbm/api/documents',headers=self.token,json=body).json(),doc)
+        self.assertEqual(self.client.post('/tbm/api/documents',headers=self.token,
+            json={**body,'measurement_context':{**context,'attempt_id':'changed'}}).status_code,409)
+        self.assertEqual(self.client.post('/tbm/api/documents',headers=self.token,
+            json={**body,'measurement_context':{**context,'attempt_id':'private text not allowed'}}).status_code,422)
+
     def test_existing_ui_api_assets_and_download_are_preserved(self):
         for path in ('/', '/assessment/new'):
             response = self.client.get(path)
