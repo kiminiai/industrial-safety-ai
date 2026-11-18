@@ -1,15 +1,40 @@
 # SafeMate 프론트엔드
 
-## 2026-11-18 로컬 개발의 새 TBM 연결
+## 2026-11-18 새 TBM의 React 내부 통합
 
-`integration/safemate-ui-1111`을 pull한 뒤 실행 중인 개발 서버를 종료하고 `npm run dev`로 다시 실행하세요. 로컬의 **TBM 자료 생성** 메뉴 또는 `/tbm` 주소로 접속하면 팀 서버의 새 TBM으로 이동합니다.
+최신 `integration/safemate-ui-1111`을 받은 뒤 기존 개발 서버를 한 번 종료하고 다시 실행하세요.
 
-- 실제 주소: https://desktop-dvrjegp.tailf0cb1c.ts.net/tbm/
-- Tailscale 연결과 팀 서버 접근 권한이 필요합니다. 주소창이 팀 서버 주소로 바뀌는 것이 정상입니다.
-- 로컬에서 모델·TBM DB를 설치하거나 프로젝트 키를 브라우저에 넣을 필요가 없습니다. 로컬 로그인 토큰·입력값은 팀 주소로 전달하지 않습니다. TBM의 저장 자료는 팀 서버에 남습니다.
-- 평가표·로그인·알림의 기존 로컬 API 설정은 그대로입니다. 해당 API가 준비되지 않아도 새 TBM은 위 주소로 직접 접속할 수 있습니다.
-- 이 연결은 `npm run dev` 전용입니다. 배포 빌드에는 삽입하지 않으며 `npm run preview`는 운영 서버의 TBM 통합 실행을 대신하지 않습니다. TBM에서 메인으로 돌아가면 팀 서버 화면으로 이동합니다. 로컬 개발 화면으로 복귀하려면 브라우저 뒤로가기를 사용하세요.
-- 원인: 기존 로컬 `/tbm`은 React의 `TBMPage.jsx`를 열었지만, 운영은 별도 게이트웨이가 새 TBM으로 이동시켰습니다. 개발 서버에도 같은 목적의 메뉴 이동을 추가했습니다.
+```sh
+git pull --ff-only origin integration/safemate-ui-1111
+npm run dev
+```
+
+**TBM 자료 생성 → `/tbm`은 이제 로컬 React 화면입니다. 주소창이 팀 서버로 바뀌지 않습니다.** iframe이나 외부 HTML을 불러오는 방식도 아닙니다.
+
+### 다경님 화면 수정 위치
+
+- `src/pages/TbmReferencePage.jsx`: 화면 구조·문구·입력 항목(JSX).
+- `src/styles/tbm-reference.css`: TBM 안에서만 적용하는 스타일. 저장하면 Vite가 즉시 반영합니다.
+- `src/tbm/reference-controller.mjs`: 질문·검색·검토·저장·버전·목록·PPTX 연결. 기존 검증된 동작을 React 마운트 내부로 이식했고, 화면을 떠날 때 요청·타이머·이벤트를 정리합니다.
+- `tbm-dev-proxy.mjs`: 서버 측 TBM API 프록시. 화면 이동 코드는 제거했습니다.
+
+별도 TBM 브랜치의 `tbm/frontend`를 수정할 필요 없이 **이 프론트 브랜치에서 수정**합니다. 기존 TBM 화면은 `/tbm-classic`에 남겨 두었습니다.
+
+### API와 로컬 화면의 구분
+
+기본 TBM API는 기존 팀 서버를 사용합니다. Tailscale 및 기존 팀 접근 권한이 필요하며, 생성·저장 자료는 해당 서버에 남습니다. 브라우저는 같은 로컬 주소의 `/tbm/api/*`만 호출하고, Vite가 API 요청만 팀 서버로 전달합니다. 메인 로그인 토큰·쿠키·프로젝트 키·가짜 Tailscale 식별 헤더는 TBM 프록시에서 제거합니다. TBM 자체 세션 토큰은 유지합니다.
+
+서버 PC에서 기존 로컬 TBM API를 사용할 경우 Git에 넣지 않는 `.env.local`에 다음을 설정할 수 있습니다.
+
+```dotenv
+TBM_BACKEND_URL=http://127.0.0.1:8040
+```
+
+일반 팀원 PC는 이 값을 설정하지 않으면 됩니다. API 서버를 수정한 경우에는 서버 재시작/배포가 필요하지만, **JSX·CSS 화면 수정은 로컬 Vite에서 바로 확인**됩니다. 기존 위험성평가·로그인 API 설정은 유지하며 최초 로그인에 필요한 기존 백엔드는 실행돼 있어야 합니다. 모델·DB를 각자 새로 설치할 필요는 없습니다.
+
+운영 게이트웨이는 React 빌드의 `safemate-tbm-ui` 마커가 있을 때 `/tbm`과 `/tbm/`을 기존 React 앱으로 제공하고 `/tbm/api/*`는 기존 TBM API로 연결해야 합니다. 대응 변경은 `fix/tbm-context-generation-1117`의 `tbm/backend/tbm_reference_mvp/integration.py`에 있습니다. 예전 리다이렉트 게이트웨이와 새 빌드를 섞어 배포하지 마세요.
+
+검증: `node --test tests/*.test.mjs`, `npm run build`. 브라우저 회귀는 `tests/tbm-react-ui.cjs`(실제 Vite·합성 TBM 응답), `tests/tbm-react-live.cjs`(명시적인 격리 시험 DB와 기존 로컬 모델)로 구분합니다. 비공개 로그인 파일은 환경변수 경로로만 전달하며 Git에 포함하지 않습니다.
 
 ## 매장에서 이어서 개발하기
 

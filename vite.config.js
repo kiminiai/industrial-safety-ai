@@ -1,11 +1,11 @@
 import {defineConfig, loadEnv} from 'vite';
 import react from '@vitejs/plugin-react';
 import {execFileSync} from 'node:child_process';
-import {localTbmBridge} from './dev-tbm-bridge.mjs';
+import {tbmProxyOptions} from './tbm-dev-proxy.mjs';
 
 function protectLocalProxy(server) {
   server.middlewares.use((req, res, next) => {
-    if (!/^\/(api\/|ready(?:\?|$)|health(?:\?|$))/.test(req.url || '')) return next();
+    if (!/^\/(api\/|tbm\/api(?:\/|\?|$)|ready(?:\?|$)|health(?:\?|$))/.test(req.url || '')) return next();
     const host = req.headers.host || '';
     const origin = req.headers.origin;
     const local = /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host);
@@ -18,7 +18,7 @@ function protectLocalProxy(server) {
 }
 
 export default defineConfig(({mode}) => {
-  const env = {...loadEnv(mode, process.cwd(), 'BACKEND_'), ...process.env};
+  const env = {...loadEnv(mode, process.cwd(), ['BACKEND_', 'TBM_']), ...process.env};
   const target = new URL(env.BACKEND_URL || 'http://127.0.0.1:8000');
   if (target.protocol !== 'http:' || target.hostname !== '127.0.0.1' ||
       target.username || target.password || target.pathname !== '/' || target.search || target.hash) {
@@ -26,6 +26,7 @@ export default defineConfig(({mode}) => {
   }
   const upstream = {target: target.origin, changeOrigin: true, proxyTimeout: 190000};
   const proxy = {
+    '^/tbm/api(?:/|\\?|$)': tbmProxyOptions(env.TBM_BACKEND_URL),
     '^/api/v1/': {...upstream, configure(proxyServer) {
       proxyServer.on('proxyReq', request => {
         request.removeHeader('X-Project-Key');
@@ -39,7 +40,7 @@ export default defineConfig(({mode}) => {
   return {
     define:{__UI_COMMIT__:JSON.stringify(execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()+
       (execFileSync('git',['status','--porcelain','--untracked-files=normal'],{encoding:'utf8'}).trim()?'-dirty':''))},
-    plugins: [localTbmBridge(), react(), {name:'local-api', configureServer:protectLocalProxy, configurePreviewServer:protectLocalProxy}],
+    plugins: [react(), {name:'local-api', configureServer:protectLocalProxy, configurePreviewServer:protectLocalProxy}],
     server: local,
     preview: local,
   };

@@ -13,6 +13,7 @@ import AssessmentHistoryPage from './pages/AssessmentHistoryPage';
 import FieldReviewPage from './pages/FieldReviewPage';
 import ObservationSessionPage from './pages/ObservationSessionPage';
 import TBMPage from './pages/TBMPage';
+import TbmReferencePage from './pages/TbmReferencePage';
 import LoginPage from './pages/LoginPage';
 import KpiMeasurementPage from './pages/KpiMeasurementPage';
 
@@ -79,7 +80,8 @@ export default function App() {
                 <Route path="/assessments/:id/history" element={<AssessmentHistoryPage />} />
                 <Route path="/assessments/:id/reviews/:version" element={<FieldReviewPage />} />
                 <Route path="/observations/new" element={<ObservationSessionPage />} />
-                <Route path="/tbm" element={<TBMPage />} />
+                <Route path="/tbm" element={<TbmReferencePage />} />
+                <Route path="/tbm-classic" element={<TBMPage />} />
                 <Route path="/kpi" element={<KpiMeasurementPage />} />
             </Route>
 
