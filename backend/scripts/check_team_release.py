@@ -76,6 +76,31 @@ def compare_existing(client, expected_backend, dist, expected_build):
     return report
 
 
+def release_reference(backend, head, expected):
+    """Pin a deployed commit only when the clean checkout differs by Markdown docs.
+
+    A caller must choose the full commit explicitly; never trust the server's SHA
+    as its own expected value or silently accept an older runtime revision.
+    """
+    if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', expected):
+        raise ValueError('Expected backend must be a full commit SHA.')
+    def git(*args):
+        return subprocess.run(
+            ['git', '--no-optional-locks', '-C', str(backend), *args],
+            capture_output=True, text=True, encoding='utf-8', errors='strict', timeout=8, check=True,
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0),
+        ).stdout
+    if git('rev-parse', '--verify', expected + '^{commit}').strip() != expected:
+        raise ValueError('Expected backend commit is not available locally.')
+    git('merge-base', '--is-ancestor', expected, head)
+    paths = git('diff', '--name-only', '--no-renames', '-z', expected, head, '--').split('\0')
+    paths = [path for path in paths if path]
+    if any(not path.startswith('backend/docs/') or not path.endswith('.md') for path in paths):
+        raise ValueError('Non-documentation changes require deployment before inspection.')
+    return {'checkout_commit': head, 'expected_backend': expected,
+            'documentation_only_changes': paths}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--url', required=True, help='Team Tailscale HTTPS origin')
@@ -83,21 +108,30 @@ def main(argv=None):
     reference.add_argument('--frontend', type=Path, help='Approved frontend checkout with npm dependencies installed')
     reference.add_argument('--served-dist', type=Path, help='Existing frontend build; never builds or edits the frontend')
     parser.add_argument('--expected-build', help='Frontend fingerprint captured before a backend-only rollout')
+    parser.add_argument('--expected-backend', help='Full deployed commit SHA; only later backend/docs/*.md changes are allowed')
     args = parser.parse_args(argv)
+    if args.expected_backend and not args.served_dist:
+        parser.error('--expected-backend requires --served-dist')
     try:
-        connection = diagnose(args.url)
-        if not connection['ready']:
-            print(json.dumps(connection, ensure_ascii=False))
-            return 2
         backend = Path(__file__).resolve().parents[1]
         if args.served_dist:
             back_head = checkout_commit(backend)
             if not back_head:
                 raise ValueError('A clean backend checkout is required.')
+            baseline = (release_reference(backend, back_head, args.expected_backend)
+                        if args.expected_backend else
+                        {'checkout_commit': back_head, 'expected_backend': back_head,
+                         'documentation_only_changes': []})
+        connection = diagnose(args.url)
+        if not connection['ready']:
+            print(json.dumps(connection, ensure_ascii=False))
+            return 2
+        if args.served_dist:
             with httpx.Client(base_url=args.url.rstrip('/'), trust_env=False, follow_redirects=False, timeout=12) as client:
-                report = compare_existing(client, back_head, args.served_dist.resolve(strict=True), args.expected_build)
+                report = compare_existing(client, baseline['expected_backend'], args.served_dist.resolve(strict=True), args.expected_build)
             if checkout_commit(backend) != back_head:
                 raise ValueError('Backend checkout changed during release inspection.')
+            report.update(baseline)
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 0 if report['ready'] else 2
         frontend = args.frontend.resolve(strict=True)
