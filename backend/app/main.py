@@ -218,6 +218,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                     'funnel_comparison_csv_url':'/api/v1/admin/kpi/funnel/compare.csv',
                     'tbm_context_enabled':access_store is not None and tbm_enabled,
                     'tbm_context_url_template':'/api/v1/admin/kpi/tbm/{tbm_id}/revisions/{version}/context',
+                    'tbm_approval_context_url_template':'/api/v1/admin/kpi/tbm/{tbm_id}/revisions/{version}/approval-context',
                     'automatic_quality_or_approval':False},
                 'storage':'sqlite_offline_test' if db.is_test else 'mysql','search_connected':not isinstance(search,DisabledSearch),
                 'assessment_workflow':{'configured':access_store is not None,'contract':'assessment-request-v1',
