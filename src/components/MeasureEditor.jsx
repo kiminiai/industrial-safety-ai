@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 export const measureStatuses = {
     unconfirmed: '이행 미확인',
     not_started: '미착수',
@@ -7,12 +5,9 @@ export const measureStatuses = {
     implemented: '이행 완료'
 };
 
-export default function MeasureEditor({ risk, onChange }) {
-    const [current, setCurrent] = useState(risk.current_measures || '');
+export default function MeasureEditor({risk, onChange}) {
 
     function currentChange(value) {
-        setCurrent(value);
-
         const items = value.split('\n').map(s => s.trim()).filter(Boolean);
 
         onChange({
@@ -24,7 +19,7 @@ export default function MeasureEditor({ risk, onChange }) {
     function update(index, patch) {
         onChange({
             measures: risk.measures.map((m, i) =>
-                i === index ? { ...m, ...patch } : m
+                i === index ? {...m, ...patch} : m
             )
         });
     }
@@ -34,7 +29,7 @@ export default function MeasureEditor({ risk, onChange }) {
             status: 'unconfirmed'
         };
 
-        const next = { ...old, ...patch };
+        const next = {...old, ...patch};
 
         // 메모 입력 기능 제거
         delete next.note;
@@ -44,7 +39,7 @@ export default function MeasureEditor({ risk, onChange }) {
             delete next.confirmed_on;
         }
 
-        update(index, { implementation: next });
+        update(index, {implementation: next});
     }
 
     return (
@@ -56,7 +51,7 @@ export default function MeasureEditor({ risk, onChange }) {
                     현재 시행 중인 조치
                     <textarea
                         aria-label="현재 시행 중인 조치"
-                        value={current}
+                        value={risk.current_measures || ''}
                         maxLength={10000}
                         onChange={e => currentChange(e.target.value)}
                         placeholder="현재 현장에서 시행하고 있는 안전조치를 입력해 주세요."
