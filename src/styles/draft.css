@@ -1326,3 +1326,235 @@
 .draft-section .api-fields select {
     font-size: 12px;
 }
+
+
+/* ================================
+   위험요인 아코디언
+================================ */
+
+.risk-accordion-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    margin-bottom: 14px;
+}
+
+.risk-accordion-list .risk-accordion-item {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #dce3ed;
+    border-radius: 12px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.risk-accordion-list .risk-accordion-item.expanded {
+    border-color: #3157a4;
+    box-shadow: 0 3px 12px rgba(35, 65, 120, 0.08);
+}
+
+/* 헤더 */
+
+.risk-accordion-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    background: #ffffff;
+}
+
+.risk-accordion-toggle {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 0;
+    border: none;
+    background: transparent;
+    color: #25344d;
+    text-align: left;
+    cursor: pointer;
+}
+
+.risk-accordion-title {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.risk-accordion-title strong {
+    color: #25344d;
+    font-size: 12px;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+/* 상태 표시 */
+
+.risk-accordion-meta {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 12px;
+}
+
+.risk-completion-status {
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.risk-completion-status.complete {
+    color: #18794e;
+    background: #e8f6ef;
+}
+
+.risk-completion-status.incomplete {
+    color: #b7791f;
+    background: #fff4df;
+}
+
+.risk-measure-count {
+    color: #718096;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* 화살표 */
+
+.risk-accordion-arrow {
+    display: inline-block;
+    color: #64748b;
+    font-size: 12px;
+    transition: transform 0.2s ease;
+}
+
+.risk-accordion-arrow.open {
+    transform: rotate(180deg);
+}
+
+/* 펼쳐지는 영역 */
+
+.risk-accordion-content {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 22px;
+    border-top: 1px solid #e8edf4;
+    background: #f9fbfe;
+}
+
+.risk-accordion-content > .draft-section {
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+.risk-accordion-content .draft-section-heading {
+    margin-bottom: 14px;
+}
+
+.risk-accordion-content .measure-editor-card {
+    background: #ffffff;
+}
+
+/* 삭제 버튼 */
+
+.risk-accordion-header .risk-delete-button {
+    flex-shrink: 0;
+    align-self: center;
+}
+
+/* 위험요인 추가 버튼 */
+
+.risk-accordion-list + .risk-add-button {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px;
+    border: 1px dashed #9aabc4;
+    border-radius: 10px;
+    background: #f8faff;
+    color: #3157a4;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.risk-accordion-list + .risk-add-button:hover {
+    border-color: #3157a4;
+    background: #edf3ff;
+}
+
+.risk-accordion-list + .risk-add-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 모바일 */
+
+@media (max-width: 768px) {
+    .risk-accordion-header {
+        padding: 0 10px;
+        gap: 5px;
+    }
+
+    .risk-accordion-toggle {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 15px 0;
+    }
+
+    .risk-accordion-meta {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .risk-accordion-content {
+        padding: 16px;
+    }
+
+    .risk-accordion-title strong {
+        font-size: 13px;
+    }
+}
+
+/* 현재 작성할 위험요인 강조 */
+.risk-accordion-item.guided {
+    border: 2px solid #3979d5;
+    background: #f5f9ff;
+    box-shadow: 0 4px 14px rgba(57, 121, 213, 0.12);
+    transition: all 0.25s ease;
+}
+
+/* 현재 작성 중인 위험요인 헤더 */
+.risk-accordion-item.guided .risk-accordion-header {
+    background: #edf4ff;
+}
+
+/* 현재 작성할 항목 표시 */
+.risk-accordion-item.guided .risk-completion-status.incomplete {
+    color: #245eb5;
+    background: #e2edff;
+    font-weight: 700;
+}
+
+/* 작성 완료 항목 */
+.risk-accordion-item .risk-completion-status.complete {
+    color: #168052;
+    background: #e8f7ef;
+}

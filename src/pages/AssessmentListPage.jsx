@@ -1,7 +1,7 @@
 import ReminderDialog from '../components/ReminderDialog';
 
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import {useEffect, useState} from "react";
+import {Link, useNavigate, useLocation} from "react-router-dom";
 import {
     Search,
     RotateCcw,
@@ -19,11 +19,11 @@ import {
 } from "../api/connection";
 
 import "../styles/assessment-list.css";
-import { telemetry } from "../telemetry";
+import {telemetry} from "../telemetry";
 
 function AssessmentListPage() {
     const navigate = useNavigate();
-    const { state } = useLocation();
+    const {state} = useLocation();
 
     // 로그인 사용자 권한 확인
     const userRole = sessionStorage.getItem("userRole");
@@ -57,7 +57,7 @@ function AssessmentListPage() {
             setError("");
 
             try {
-                const response = await telemetry.wait(()=>getApi().listAssessments({
+                const response = await telemetry.wait(() => getApi().listAssessments({
                     q: searchTerm,
                     document_state: status || undefined,
                     date_from: from || undefined,
@@ -103,7 +103,7 @@ function AssessmentListPage() {
         setError("");
 
         try {
-            const data = await telemetry.wait(()=>getApi().getAssessment(item.assessment_id));
+            const data = await telemetry.wait(() => getApi().getAssessment(item.assessment_id));
 
             navigate("/assessment/draft", {
                 state: {
@@ -121,7 +121,7 @@ function AssessmentListPage() {
 
     // Excel / CSV 다운로드
     async function handleDownload(item, csv) {
-        const eventOwner=sessionStorage.getItem('safemate-auth-user-id');
+        const eventOwner = sessionStorage.getItem('safemate-auth-user-id');
         setBusy(true);
         setError("");
 
@@ -129,7 +129,7 @@ function AssessmentListPage() {
             telemetry.enter(
                 "assessment",
                 csv ? "csv" : "excel",
-                { resume: true }
+                {resume: true}
             );
 
             const file = await telemetry.wait(() => (
@@ -145,15 +145,16 @@ function AssessmentListPage() {
             ));
 
             downloadFile(file);
-            telemetry.finish("assessment", { whole: false });
+            telemetry.finish("assessment", {whole: false});
         } catch (e) {
             setError(errorMessage(e));
         } finally {
             setBusy(false);
-            const state=telemetry.status();
-            if(window.location.pathname==='/assessments' && sessionStorage.getItem('safemate-auth-user-id')===eventOwner &&
-                (state.current===null || ['excel','csv'].includes(state.current))){
-                telemetry.enter('service','assessment_list',{fresh:true});telemetry.pageEnter('assessment_list');
+            const state = telemetry.status();
+            if (window.location.pathname === '/assessments' && sessionStorage.getItem('safemate-auth-user-id') === eventOwner &&
+                (state.current === null || ['excel', 'csv'].includes(state.current))) {
+                telemetry.enter('service', 'assessment_list', {fresh: true});
+                telemetry.pageEnter('assessment_list');
             }
         }
     }
@@ -162,7 +163,8 @@ function AssessmentListPage() {
     // 관리자 전용: 작성 중인 평가표 알림
     // ==================================
     const handleNotify = (item) => {
-        setError(''); setNotificationMessage('');
+        setError('');
+        setNotificationMessage('');
         if (!isAdmin || item.document_state !== 'draft') {
             setError('관리자는 작성 중인 평가표의 작성 요청 알림을 보낼 수 있습니다.');
             return;
@@ -186,7 +188,7 @@ function AssessmentListPage() {
 
             {/* 페이지 제목 */}
             <div className="assessment-list-header">
-                <FolderOpen size={22} />
+                <FolderOpen size={22}/>
 
                 <div className="assessment-list-title">
                     <h2>평가표 목록</h2>
@@ -203,7 +205,7 @@ function AssessmentListPage() {
             <div className="assessment-filter-area">
 
                 <div className="assessment-search">
-                    <Search size={18} />
+                    <Search size={18}/>
 
                     <input
                         type="text"
@@ -258,7 +260,7 @@ function AssessmentListPage() {
                     data-telemetry-target="reset_assessment_filters"
                     onClick={handleReset}
                 >
-                    <RotateCcw size={15} />
+                    <RotateCcw size={15}/>
                     초기화
                 </button>
 
@@ -282,54 +284,54 @@ function AssessmentListPage() {
                 <table className="assessment-table">
 
                     <thead>
-                        <tr>
-                            <th>번호</th>
-                            <th>작업명</th>
-                            <th>평가일</th>
-                            <th>상태</th>
-                            <th>관리</th>
+                    <tr>
+                        <th>번호</th>
+                        <th>작업명</th>
+                        <th>평가일</th>
+                        <th>상태</th>
+                        <th>관리</th>
 
-                            {/* 관리자에게만 알림 열 표시 */}
-                            {isAdmin && (
-                                <th>알림</th>
-                            )}
+                        {/* 관리자에게만 알림 열 표시 */}
+                        {isAdmin && (
+                            <th>알림</th>
+                        )}
 
-                            <th>파일 다운로드</th>
-                        </tr>
+                        <th>파일 다운로드</th>
+                    </tr>
                     </thead>
 
                     <tbody>
-                        {items.length > 0 ? (
-                            items.map((item, index) => (
-                                <tr key={item.assessment_id}>
+                    {items.length > 0 ? (
+                        items.map((item, index) => (
+                            <tr key={item.assessment_id}>
 
-                                    {/* 번호 */}
-                                    <td>
-                                        {currentPage * itemsPerPage + index + 1}
-                                    </td>
+                                {/* 번호 */}
+                                <td>
+                                    {currentPage * itemsPerPage + index + 1}
+                                </td>
 
-                                    {/* 작업명 */}
-                                    <td className="work-name-cell">
-                                        <button
-                                            type="button"
-                                            className="work-name-button"
-                                            data-telemetry-target="open_assessment_editor"
-                                            disabled={busy}
-                                            onClick={() =>
-                                                handleEditAssessment(item)
-                                            }
-                                        >
-                                            {item.title}
-                                        </button>
-                                    </td>
+                                {/* 작업명 */}
+                                <td className="work-name-cell">
+                                    <button
+                                        type="button"
+                                        className="work-name-button"
+                                        data-telemetry-target="open_assessment_editor"
+                                        disabled={busy}
+                                        onClick={() =>
+                                            handleEditAssessment(item)
+                                        }
+                                    >
+                                        {item.title}
+                                    </button>
+                                </td>
 
-                                    {/* 평가일 */}
-                                    <td>
-                                        {item.assessment_date || "미입력"}
-                                    </td>
+                                {/* 평가일 */}
+                                <td>
+                                    {item.assessment_date || "미입력"}
+                                </td>
 
-                                    {/* 상태 */}
-                                    <td>
+                                {/* 상태 */}
+                                <td>
                                         <span
                                             className={`status-badge ${
                                                 item.document_state === "saved"
@@ -341,101 +343,89 @@ function AssessmentListPage() {
                                                 ? "저장본"
                                                 : "작성중"}
                                         </span>
-                                    </td>
+                                </td>
 
-                                    {/* 수정 이력 / 현장 검토 */}
+                                {/* 수정 이력 / 현장 검토 */}
+                                <td>
+                                    <div className="assessment-manage-links">
+                                        <Link
+                                            className="history-text-link"
+                                            data-telemetry-target="open_assessment_history"
+                                            to={`/assessments/${encodeURIComponent(
+                                                item.assessment_id
+                                            )}/history`}
+                                        >
+                                            수정 이력
+                                        </Link>
+                                    </div>
+                                </td>
+
+                                {/* 관리자 전용 알림 */}
+                                {isAdmin && (
                                     <td>
-                                        <div className="assessment-manage-links">
-                                            <Link
-                                                className="history-text-link"
-                                                data-telemetry-target="open_assessment_history"
-                                                to={`/assessments/${encodeURIComponent(
-                                                    item.assessment_id
-                                                )}/history`}
+                                        {item.document_state === "draft" ? (
+                                            <button
+                                                type="button"
+                                                className="notify-button"
+                                                disabled={busy}
+                                                onClick={() =>
+                                                    handleNotify(item)
+                                                }
                                             >
-                                                수정 이력
-                                            </Link>
-                                        </div>
-                                    </td>
-
-                                    {/* 관리자 전용 알림 */}
-                                    {isAdmin && (
-                                        <td>
-                                            {item.document_state === "draft" ? (
-                                                <button
-                                                    type="button"
-                                                    className="notify-button"
-                                                    disabled={busy}
-                                                    onClick={() =>
-                                                        handleNotify(item)
-                                                    }
-                                                >
-                                                    <Bell size={14} />
-                                                    알림 보내기
-                                                </button>
-                                            ) : (
-                                                <span className="empty-cell">
+                                                <Bell size={14}/>
+                                                알림 보내기
+                                            </button>
+                                        ) : (
+                                            <span className="empty-cell">
                                                     -
                                                 </span>
-                                            )}
-                                        </td>
-                                    )}
-
-                                    {/* Excel / CSV 다운로드 */}
-                                    <td>
-                                        <div className="api-actions">
-
-                                            <button
-                                                type="button"
-                                                className="download-button"
-                                                data-telemetry-target="download_assessment_excel"
-                                                disabled={
-                                                    busy ||
-                                                    item.document_state !== "saved" ||
-                                                    !excelEnabled
-                                                }
-                                                onClick={() =>
-                                                    handleDownload(item, false)
-                                                }
-                                            >
-                                                <Download size={14} />
-                                                Excel
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="download-button"
-                                                data-telemetry-target="download_assessment_csv"
-                                                disabled={
-                                                    busy ||
-                                                    item.document_state !== "saved" ||
-                                                    !csvEnabled
-                                                }
-                                                onClick={() =>
-                                                    handleDownload(item, true)
-                                                }
-                                            >
-                                                <Download size={14} />
-                                                CSV
-                                            </button>
-
-                                        </div>
+                                        )}
                                     </td>
+                                )}
 
-                                </tr>
-                            ))
-                        ) : (
-                            !busy && (
-                                <tr>
-                                    <td
-                                        colSpan={isAdmin ? 8 : 7}
-                                        className="empty-list"
-                                    >
-                                        검색 결과가 없습니다.
-                                    </td>
-                                </tr>
-                            )
-                        )}
+                                {/* Excel / CSV 다운로드 */}
+                                <td>
+                                    {/* STEP 2 하단 버튼 */}
+                                    <div className="api-actions">
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                telemetry.buttonClick('previous_draft_section');
+                                                setStep(1);
+                                            }}
+                                        >
+                                            이전 단계
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            className="primary-action"
+                                            onClick={goToNextRisk}
+                                        >
+                                            {expandedRiskIndex !== null &&
+                                            expandedRiskIndex < riskItems.length - 1
+                                                ? '다음 위험요인'
+                                                : '최종 검토'}
+                                        </button>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+                        ))
+                    ) : (
+                        !busy && (
+                            <tr>
+                                <td
+                                    colSpan={isAdmin ? 8 : 7}
+                                    className="empty-list"
+                                >
+                                    검색 결과가 없습니다.
+                                </td>
+                            </tr>
+                        )
+                    )}
                     </tbody>
 
                 </table>
@@ -453,7 +443,7 @@ function AssessmentListPage() {
                 </button>
 
                 {Array.from(
-                    { length: totalPages },
+                    {length: totalPages},
                     (_, index) => index
                 ).map((page) => (
                     <button
@@ -487,8 +477,11 @@ function AssessmentListPage() {
 
             {notificationMessage && <p role="status">{notificationMessage}</p>}
             {reminder && <ReminderDialog key={reminder.assessment_id + ':' + reminder.version}
-                item={reminder} onClose={() => setReminder(null)}
-                onSent={count => {setReminder(null); setNotificationMessage(`작업자 ${count}명에게 작성 요청 알림을 보냈습니다.`);}}/>}
+                                         item={reminder} onClose={() => setReminder(null)}
+                                         onSent={count => {
+                                             setReminder(null);
+                                             setNotificationMessage(`작업자 ${count}명에게 작성 요청 알림을 보냈습니다.`);
+                                         }}/>}
 
         </div>
     );
