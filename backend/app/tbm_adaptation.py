@@ -124,6 +124,11 @@ def install_adaptation(api, tbm, provider, semaphore, *, enabled):
         schema['properties']['actions']['items']['enum'] = list(matches)
         async with semaphore:
             raw = await provider.json_chat(format_prompt(matches), {'format_request':data.instruction}, schema)
+        # A format-only response still describes one immutable input/education
+        # revision. Reject changes made while awaiting the model, including
+        # education-only edits whose input context hash may remain unchanged.
+        if tbm.get(tbm_id)['version'] != data.expected_version:
+            raise DomainError('VERSION_CONFLICT', '생성 중 자료가 변경됐습니다. 최신 버전에서 다시 요청하세요.', 409)
         try:
             plan = FormatPlan.model_validate_json(raw)
         except ValidationError as exc:

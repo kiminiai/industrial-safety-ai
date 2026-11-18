@@ -7,6 +7,10 @@ from app.tbm_adaptation import render_sections
 from app.tbm_education import build_content
 from app.tbm_format_examples import matched_examples
 from scripts.local_model_protocol import generation_context, normalize_format
+from app.migration import backup_snapshot
+from app.tbm_models import PreparationUpdate
+from test_tbm_generation import generated
+from test_tbm_preparations import env
 
 
 def document():
@@ -66,3 +70,48 @@ def test_python_model_adapter_handles_format_plan_and_rejects_unknown_action():
 ])
 def test_ground_format_request_before_model_call(request_text,expected):
     assert set(matched_examples(request_text)) == expected
+
+
+@pytest.mark.parametrize('concurrent_change', ['input', 'education'])
+def test_format_preview_rejects_revision_changes_during_model_wait(generated, concurrent_change):
+    client, db, doc, provider = generated
+    route = f"/api/v1/tbm/preparations/{doc['tbm_id']}"
+    ready = client.post(route+'/education', json={'expected_version':1},
+                        headers={'Idempotency-Key':'adapt-race-initial-education'}).json()
+    assert ready['version'] == 2 and ready['education']
+    provider.output = json.dumps({'actions':['crew_questions']})
+    saved = []
+    def change():
+        if concurrent_change == 'input':
+            new = client.app.state.tbm_repository.save(PreparationUpdate(
+                **{**ready['input'], 'title':'합성 동시 수정'}, expected_version=2),
+                'adapt-race-concurrent-input', doc['tbm_id'])
+        else:
+            from app.tbm_models import EducationSection
+            sections = [EducationSection.model_validate(s) for s in ready['education']['sections']]
+            sections[0].text += '\n담당자가 직접 수정한 합성 문장'
+            from app.tbm_education import edited_content
+            content = edited_content(ready['education']['context_sha256'], sections)
+            new = client.app.state.tbm_repository.save(PreparationUpdate(
+                **ready['input'], expected_version=2, education=content),
+                'adapt-race-concurrent-education', doc['tbm_id'])
+        saved.append(new)
+    provider.on_call = change
+    response = client.post(route+'/education/adapt-preview', json={
+        'expected_version':2, 'instruction':'이해했는지 서로 물어볼 수 있게 끝맺어 줘.'})
+    assert response.status_code == 409, response.text
+    assert len(provider.calls) == 1
+    assert client.get(route).json() == saved[0]
+    assert client.get(route+'/revisions/2').json() == ready
+    # The stale attempt releases its slot. A fresh preview stays read-only.
+    provider.on_call = None
+    current = saved[0]
+    if current['education'] is None:
+        current = client.post(route+'/education', json={'expected_version':3},
+            headers={'Idempotency-Key':'adapt-race-restored-education'}).json()
+    before = backup_snapshot(db)
+    response = client.post(route+'/education/adapt-preview', json={
+        'expected_version':current['version'], 'instruction':'이해했는지 서로 물어볼 수 있게 끝맺어 줘.'})
+    assert response.status_code == 200, response.text
+    assert response.json()['saved'] is False
+    assert backup_snapshot(db) == before
