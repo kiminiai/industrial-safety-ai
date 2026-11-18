@@ -202,10 +202,13 @@ def collect(plan: CollectionPlan, archive_dir: Path | str, *, client=None,
         client = httpx.Client(trust_env=False, follow_redirects=False)
     report = {'source_id': plan.source.source_id, 'usage': plan.source.usage,
         'mode': plan.mode, 'status': 'running', 'pages': [], 'records': 0,
-        'downloaded_bytes': 0, 'api_called': False, 'db_ingested': False,
+        'downloaded_bytes': 0, 'http_attempt_count': 0, 'api_called': False, 'db_ingested': False,
         'generation_ready': False, 'started_at': datetime.now(timezone.utc).isoformat()}
     seen, seen_records, total = set(), set(), None
     def on_request():
+        # Local attempts include retries/connection failures, not confirmed
+        # receipt or billable calls at the provider. File GETs are not API calls.
+        report['http_attempt_count'] += 1
         report['api_called'] = plan.mode == 'json_pages'
     try:
         for page in range(1, (plan.max_pages if plan.mode == 'json_pages' else 1) + 1):

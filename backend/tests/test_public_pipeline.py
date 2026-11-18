@@ -52,6 +52,7 @@ def test_pages_stage_and_dedupe(tmp_path):
         return httpx.Response(200, json={'items': [{'id': 'A'}, {'id': 'B'}] if page == 1 else []})
     first = run(plan(), tmp_path, handler)
     assert first['status'] == 'complete' and first['records'] == 2 and seen == [1, 2]
+    assert first['http_attempt_count'] == 2
     assert first['api_called'] and not first['db_ingested'] and not first['generation_ready']
     hashes = {x.name for x in tmp_path.glob('*.bin')}
     again = run(plan(), tmp_path, handler)
@@ -77,6 +78,7 @@ def test_nonretry_and_redirect_blocked(tmp_path, error):
         return httpx.Response(error, headers={'Location': 'http://127.0.0.1/secret'})
     result = run(plan(), tmp_path, handler)
     assert result['status'] == 'failed' and len(calls) == 1
+    assert result['http_attempt_count'] == 1
     assert not list(tmp_path.glob('*.bin'))
 
 
@@ -90,6 +92,7 @@ def test_transient_retries_bounded(tmp_path, status):
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         result = collect(plan(), tmp_path, client=client, resolver=lambda _: None, sleep=delays.append)
     assert result['status'] == 'complete' and len(calls) == 3 and delays == [30, 30]
+    assert result['http_attempt_count'] == 3
 
 
 def test_network_failure_no_leak(tmp_path):
@@ -97,7 +100,17 @@ def test_network_failure_no_leak(tmp_path):
         raise httpx.ConnectError('SECRET_SHOULD_NOT_BE_RETURNED', request=req)
     result = run(plan(), tmp_path, handler)
     assert result['error_code'] == 'PUBLIC_NETWORK_FAILED'
+    assert result['http_attempt_count'] == 3
     assert 'SECRET_SHOULD_NOT' not in json.dumps(result)
+
+
+def test_failed_resolution_is_distinct_from_http_attempts(tmp_path):
+    def resolver(_):
+        raise DomainError('PUBLIC_DNS_FAILED', 'Synthetic resolution failure', 503)
+    with httpx.Client(transport=httpx.MockTransport(lambda _: pytest.fail('No HTTP expected'))) as client:
+        result = collect(plan(), tmp_path, client=client, resolver=resolver)
+    assert result['status'] == 'failed' and result['error_code'] == 'PUBLIC_DNS_FAILED'
+    assert result['http_attempt_count'] == 0 and result['api_called'] is False
 
 
 @pytest.mark.parametrize('url', ['http://apis.data.go.kr/x', 'https://127.0.0.1/x',

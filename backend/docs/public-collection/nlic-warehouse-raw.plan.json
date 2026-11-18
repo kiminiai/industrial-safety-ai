@@ -1,0 +1,19 @@
+{
+  "source": {
+    "source_id": "nlic-warehouse-manual-raw",
+    "title": "물류창고 안전관리 매뉴얼 — 원문 보관 검증",
+    "publisher": "국가물류통합정보센터",
+    "source_url": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf",
+    "usage": "common",
+    "content_kind": "guide",
+    "logistics_applicability": "pending",
+    "reuse_review": "pending",
+    "expected_sha256": "9e05b727218b4139aef52931d0d27ac3f662944094a1633d8ab1b0324516e69d"
+  },
+  "endpoint": "https://www.nlic.go.kr/nlic/file_upload/menual.pdf",
+  "mode": "file",
+  "file_kind": "pdf",
+  "max_response_bytes": 16777216,
+  "max_run_bytes": 16777216,
+  "attempts": 2
+}
