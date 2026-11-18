@@ -16,6 +16,7 @@ const menuItems = [
   { name: "위험성 평가 작성", path: "/assessment/new", icon: ClipboardPenLine },
   { name: "평가표 목록", path: "/assessments", icon: FolderOpen },
   { name: "TBM 자료 생성", path: "/tbm", icon: Presentation },
+    { name: "TBM 자료 관리", path: "/tbm-management", icon: FolderOpen },
   { name: "KPI 측정·검증", path: "/kpi", icon: Timer },
 ];
 

@@ -1,8 +1,8 @@
 import {accessToken} from './api/session.mjs';
 
-import { useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
-
+import {useEffect, useState} from 'react';
+import {Navigate, Route, Routes} from 'react-router-dom';
+import TbmManagementPage from './pages/TbmManagementPage';
 import AppLayout from './components/layout/AppLayout';
 import HomePage from './pages/HomePage';
 import TaskInputPage from './pages/TaskInputPage';
@@ -17,7 +17,7 @@ import TbmReferencePage from './pages/TbmReferencePage';
 import LoginPage from './pages/LoginPage';
 import KpiMeasurementPage from './pages/KpiMeasurementPage';
 
-import { connectBackend, errorMessage, restoreSession } from './api/connection';
+import {connectBackend, errorMessage, restoreSession} from './api/connection';
 import './styles/api-integration.css';
 
 export default function App() {
@@ -70,23 +70,27 @@ export default function App() {
 
     return (
         <Routes>
-            <Route path="/" element={<LoginPage />} />
-            <Route element={accessToken() ? <AppLayout /> : <Navigate to="/" replace />}>
-                <Route path="/homepage" element={<HomePage />} />
-                <Route path="/assessment/new" element={<TaskInputPage />} />
-                <Route path="/assessment/draft" element={<AssessmentDraftPage />} />
-                <Route path="/assessment/confirm" element={<AssessmentConfirmPage />} />
-                <Route path="/assessments" element={<AssessmentListPage />} />
-                <Route path="/assessments/:id/history" element={<AssessmentHistoryPage />} />
-                <Route path="/assessments/:id/reviews/:version" element={<FieldReviewPage />} />
-                <Route path="/observations/new" element={sessionStorage.getItem('userRole') === 'developer' ? <ObservationSessionPage /> : <Navigate to="/homepage" replace />} />
-                <Route path="/tbm" element={<TbmReferencePage />} />
-                <Route path="/tbm-classic" element={<TBMPage />} />
-                <Route path="/kpi" element={<KpiMeasurementPage />} />
+            <Route path="/" element={<LoginPage/>}/>
+            <Route element={accessToken() ? <AppLayout/> : <Navigate to="/" replace/>}>
+                <Route path="/homepage" element={<HomePage/>}/>
+                <Route path="/assessment/new" element={<TaskInputPage/>}/>
+                <Route path="/assessment/draft" element={<AssessmentDraftPage/>}/>
+                <Route path="/assessment/confirm" element={<AssessmentConfirmPage/>}/>
+                <Route path="/assessments" element={<AssessmentListPage/>}/>
+                <Route path="/assessments/:id/history" element={<AssessmentHistoryPage/>}/>
+                <Route path="/assessments/:id/reviews/:version" element={<FieldReviewPage/>}/>
+                <Route path="/observations/new"
+                       element={sessionStorage.getItem('userRole') === 'developer' ? <ObservationSessionPage/> :
+                           <Navigate to="/homepage" replace/>}/>
+                <Route path="/tbm" element={<TbmReferencePage/>}/>
+                <Route path="/tbm-classic" element={<TBMPage/>}/>
+                <Route path="/kpi" element={<KpiMeasurementPage/>}/>
+                <Route path="/tbm" element={<TbmReferencePage/>}/>
+                <Route path="/tbm-management" element={<TbmManagementPage/>}/>
             </Route>
 
             {/* 잘못된 경로 */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<Navigate to="/" replace/>}/>
         </Routes>
     );
 }
