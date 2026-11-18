@@ -6,11 +6,13 @@ function Button({
     variant='primary',
     disabled=false,
     type='button',
-    className=""}){
+    className="",
+    'data-telemetry-target': telemetryTarget}){
     return(
         <button type={type}
         className={`common-button ${variant} ${className}`}
         onClick={onClick}
+        data-telemetry-target={telemetryTarget}
         disabled={disabled}>{children}</button>
     );
 }

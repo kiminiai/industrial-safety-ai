@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react';
 import {Link} from 'react-router-dom';
 import ObservationForm from '../components/ObservationForm';
 import {capabilities, errorMessage, getApi} from '../api/connection';
+import {telemetry} from '../telemetry';
 import '../styles/field-review.css';
 
 function TargetPicker({selected, onSelect, locked}) {
@@ -17,12 +18,12 @@ function TargetPicker({selected, onSelect, locked}) {
         setBusy(true);
         setError('');
         try {
-            const result = await getApi().listAssessments({
+            const result = await telemetry.wait(()=>getApi().listAssessments({
                 q: term,
                 document_state: 'saved',
                 limit: 20,
                 offset: start
-            }, {signal: abort.signal});
+            }, {signal: abort.signal}));
             if (!abort.signal.aborted) {
                 setRows(result.items);
                 setTotal(result.total);
@@ -45,7 +46,7 @@ function TargetPicker({selected, onSelect, locked}) {
                                      search(0, query);
                                  }
                              }}/></label>
-        <button type="button" disabled={busy} onClick={() => search(0, query)}>저장본 찾기</button>
+        <button type="button" data-telemetry-target="find_observation_target" disabled={busy} onClick={() => search(0, query)}>저장본 찾기</button>
         {error && <p role="alert">{error}</p>}
         {rows.map(row => <button type="button" key={row.assessment_id} onClick={() => onSelect(row)}>{row.title} ·
             버전 {row.version} 선택</button>)}

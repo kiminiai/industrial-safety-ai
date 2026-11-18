@@ -391,12 +391,15 @@ export default function AssessmentDraftPage() {
                                     <button
                                         type="button"
                                         className="risk-edit-select"
+                                        aria-pressed={riskIndex === index}
                                         onClick={() => setRiskIndex(index)}
                                     >
                                         <div className="risk-edit-item-top">
                                             <span className="risk-edit-number">
                                                 위험요인 {index + 1}
                                             </span>
+                                            {riskIndex === index && <span className="risk-selected-badge">선택됨</span>}
+                                            <span>추가 대책 {(item.measures || []).length}건</span>
                                         </div>
 
                                         <strong>
@@ -481,7 +484,7 @@ export default function AssessmentDraftPage() {
                     {/* 선택한 위험요인의 AI 참고자료 */}
                     {risk && (
                         <>
-                            <AiMeasureSuggestions item={aiReview} risk={risk} onAdopt={adoptAiProposal}/>
+                            <AiMeasureSuggestions item={aiReview} risk={risk} riskNumber={riskIndex + 1} onAdopt={adoptAiProposal}/>
 
                             {/* 안전보건조치 */}
                             <section className="draft-section">

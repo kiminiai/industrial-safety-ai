@@ -1,14 +1,17 @@
 import {createStepTracker} from './tracker.mjs';
+import {createReviewLinks} from './review-links.mjs';
 
 let tracker = null;
 let owner = null;
 let detach = null;
+let reviewLinks = null;
 
 function stopTelemetry() {
     detach?.();
     detach = null;
     tracker = null;
     owner = null;
+    reviewLinks = null;
 }
 
 export function startTelemetry(enabled, api, userId) {
@@ -37,6 +40,11 @@ export function startTelemetry(enabled, api, userId) {
             }
         });
         owner = userId;
+        const localTracker=tracker;
+        reviewLinks=createReviewLinks({storage,key:'safemate-review-links-v1-'+userId,
+            flushEvents:()=>localTracker.flush(),eventStatus:()=>localTracker.snapshot(),
+            isOwner:()=>storage?.getItem('safemate-auth-user-id')===userId && !!storage?.getItem('safemate-auth-token'),
+            send:value=>api.linkReview(value)});
         const visibility = () => tracker.setActive(document.visibilityState === 'visible' && document.hasFocus());
         document.addEventListener('visibilitychange', visibility);
         window.addEventListener('blur', visibility);
@@ -53,14 +61,14 @@ export function startTelemetry(enabled, api, userId) {
             void tracker.flush();
         };
         window.addEventListener('pageshow', pageshow);
-        const online = () => void tracker.flush();
+        const online = () => {void tracker?.flush();void reviewLinks?.flush();};
         const authChanged = () => {
             if (storage?.getItem('safemate-auth-user-id') !== userId || !storage?.getItem('safemate-auth-token')) stopTelemetry();
         };
         window.addEventListener('online', online);
         window.addEventListener('safemate-auth-changed', authChanged);
         visibility();
-        const timer = setInterval(() => tracker.heartbeat(), 10000);
+        const timer = setInterval(() => {tracker?.heartbeat();void reviewLinks?.flush();}, 10000);
         detach = () => {
             clearInterval(timer);
             document.removeEventListener('visibilitychange', visibility);
@@ -72,6 +80,7 @@ export function startTelemetry(enabled, api, userId) {
             window.removeEventListener('safemate-auth-changed', authChanged);
         };
         void tracker.flush();
+        void reviewLinks.flush();
     } catch {
         stopTelemetry();
     }
@@ -90,6 +99,11 @@ export const telemetry = {
     wait: fn => tracker ? tracker.waitFor(fn) : fn(),
 
     flush: () => tracker?.flush() ?? Promise.resolve(),
+    linkReview: (assessmentId,version) => {
+        const state=tracker?.snapshot();
+        if(state?.flow!=='service' || state.current!=='saved_review')return Promise.resolve(false);
+        return reviewLinks?.enqueue({attempt_id:state.attemptId,assessment_id:assessmentId,assessment_version:version}) ?? Promise.resolve(false);
+    },
 
     status: () => tracker?.snapshot() ?? {
         pending: 0,

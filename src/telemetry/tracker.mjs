@@ -123,6 +123,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
 
     function exit(outcome = 'navigated') {
         if (current) {
+            if (current.pageId) emit('page_exit', outcome, {page_id:current.pageId});
             emit('step_exit', outcome);
             current = null;
             void flush();
@@ -189,6 +190,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
 
     function finish(flow, {whole = true} = {}) {
         if (current?.flow !== flow) return;
+        if (current.pageId) emit('page_exit','navigated',{page_id:current.pageId});
         emit(whole ? 'flow_complete' : 'step_complete', 'completed');
         if (whole) current.attempt.closed = true;
         current = null;
@@ -203,7 +205,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
         try {
             return await fn();
         } catch (error) {
-            if (current === visit) {
+            if (current === visit && error?.name !== 'AbortError' && error?.code !== 'REQUEST_CANCELLED') {
                 const code = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(error?.code || '') ? error.code : 'REQUEST_FAILED';
                 const request = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(error?.requestId || '') ? error.requestId : null;
                 emit('error', 'open', {error_code: code, request_id: request});
