@@ -1,5 +1,9 @@
 # 팀 개발 서버 운영
 
+## 현재 주 서버 · 2026-11-19
+
+사용자 결정으로 `DESKTOP-QTP7F26`를 주 서버로 사용한다. 팀 주소는 <https://desktop-qtp7f26.tailf0cb1c.ts.net>이다. 최신 백엔드·실제 E5/모델/DB·세 역할·평가표 저장·TBM 변경본 PPTX를 검증했고 `SafeMate Main Server` 로그인 작업을 적용했다. 기존 매장 DB/독립 TBM 앱 전체 이관은 별도 미완료다. 현재 설정·검증·차이와 증빙은 [주 서버 변경 인계서](PRIMARY_SERVER_SWITCH_20261119.md)를 먼저 따른다. 아래 날짜별 절은 당시 환경의 기록이며 최신 설정으로 복사하지 않는다.
+
 ## 매장 PC · 2026-11-13
 
 매장 서버에서 사용하는 주소는 `$env:USERPROFILE\SafeMate\TeamServer\team-server.json`의 `public_origin`이다. 이전 서버 주소를 즐겨찾기에 저장한 팀원에게는 새 주소를 안내한다. 허용 계정은 같은 파일의 `allowed_logins`에서 확인한다.
