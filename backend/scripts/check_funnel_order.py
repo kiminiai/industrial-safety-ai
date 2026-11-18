@@ -27,13 +27,15 @@ def scenario(name, steps, ui, stamp, session):
 
 
 def verify(client, accounts):
+    if sorted(account['role'] for account in accounts) != ['admin','developer','worker']:
+        raise ValueError('Use exactly one existing private account for each verification role.')
     tokens = {}
-    for account in accounts:
-        result = checked(client.post('/api/v1/auth/login', json={
-            'username': account['username'], 'password': account['password']}))
-        assert result['user']['role'] == account['role']
-        tokens[account['role']] = {'Authorization': 'Bearer ' + result['access_token']}
     try:
+        for account in accounts:
+            result = checked(client.post('/api/v1/auth/login', json={
+                'username': account['username'], 'password': account['password'], 'role': account['role']}))
+            tokens[account['role']] = {'Authorization': 'Bearer ' + result['access_token']}
+            assert result['user']['role'] == account['role']
         stamp = int(time.time())
         tag = 'funnel-check-' + secrets.token_hex(6)
         before_ui, after_ui = tag + '-before', tag + '-after'
@@ -53,9 +55,12 @@ def verify(client, accounts):
                       flow_version='assessment-v3-verification', ui_version=before_ui)
         path = '/api/v1/admin/kpi/funnel'
         checked(client.get(path, headers=tokens['worker'], params=params), 403)
+        checked(client.get(path, headers=tokens['admin'], params=params), 403)
         raw_path = '/api/v1/admin/telemetry/events'
-        raw = checked(client.get(raw_path, headers=tokens['admin'], params=params))
-        response = client.get(path, headers=tokens['admin'], params=params)
+        for role in ('admin','worker'):
+            checked(client.get(raw_path, headers=tokens[role], params=params),403)
+        raw = checked(client.get(raw_path, headers=tokens['developer'], params=params))
+        response = client.get(path, headers=tokens['developer'], params=params)
         report = checked(response)
         assert response.headers['cache-control'] == 'no-store'
         summary = report['funnel_summary']
@@ -67,20 +72,22 @@ def verify(client, accounts):
         assert cohort['reported_completions_without_ordered_path'] == 1
         assert [s['reached_attempts'] for s in cohort['steps']] == [2, 1, 1, 1]
         assert len(raw['items']) == 10 and raw['next_after'] is None
-        assert checked(client.get(raw_path, headers=tokens['admin'], params=params)) == raw
+        assert checked(client.get(raw_path, headers=tokens['developer'], params=params)) == raw
         expected = {event['event_id']: event for event in payload if event['ui_version'] == before_ui}
         for event in raw['items']:
             assert all(event[k] == v for k, v in expected[event['event_id']].items())
-        raw_csv = client.get(raw_path + '.csv', headers=tokens['admin'], params=params)
+        raw_csv = client.get(raw_path + '.csv', headers=tokens['developer'], params=params)
         assert raw_csv.status_code == 200
         csv_events = list(csv.DictReader(io.StringIO(raw_csv.text.lstrip('\ufeff'))))
         assert {e['event_id'] for e in csv_events} == set(expected)
         comparison = dict(protocol_version='ordered-funnel-verification', before=params,
                           after={**params, 'ui_version': after_ui})
-        compared = checked(client.post(path + '/compare', headers=tokens['admin'], json=comparison))
+        for role in ('admin','worker'):
+            checked(client.post(path+'/compare',headers=tokens[role],json=comparison),403)
+        compared = checked(client.post(path + '/compare', headers=tokens['developer'], json=comparison))
         assert compared['before']['reported_completions_without_ordered_path'] == 1
         assert compared['after']['reported_completions_without_ordered_path'] == 0
-        exported = client.post(path + '/compare.csv', headers=tokens['admin'], json=comparison)
+        exported = client.post(path + '/compare.csv', headers=tokens['developer'], json=comparison)
         assert exported.status_code == 200
         rows = list(csv.DictReader(io.StringIO(exported.text.lstrip('\ufeff'))))
         assert len(rows) == 4 and all(r['counting_version'] == 'ordered-step-entry-v2' for r in rows)
@@ -89,7 +96,8 @@ def verify(client, accounts):
         return dict(completed=True, synthetic_verification_only=True, events_saved=len(payload),
             reverse_arrival_verified=True, duplicate_retry_verified=True, ordered_path_verified=True,
             reported_completion_preserved=True, raw_events_unchanged=True, raw_csv_verified=True,
-            comparison_json_csv_verified=True, worker_denied_403=True, ui_versions=[before_ui, after_ui],
+            comparison_json_csv_verified=True, worker_denied_403=True, admin_denied_403=True,
+            measurement_reader_role='developer',ui_versions=[before_ui, after_ui],
             backend_commit=release['running_backend_commit'], frontend_build_id=release['frontend_build_id'],
             field_effect_proven=False, model_inference_tested=False, assessment_writes=False,
             notifications_sent=False, credentials_printed=False)
@@ -103,14 +111,20 @@ def main():
     parser.add_argument('--runtime-dir', required=True, type=Path)
     parser.add_argument('--origin', required=True)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--developer-accounts', required=True, type=Path,
+                        help='Private file containing exactly one existing developer account; never create or change roles.')
     args = parser.parse_args()
     parsed = urlsplit(args.origin)
     if (parsed.scheme != 'https' or not (parsed.hostname or '').endswith('.ts.net') or parsed.path
             or parsed.username or parsed.password or parsed.query or parsed.fragment or parsed.port):
         raise ValueError('Use the existing team HTTPS origin.')
-    accounts = json.loads((args.runtime_dir/'login-accounts.json').read_text(encoding='utf-8'))['accounts']
+    accounts = json.loads((args.runtime_dir/'login-accounts.json').read_text(encoding='utf-8-sig'))['accounts']
     if sorted(a['role'] for a in accounts) != ['admin', 'worker']:
         raise ValueError('Use existing private verification accounts for both roles.')
+    developer_accounts=json.loads(args.developer_accounts.read_text(encoding='utf-8-sig'))['accounts']
+    if len(developer_accounts)!=1 or developer_accounts[0]['role']!='developer':
+        raise ValueError('Use exactly one existing private developer account.')
+    accounts += developer_accounts
     # Validate output before creating any verification events.
     with args.output.open('x', encoding='utf-8') as out:
         with httpx.Client(base_url=args.origin, headers={'Origin': args.origin}, trust_env=False, timeout=30) as client:
