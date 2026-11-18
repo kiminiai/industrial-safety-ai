@@ -17,7 +17,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from scripts.check_role_login import checked, write_headers
+from scripts.check_role_login import checked, write_headers, load_accounts
 from scripts.check_tbm_download import checked_pages
 
 
@@ -186,20 +186,44 @@ def verify(client, admin, worker, worker_id, output):
         'notifications_sent': False, 'automatic_kpi_packet_written': False}
 
 
+def verify_approval_context(client, headers, request_id, tbm_id, tbm_version):
+    """Exercise both layers of authorization against an actual saved approval."""
+    request_route = '/api/v1/assessment-requests/'+request_id
+    approved = checked(client.get(request_route, headers=headers['admin']))
+    assert approved['state'] == 'approved'
+    route = f'/api/v1/admin/kpi/tbm/{tbm_id}/revisions/{tbm_version}/approval-context'
+    params = {'request_id': request_id, 'approval_version': approved['version'],
+              'expected_request_version': approved['version']}
+    response = client.get(route, headers=headers['developer'], params=params)
+    context = checked(response)
+    assert response.headers['cache-control'] == 'no-store'
+    assert context['current_approved_reference_verified'] and context['approved_snapshot_reference_verified']
+    assert context['tbm_id'] == tbm_id and context['tbm_version'] == tbm_version
+    assert context['assessment_reference'] == {
+        'assessment_id': approved['assessment_id'], 'version': approved['assessment_version']}
+    assert context['kpi11_approved_reuse_percent'] is None and not context['human_reuse_verified']
+    for role in ('admin', 'worker'):
+        checked(client.get(route, headers=headers[role], params=params), 403)
+    assert checked(client.get(request_route, headers=headers['admin'])) == approved
+    return {'developer_status': 200, 'admin_status': 403, 'worker_status': 403,
+            'approval_unchanged': True, 'context': context}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-dir', type=Path, required=True)
     parser.add_argument('--origin', required=True)
     parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--accounts', action='append', type=Path, default=[],
+                        help='Additional private account file, for example the separate developer file')
     args = parser.parse_args()
     parsed = urlsplit(args.origin)
     if (parsed.scheme != 'https' or not (parsed.hostname or '').endswith('.ts.net') or parsed.path
             or parsed.username or parsed.query or parsed.fragment or parsed.port):
         raise ValueError('Use team HTTPS origin')
+    accounts = load_accounts([args.runtime_dir/'login-accounts.json', *args.accounts])
     # Refuse overwriting an earlier verification artifact directory.
     args.output_dir.mkdir(parents=True, exist_ok=False)
-    accounts = json.loads((args.runtime_dir/'login-accounts.json').read_text(encoding='utf-8'))['accounts']
-    assert sorted(a['role'] for a in accounts) == ['admin', 'worker']
     headers = {}; identities = {}
     with httpx.Client(base_url=args.origin, headers={'Origin': args.origin}, trust_env=False, timeout=240) as client:
         caps = checked(client.get('/api/v1/capabilities'))
@@ -211,6 +235,10 @@ def main():
                 identities[role] = login['user']['user_id']
                 assert login['user']['role'] == role
             result = verify(client, headers['admin'], headers['worker'], identities['worker'], args.output_dir)
+            result['developer_approval_context_verified'] = 'developer' in headers
+            if 'developer' in headers:
+                result['approval_context'] = verify_approval_context(client, headers,
+                    result['request_id'], result['tbm_id'], result['exports'][-1]['version'])
             result['backend_commit'] = caps['backend_commit']
         finally:
             for header in headers.values():

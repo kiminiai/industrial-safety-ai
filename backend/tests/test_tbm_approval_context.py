@@ -13,14 +13,16 @@ from app.tbm_approval_context import reconcile
 from conftest import KEY
 from test_access_api import access, auth
 from test_workflow_requests import create, saved, transition
+from scripts.check_end_to_end_workflow import verify_approval_context
 
 
-def test_disabled_and_worker_cannot_read_approval_context(access):
+def test_disabled_and_non_developer_cannot_read_approval_context(access):
     c, _, *_, tokens = access
     path = '/api/v1/admin/kpi/tbm/none/revisions/1/approval-context'
     params = {'request_id': 'none', 'approval_version': 1}
-    assert c.get(path, params=params, headers=auth(tokens)).status_code == 503
-    assert c.get(path, params=params, headers=auth(tokens, 'worker')).status_code == 403
+    assert c.get(path, params=params, headers=auth(tokens, 'developer')).status_code == 503
+    for role in ('admin', 'worker'):
+        assert c.get(path, params=params, headers=auth(tokens, role)).status_code == 403
 
 
 def test_exact_historical_approval_and_mismatches_are_separate_from_current_and_effects(access, monkeypatch):
@@ -35,7 +37,7 @@ def test_exact_historical_approval_and_mismatches_are_separate_from_current_and_
     monkeypatch.setenv('TBM_PREPARATION_ENABLED', '1')
     app = create_app(database=db, api_key=KEY, access_store=store, enforce_user_auth=True,
                      search_provider=DisabledSearch())
-    with TestClient(app, headers={'X-Project-Key': KEY, **auth(tokens)}) as c:
+    with TestClient(app, headers={'X-Project-Key': KEY, **auth(tokens, 'developer')}) as c:
         prep = c.post('/api/v1/tbm/preparations', json={
             'site_id': source['site_id'], 'title': 'private synthetic title',
             'work_date': '2026-11-18', 'work_text': 'private synthetic work',
@@ -54,13 +56,18 @@ def test_exact_historical_approval_and_mismatches_are_separate_from_current_and_
                      'training_performed_verified', 'condition_coverage_scored']:
             assert result[name] is False
         assert result['kpi11_approved_reuse_percent'] is None
+        live_check = verify_approval_context(c, {role: auth(tokens, role) for role in ('admin', 'worker', 'developer')},
+                                             approved['work_id'], prep['tbm_id'], 1)
+        assert live_check['context'] == result
+        assert live_check['developer_status'] == 200 and live_check['admin_status'] == live_check['worker_status'] == 403
         assert response.headers['cache-control'] == 'no-store'
         assert 'private synthetic' not in response.text
         assert c.get(path, params={**params, 'approval_version': submitted['version']}).status_code == 422
         assert c.get(path, params={**params, 'request_id': 'missing'}).status_code == 404
         assert c.get(path, params={**params, 'expected_request_version': 999}).status_code == 409
         assert c.get(path.replace('/1/', '/999/'), params=params).status_code == 404
-        assert c.get(path, params=params, headers=auth(tokens, 'worker')).status_code == 403
+        for role in ('admin', 'worker'):
+            assert c.get(path, params=params, headers=auth(tokens, role)).status_code == 403
         assert backup_snapshot(db) == business_before and snapshot(store) == account_before
 
         repo = app.state.repository

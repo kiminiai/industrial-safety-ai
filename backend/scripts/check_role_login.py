@@ -60,7 +60,9 @@ def verify_workflow(client, role, headers, output):
     payload = preview['payload']
     payload['document_state'] = 'saved'
     measure = '[시험 입력] 통행로 구분 · 실제 현장 조치 아님'
-    payload['tasks'][0]['risk_items'][0]['current_measures'] = measure
+    risk_input = payload['tasks'][0]['risk_items'][0]
+    risk_input.pop('current_measure_items', None)
+    risk_input['current_measures'] = measure
     save_headers = write_headers(headers)
     document = checked(client.post('/api/v1/assessments', headers=save_headers, json=payload), 201)
     assert checked(client.post('/api/v1/assessments', headers=save_headers, json=payload), 201) == document
@@ -133,11 +135,107 @@ def verify_workflow(client, role, headers, output):
             'assessment_id': document['assessment_id'], 'tbm_id': tbm['tbm_id']}
 
 
+def load_accounts(paths):
+    """Load explicitly supplied private files; never pick an arbitrary same-role user."""
+    accounts = []
+    for path in paths:
+        try:
+            rows = json.loads(Path(path).read_text(encoding='utf-8-sig'))['accounts']
+        except (KeyError, TypeError, ValueError):
+            raise ValueError('Invalid private verification account file') from None
+        if not isinstance(rows, list) or not rows:
+            raise ValueError('Nonempty private account list required')
+        for row in rows:
+            if (not isinstance(row, dict) or row.get('role') not in ('admin', 'worker', 'developer')
+                    or any(not isinstance(row.get(k), str) or not row[k].strip()
+                           for k in ('username', 'password', 'user_id'))):
+                raise ValueError('Invalid private verification account entry')
+            accounts.append(row)
+    for key in ('role', 'user_id', 'username'):
+        values = [row[key].lower() if key == 'username' else row[key] for row in accounts]
+        if len(set(values)) != len(values):
+            raise ValueError('Duplicate verification account role or identity')
+    if not {'admin', 'worker'}.issubset({row['role'] for row in accounts}):
+        raise ValueError('One admin and one worker verification account required')
+    return accounts
+
+
+def verify_permissions(client, role, headers):
+    """Check the reported contract AND protected reads without creating business data."""
+    workspace = checked(client.get('/api/v1/workspace', headers=headers))
+    assert workspace['user']['role'] == role
+    expected = {
+        'manage_users': role == 'admin', 'admin_overview': role == 'admin',
+        'send_reminders': role == 'admin', 'assessment_export': role in ('admin', 'developer'),
+        'telemetry_export': role == 'developer', 'measurement_tools': role == 'developer',
+    }
+    for field, allowed in expected.items():
+        if workspace['permissions'].get(field) is not allowed:
+            raise AssertionError(f'{role} workspace permission mismatch: {field}')
+    checks = []
+    for route, allowed in (
+        ('/admin/overview', role == 'admin'),
+        ('/admin/users?limit=1', role == 'admin'),
+        ('/admin/telemetry/events?from_ts=1&to_ts=2&limit=1', role == 'developer'),
+        ('/admin/telemetry/summary?from_ts=1&to_ts=2', role == 'developer'),
+        ('/admin/kpi/funnel?from_ts=1&to_ts=2&flow_version=assessment-v3-verification&ui_version=role-check',
+         role == 'developer'),
+    ):
+        status = 200 if allowed else 403
+        checked(client.get('/api/v1'+route, headers=headers), status)
+        if not allowed:
+            checked(client.get('/api/v1'+route, headers={**headers, 'X-User-Role':
+                'admin' if route.startswith(('/admin/overview', '/admin/users')) else 'developer'}), 403)
+        checks.append({'route': route, 'status': status})
+    return {'role': role, 'permissions': expected, 'protected_reads': checks,
+            'forged_role_header_rejected': True}
+
+
+def verify_sessions(client, accounts, *, workflow_output=None):
+    caps = checked(client.get('/api/v1/capabilities'))
+    assert caps['user_access']['workflow_enforced'] is True
+    required = caps['user_access']['password_login_required']
+    checked(client.get('/api/v1/auth/me'), 401 if required else 200)
+    workflows = []; permissions = []
+    for account in accounts:
+        role = account['role']
+        response = client.post('/api/v1/auth/login', json={key: account[key] for key in ('username', 'password', 'role')})
+        login = checked(response)
+        headers = {'Authorization': 'Bearer ' + login['access_token']}
+        try:
+            assert login['user']['role'] == role and response.headers['cache-control'] == 'no-store'
+            assert checked(client.get('/api/v1/auth/me', headers=headers))['user_id'] == account['user_id']
+            checked(client.get('/api/v1/sites', headers=headers))
+            permissions.append(verify_permissions(client, role, headers))
+            for other_role in ('admin', 'worker', 'developer'):
+                if other_role != role:
+                    checked(client.post('/api/v1/auth/login', json={
+                        'username': account['username'], 'password': account['password'], 'role': other_role}), 401)
+            if workflow_output is not None:
+                workflows.append(verify_workflow(client, role, headers, workflow_output / role))
+        finally:
+            checked(client.post('/api/v1/auth/logout', headers=headers))
+        checked(client.get('/api/v1/auth/me', headers=headers), 401)
+        checked(client.get('/api/v1/sites', headers=headers), 401)
+    checked(client.get('/api/v1/auth/me', headers={'Authorization': 'Bearer invalid'}), 401)
+    roles = [account['role'] for account in accounts]
+    missing = sorted(set(caps['user_access']['roles']) - set(roles))
+    return {'completed': True, 'scope': 'actual_team_https_api_not_frontend_login_ui',
+            'backend_commit': caps.get('backend_commit'), 'roles_verified': roles,
+            'roles_not_verified': missing, 'all_advertised_roles_verified': not missing,
+            'password_login_required': required, 'role_permissions': permissions,
+            'wrong_role_logins_rejected': True, 'revoked_tokens_rejected': True,
+            'tailnet_fallback_on_invalid_token': False, 'passwords_logged': False,
+            'notifications_sent': False, 'workflows': workflows}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-dir', required=True, type=Path)
     parser.add_argument('--origin', required=True)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--accounts', action='append', type=Path, default=[],
+                        help='Additional private account file, for example the separate developer file')
     parser.add_argument('--verify-workflow', action='store_true',
                         help='Create a labelled assessment/TBM per role with actual search/model services')
     args = parser.parse_args()
@@ -145,52 +243,15 @@ def main():
     if (parsed.scheme != 'https' or not (parsed.hostname or '').endswith('.ts.net') or parsed.path
             or parsed.username or parsed.query or parsed.fragment or parsed.port):
         raise ValueError('Use team HTTPS origin')
-    private = json.loads((args.runtime_dir / 'login-accounts.json').read_text(encoding='utf-8'))
-    accounts = private['accounts']
-    if sorted(account['role'] for account in accounts) != ['admin', 'worker']:
-        raise ValueError('Expected exactly one private verification account for each role')
-    workflows = []
+    accounts = load_accounts([args.runtime_dir / 'login-accounts.json', *args.accounts])
+    workflow_output = args.output.parent / (args.output.stem + '-workflows') if args.verify_workflow else None
+    if args.output.exists() or args.output.is_symlink() or (workflow_output and workflow_output.exists()):
+        raise ValueError('Use a new verification output path')
     with httpx.Client(base_url=args.origin, headers={'Origin': args.origin}, trust_env=False, timeout=180) as client:
-        caps = checked(client.get('/api/v1/capabilities'))
-        assert caps['user_access']['workflow_enforced'] is True
-        required = caps['user_access']['password_login_required']
-        checked(client.get('/api/v1/auth/me'), 401 if required else 200)
-        for account in accounts:
-            role = account['role']
-            response = client.post('/api/v1/auth/login', json={key: account[key] for key in ('username', 'password', 'role')})
-            login = checked(response)
-            assert login['user']['role'] == role and response.headers['cache-control'] == 'no-store'
-            headers = {'Authorization': 'Bearer ' + login['access_token']}
-            try:
-                assert checked(client.get('/api/v1/auth/me', headers=headers))['user_id'] == account['user_id']
-                checked(client.get('/api/v1/sites', headers=headers))
-                checked(client.get('/api/v1/admin/overview', headers=headers), 200 if role == 'admin' else 403)
-                workspace = checked(client.get('/api/v1/workspace', headers=headers))
-                assert workspace['user']['role'] == role
-                assert all(workspace['permissions'][field] == (role == 'admin') for field in
-                           ('manage_users', 'assessment_export', 'admin_overview', 'send_reminders', 'telemetry_export'))
-                if role == 'worker':
-                    checked(client.post('/api/v1/auth/login', json={
-                        'username': account['username'], 'password': account['password'], 'role': 'admin'}), 401)
-                    checked(client.post('/api/v1/admin/users', headers=headers, json={
-                        'username': 'forbidden-test', 'password': 'synthetic-test-password',
-                        'display_name': 'test', 'role': 'admin'}), 403)
-                    checked(client.get('/api/v1/admin/overview', headers={**headers, 'X-User-Role': 'admin'}), 403)
-                if args.verify_workflow:
-                    workflows.append(verify_workflow(client, role, headers, args.output.parent / 'role-workflow' / role))
-            finally:
-                checked(client.post('/api/v1/auth/logout', headers=headers))
-            checked(client.get('/api/v1/auth/me', headers=headers), 401)
-            checked(client.get('/api/v1/sites', headers=headers), 401)
-        checked(client.get('/api/v1/auth/me', headers={'Authorization': 'Bearer invalid'}), 401)
-    report = {'completed': True, 'scope': 'actual_team_https_api_not_frontend_login_ui',
-              'backend_commit': caps.get('backend_commit'), 'database': private['database'],
-              'roles_verified': ['admin', 'worker'], 'password_login_required': required,
-              'worker_admin_escalation_blocked': True, 'revoked_tokens_rejected': True,
-              'tailnet_fallback_on_invalid_token': False, 'passwords_logged': False,
-              'notifications_sent': False, 'workflows': workflows}
+        report = verify_sessions(client, accounts, workflow_output=workflow_output)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2), encoding='utf-8')
+    with args.output.open('x', encoding='utf-8') as handle:
+        json.dump(report, handle, indent=2)
     print(json.dumps(report))
 
 

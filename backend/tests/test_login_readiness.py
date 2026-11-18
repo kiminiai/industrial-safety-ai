@@ -19,21 +19,24 @@ def test_login_modes_and_workspace_permissions_match_enforced_routes(access,monk
         caps=c.get('/api/v1/capabilities').json()['user_access']
         assert caps['password_login_required'] is required
         assert caps['identity_mode']==('password' if required else 'tailscale_or_password')
-        assert caps['roles']==['admin','worker']
+        assert caps['roles']==['admin','worker','developer']
         assert caps['session_lifetime_seconds']==28800
         # Operational readiness is outside the authenticated business router.
         assert c.get('/ready').status_code == 200
         for endpoint in ('/auth/me','/workspace','/sites','/admin/overview'):
             assert c.get('/api/v1'+endpoint).status_code==(401 if required else 200)
-        for role in ('admin','worker'):
+        for role in ('admin','worker','developer'):
             response=c.post(caps['login_url'],json={'username':role,'password':PASSWORD,'role':role})
             assert response.status_code==200
             headers={'Authorization':'Bearer '+response.json()['access_token']}
             entry=c.get('/api/v1/workspace',headers=headers).json()
             assert entry['user']['role']==role
-            assert entry['permissions']==dict.fromkeys(['assessment_export','admin_overview','manage_users','send_reminders','telemetry_export'],role=='admin')
+            assert entry['permissions']=={
+                'assessment_export':role in ('admin','developer'),
+                'admin_overview':role=='admin','manage_users':role=='admin','send_reminders':role=='admin',
+                'telemetry_export':role=='developer','measurement_tools':role=='developer'}
             assert c.get('/api/v1/admin/overview',headers=headers).status_code==(200 if role=='admin' else 403)
-            assert c.get('/api/v1/assessments/missing/export.xlsx?expected_version=1',headers=headers).status_code==(404 if role=='admin' else 403)
+            assert c.get('/api/v1/assessments/missing/export.xlsx?expected_version=1',headers=headers).status_code==(403 if role=='worker' else 404)
             assert c.post(caps['logout_url'],headers=headers).status_code==200
             assert c.get('/api/v1/sites',headers=headers).status_code==401
         assert c.get('/api/v1/workspace',headers={'Authorization':'Bearer invalid'}).status_code==401

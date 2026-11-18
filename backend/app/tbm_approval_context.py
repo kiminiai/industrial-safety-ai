@@ -64,12 +64,12 @@ def reconcile(store, repo, document, request_id, approval_version, expected_requ
         'notice': '선택한 승인 이력과 TBM 참조 버전만 대조합니다. 준비 전 승인·실제 재사용·교육 실시·조건 반영을 판정하지 않습니다.'}
 
 
-def install_routes(api, available, admin, repo, enabled):
+def install_routes(api, available, developer, repo, enabled):
     @api.get('/admin/kpi/tbm/{tbm_id}/revisions/{version}/approval-context')
     def read(tbm_id: str, response: Response, version: int = Path(ge=1),
              request_id: str = Query(min_length=1, max_length=120),
              approval_version: int = Query(ge=1),
-             expected_request_version: int | None = Query(None, ge=1), user=Depends(admin)):
+             expected_request_version: int | None = Query(None, ge=1), user=Depends(developer)):
         if not enabled:
             raise DomainError('TBM_PREPARATION_DISABLED', 'TBM 준비 기능이 비활성 상태입니다.', 503)
         with repo.db.engine.connect() as c:
