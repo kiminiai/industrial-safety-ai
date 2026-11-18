@@ -3,6 +3,7 @@ import {Link, useParams} from 'react-router-dom';
 import {getApi, capabilities, errorMessage} from '../api/connection';
 import DraftSources from '../components/DraftSources';
 import ObservationForm from '../components/ObservationForm';
+import {telemetry} from '../telemetry';
 import '../styles/field-review.css';
 
 function SavedReview({id, version}) {
@@ -10,10 +11,11 @@ function SavedReview({id, version}) {
     const [attempt, setAttempt] = useState(0);
     useEffect(() => {
         const controller = new AbortController();
-        getApi().revision(id, version, {signal: controller.signal}).then(record => {
+        telemetry.wait(()=>getApi().revision(id, version, {signal: controller.signal})).then(record => {
             if (controller.signal.aborted) return;
             if (record.assessment_id !== id || record.version !== version) throw new Error('선택한 저장본을 확인할 수 없습니다.');
             setDoc(record);
+            if(record.document_state==='saved')void telemetry.linkReview(id,version);
         }).catch(reason => {
             if (!controller.signal.aborted) setError(errorMessage(reason));
         });
@@ -28,9 +30,9 @@ function SavedReview({id, version}) {
             runs.set(risk.origin_run_id, names);
         }
     }
-    return <section className="field-review"><Link to="/assessments">← 평가표 목록</Link><h2>저장본 현장 검토</h2>
+    return <section className="field-review"><Link data-telemetry-target="review_back_list" to="/assessments">← 평가표 목록</Link><h2>저장본 현장 검토</h2>
         {error ? <p role="alert">{error}
-                <button onClick={() => {
+                <button data-telemetry-target="retry_saved_review" onClick={() => {
                     setError('');
                     setAttempt(n => n + 1);
                 }}>다시 조회
@@ -39,7 +41,7 @@ function SavedReview({id, version}) {
             : !doc ? <p role="status">저장본을 불러오는 중…</p>
                 : <><h3>{doc.title} · 버전 {doc.version}</h3>
                     <p>{[doc.site_name, doc.assessment_date, doc.author_name].filter(Boolean).join(' · ')}</p>
-                    {doc.tasks.map(task => <details key={task.task_id}>
+                    {doc.tasks.map(task => <details key={task.task_id} onToggle={e=>{if(e.currentTarget.open)telemetry.buttonClick('review_expand_task');}}>
                         <summary>{task.name} · 위험요인 {task.risk_items.length}개</summary>
                         {task.description && <p>{task.description}</p>}{task.conditions &&
                         <p>작업조건 · {task.conditions}</p>}

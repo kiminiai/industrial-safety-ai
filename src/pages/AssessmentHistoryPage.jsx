@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { getApi, errorMessage } from '../api/connection';
 import { compareAssessments } from '../utils/assessmentHistory.mjs';
+import {telemetry} from '../telemetry';
 import '../styles/assessment-history.css';
 
 /* =====================================
@@ -49,13 +50,13 @@ function Comparison({ id, before, after }) {
         const controller = new AbortController();
         const api = getApi();
 
-        Promise.all(
+        telemetry.wait(()=>Promise.all(
             [before, after].map(version =>
                 api.revision(id, version, {
                     signal: controller.signal
                 })
             )
-        )
+        ))
             .then(([older, newer]) => {
                 if (controller.signal.aborted) return;
 
@@ -191,10 +192,10 @@ function History({ id }) {
     useEffect(() => {
         const controller = new AbortController();
 
-        getApi()
+        telemetry.wait(()=>getApi()
             .revisions(id, {
                 signal: controller.signal
-            })
+            }))
             .then(({ items }) => {
                 if (controller.signal.aborted) return;
 

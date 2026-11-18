@@ -15,7 +15,7 @@ export default function AiMeasureSuggestions({item, risk, riskNumber=1, onAdopt}
             const added = containsMeasure(risk, text);
             return <li key={index}>
                 <p style={{whiteSpace: 'pre-wrap'}}>{text}</p>
-                <button type="button" disabled={added || (risk.measures || []).length >= 30}
+                <button type="button" data-telemetry-target="adopt_ai_measure" disabled={added || (risk.measures || []).length >= 30}
                     aria-label={`AI 제안 ${index + 1} 검토 후 대책에 추가`}
                     aria-describedby="ai-measure-target"
                     onClick={() => onAdopt(index)}>{added ? '대책에 추가됨' : `검토 후 위험요인 ${riskNumber} 대책에 추가`}</button>

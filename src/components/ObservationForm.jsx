@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {getApi, downloadFile, errorMessage} from '../api/connection';
 import {newRequestKey} from '../api/risk-api.mjs';
+import {telemetry} from '../telemetry';
 
 const scenarios = {
   shelf_inventory:'선반 재고 정리', handcart:'수동 대차 운반', rolltainer:'롤테이너 운반·적재',
@@ -33,7 +34,7 @@ export default function ObservationForm({aid,version,renderTarget,onNew}) {
     const controller = new AbortController();
     setListError('');setRecords([]);setMore(false);
     if (!aid || !version || pickingTarget) return;
-    getApi().listObservations(aid,version,{limit:20,offset:page*20},{signal:controller.signal})
+    telemetry.wait(()=>getApi().listObservations(aid,version,{limit:20,offset:page*20},{signal:controller.signal}))
       .then(result => {if (!controller.signal.aborted) {setRecords(result.items);setMore(result.has_more);}})
       .catch(reason => {if (!controller.signal.aborted) setListError(errorMessage(reason));});
     return () => controller.abort();
@@ -72,7 +73,7 @@ export default function ObservationForm({aid,version,renderTarget,onNew}) {
     }
     setBusy(true);setError('');
     try {
-      const record = await getApi().saveObservation(aid,version,oid,{expected_version:saved?.version ?? 0,observation:form});
+      const record = await telemetry.wait(()=>getApi().saveObservation(aid,version,oid,{expected_version:saved?.version ?? 0,observation:form}));
       setSaved(record);setForm(record.observation);setDirty(false);setPage(0);setRefresh(v=>v+1);
     } catch (reason) {
       setError(reason.code==='VERSION_CONFLICT'?'다른 화면에서 바뀐 기록입니다. 입력을 복사하고 기존 기록을 다시 열어 주세요.':errorMessage(reason));
@@ -81,7 +82,7 @@ export default function ObservationForm({aid,version,renderTarget,onNew}) {
   }
   async function exportCsv() {
     setBusy(true);setError('');
-    try {downloadFile(await getApi().downloadObservations(saved.observation.protocol,saved.observation.scenario));}
+    try {downloadFile(await telemetry.wait(()=>getApi().downloadObservations(saved.observation.protocol,saved.observation.scenario)));}
     catch (reason) {setError(errorMessage(reason));} finally {setBusy(false);}
   }
   return <section><h3>작성 방식 비교 관찰</h3>
@@ -110,17 +111,17 @@ export default function ObservationForm({aid,version,renderTarget,onNew}) {
           type="number" min={metric === 'seconds' ? 0.01 : 0} max={metric==='seconds'?604800:10000} step={metric==='seconds'?'any':'1'}
           disabled={metric==='seconds' && clock===method} value={form[method][metric] ?? ''}
           onChange={e=>measurement(method,metric,e.target.value===''?null:e.target.valueAsNumber)}/></label>)}
-        <button type="button" disabled={clock!==null && clock!==method} onClick={()=>time(method)}>{name} 시간 측정 {clock===method?'종료':'시작'}</button>
+        <button type="button" data-telemetry-target={'observation_timer_'+method+'_'+(clock===method?'stop':'start')} disabled={clock!==null && clock!==method} onClick={()=>time(method)}>{name} 시간 측정 {clock===method?'종료':'시작'}</button>
       </fieldset>)}
       <label>반복 입력·보완 요청 등 관찰 메모<textarea aria-label="관찰 메모" maxLength={4000} value={form.notes} onChange={e=>change('notes',e.target.value)}/></label>
       {renderTarget?.(!!saved || busy)}
-      <div className="api-actions"><button disabled={!dirty || !!clock}>관찰 기록 저장</button><button type="button" onClick={()=>load(null)}>새 관찰 기록</button></div>
+      <div className="api-actions"><button data-telemetry-target="save_observation" disabled={!dirty || !!clock}>관찰 기록 저장</button><button type="button" data-telemetry-target="new_observation" onClick={()=>load(null)}>새 관찰 기록</button></div>
     </fieldset></form>
     {error && <p className="api-error" role="alert">{error}</p>}
     {saved && !dirty && <section aria-label="저장한 관찰 결과"><h4>저장한 관찰 결과 · 기록 {saved.version}</h4>
       <p>두 작성 방식이 모두 완료된 항목에서 SafeMate 값에서 기존 값을 뺀 차이입니다.</p>
       <dl>{Object.entries(metrics).map(([k,label])=><div key={k}><dt>{label}</dt><dd>{signed(saved.difference[k])}</dd></div>)}</dl>
-      <button disabled={busy} onClick={exportCsv}>같은 계획·시나리오의 관찰 CSV</button>
+      <button data-telemetry-target="download_observation_csv" disabled={busy} onClick={exportCsv}>같은 계획·시나리오의 관찰 CSV</button>
     </section>}
   </section>;
 }

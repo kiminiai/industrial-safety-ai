@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {getApi, errorMessage} from '../api/connection';
+import {telemetry} from '../telemetry';
 import '../styles/kpi.css';
 
 export default function KpiMeasurementPage() {
@@ -15,7 +16,7 @@ export default function KpiMeasurementPage() {
         setError(''); setBusy(true); setSaved(false); setReport(null);
         try {
             const packet = JSON.parse(input);
-            const result = save ? await getApi().saveKpiPacket(packetId, packet) : await getApi().calculateKpi(packet);
+            const result = await telemetry.wait(()=>save ? getApi().saveKpiPacket(packetId, packet) : getApi().calculateKpi(packet));
             setReport(save ? result.report : result); setSaved(save);
         } catch (e) {setError(errorMessage(e));} finally {setBusy(false);}
     }
@@ -43,18 +44,18 @@ export default function KpiMeasurementPage() {
         </details>
         <label>보관 ID <input value={packetId} disabled={busy} onChange={e => setPacketId(e.target.value)}
             placeholder="예: verification-1117-01"/></label>
-        <button disabled={busy || !input} onClick={() => run(false)}>계산</button>
-        <button disabled={busy || !input || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(packetId)}
+        <button data-telemetry-target="calculate_kpi" disabled={busy || !input} onClick={() => run(false)}>계산</button>
+        <button data-telemetry-target="save_kpi_packet" disabled={busy || !input || !/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(packetId)}
             onClick={() => run(true)}>측정 기록 보관</button>
-        <button disabled={busy || !packetId} onClick={async () => {
+        <button data-telemetry-target="load_kpi_packet" disabled={busy || !packetId} onClick={async () => {
             setBusy(true);setError('');setReport(null);setSaved(false);
-            try {const r=await getApi().getKpiPacket(packetId);setInput(JSON.stringify(r.packet,null,2));setReport(r.report);setSaved(true);}
+            try {const r=await telemetry.wait(()=>getApi().getKpiPacket(packetId));setInput(JSON.stringify(r.packet,null,2));setReport(r.report);setSaved(true);}
             catch(e){setError(errorMessage(e));}finally{setBusy(false);}
         }}>보관 기록 불러오기</button>
         {error && <p role="alert">{error}</p>}
         {report && <>
             <p role="status">{saved ? '보관 완료' : '계산 완료 · 아직 보관하지 않음'} · 집단 {report.cohort} · 기준 {report.protocol_version}</p>
-            <button onClick={exportReport}>CSV 내려받기</button>
+            <button data-telemetry-target="download_kpi_csv" onClick={exportReport}>CSV 내려받기</button>
             <div className="kpi-table-scroll"><table><thead><tr>{['번호','KPI','값','단위','측정건수','분모','상태'].map(x=><th key={x}>{x}</th>)}</tr></thead>
                 <tbody>{report.results.map(r=><tr key={r.id}><td>{r.id}</td><td>{r.name}</td><td>{r.value ?? '미측정'}</td>
                     <td>{r.unit==='seconds'?'초':r.unit==='count'?'건':r.unit}</td><td>{r.measured_count}</td><td>{r.denominator ?? '—'}</td><td>{r.status==='measured'?'측정':'미측정'}</td></tr>)}</tbody></table></div>

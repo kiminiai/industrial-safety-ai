@@ -57,14 +57,14 @@ function AssessmentListPage() {
             setError("");
 
             try {
-                const response = await getApi().listAssessments({
+                const response = await telemetry.wait(()=>getApi().listAssessments({
                     q: searchTerm,
                     document_state: status || undefined,
                     date_from: from || undefined,
                     date_to: to || undefined,
                     limit: itemsPerPage,
                     offset: currentPage * itemsPerPage,
-                });
+                }));
 
                 if (active) {
                     setItems(response.items);
@@ -103,7 +103,7 @@ function AssessmentListPage() {
         setError("");
 
         try {
-            const data = await getApi().getAssessment(item.assessment_id);
+            const data = await telemetry.wait(()=>getApi().getAssessment(item.assessment_id));
 
             navigate("/assessment/draft", {
                 state: {
@@ -121,6 +121,7 @@ function AssessmentListPage() {
 
     // Excel / CSV 다운로드
     async function handleDownload(item, csv) {
+        const eventOwner=sessionStorage.getItem('safemate-auth-user-id');
         setBusy(true);
         setError("");
 
@@ -149,6 +150,11 @@ function AssessmentListPage() {
             setError(errorMessage(e));
         } finally {
             setBusy(false);
+            const state=telemetry.status();
+            if(window.location.pathname==='/assessments' && sessionStorage.getItem('safemate-auth-user-id')===eventOwner &&
+                (state.current===null || ['excel','csv'].includes(state.current))){
+                telemetry.enter('service','assessment_list',{fresh:true});telemetry.pageEnter('assessment_list');
+            }
         }
     }
 
@@ -249,6 +255,7 @@ function AssessmentListPage() {
                 <button
                     type="button"
                     className="filter-reset-button"
+                    data-telemetry-target="reset_assessment_filters"
                     onClick={handleReset}
                 >
                     <RotateCcw size={15} />
@@ -306,6 +313,7 @@ function AssessmentListPage() {
                                         <button
                                             type="button"
                                             className="work-name-button"
+                                            data-telemetry-target="open_assessment_editor"
                                             disabled={busy}
                                             onClick={() =>
                                                 handleEditAssessment(item)
@@ -340,6 +348,7 @@ function AssessmentListPage() {
                                         <div className="assessment-manage-links">
                                             <Link
                                                 className="history-text-link"
+                                                data-telemetry-target="open_assessment_history"
                                                 to={`/assessments/${encodeURIComponent(
                                                     item.assessment_id
                                                 )}/history`}
@@ -379,6 +388,7 @@ function AssessmentListPage() {
                                             <button
                                                 type="button"
                                                 className="download-button"
+                                                data-telemetry-target="download_assessment_excel"
                                                 disabled={
                                                     busy ||
                                                     item.document_state !== "saved" ||
@@ -395,6 +405,7 @@ function AssessmentListPage() {
                                             <button
                                                 type="button"
                                                 className="download-button"
+                                                data-telemetry-target="download_assessment_csv"
                                                 disabled={
                                                     busy ||
                                                     item.document_state !== "saved" ||

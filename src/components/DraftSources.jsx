@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {getApi, errorMessage} from '../api/connection';
+import {telemetry} from '../telemetry';
 
 function RunSources({runId}) {
   const [run,setRun] = useState(null);
@@ -7,7 +8,7 @@ function RunSources({runId}) {
   const [attempt,setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    getApi().getDraft(runId,{signal:controller.signal}).then(value => {
+    telemetry.wait(()=>getApi().getDraft(runId,{signal:controller.signal})).then(value => {
       if (controller.signal.aborted) return;
       if (value.run_id !== runId || value.status !== 'succeeded') throw new Error('원래 초안을 확인할 수 없습니다.');
       setRun(value);
@@ -33,7 +34,7 @@ function RunSources({runId}) {
 
 export default function DraftSources({runId,label='생성 당시 초안과 인용 원문 보기'}) {
   const [open,setOpen] = useState(false);
-  return <details className="api-reference" onToggle={e=>setOpen(e.currentTarget.open)}>
+  return <details className="api-reference" onToggle={e=>{setOpen(e.currentTarget.open);if(e.currentTarget.open)telemetry.buttonClick('review_open_evidence');}}>
     <summary>{label}</summary>
     {open && <RunSources runId={runId}/>}
   </details>;

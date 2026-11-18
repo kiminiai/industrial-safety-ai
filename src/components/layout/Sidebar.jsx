@@ -48,6 +48,7 @@ function Sidebar() {
             <NavLink
               key={item.path}
               to={item.path}
+              data-telemetry-target={'navigate_'+item.path.slice(1).replaceAll('/','_')}
               end={item.path === "/"}
               title={!isOpen ? item.name : ""}
               className={({ isActive }) =>

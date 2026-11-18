@@ -37,7 +37,7 @@ function HomePage() {
                     <h3>위험성 평가 작성</h3>
                     <p>새로운 위험성 평가표를 작성합니다.</p>
 
-                    <Button onClick={() => navigate("/assessment/new")}>
+                    <Button data-telemetry-target="home_start_assessment" onClick={() => navigate("/assessment/new")}>
                         작성 시작
                     </Button>
                 </div>
@@ -50,6 +50,7 @@ function HomePage() {
 
                     <Button
                         variant="outline"
+                        data-telemetry-target="home_open_assessments"
                         onClick={() => navigate("/assessments")}
                     >
                         목록 조회
@@ -63,6 +64,7 @@ function HomePage() {
 
                     <Button
                         variant="outline"
+                        data-telemetry-target="home_open_tbm"
                         onClick={() => navigate("/tbm")}
                     >
                         자료 생성
