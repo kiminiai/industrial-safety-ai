@@ -36,6 +36,25 @@ class IntegratedWorkflow(unittest.TestCase):
         self.client.__exit__(None, None, None)
         self.fixture.tearDown()
 
+    def test_react_tbm_document_is_local_without_redirect_or_injection(self):
+        main=FastAPI()
+        @main.get('/')
+        @main.get('/tbm')
+        @main.get('/tbm/')
+        def index():
+            return HTMLResponse('<html><head></head><body>React TBM root</body></html>')
+        with TestClient(compose_service(main,self.fixture.app,react_tbm=True)) as client:
+            for path in ('/tbm','/tbm/','/'):
+                response=client.get(path,follow_redirects=False)
+                self.assertEqual(response.status_code,200)
+                self.assertIn('React TBM root',response.text)
+                self.assertNotIn('main-navigation.js',response.text)
+                self.assertNotIn('location',response.headers)
+            status=client.get('/tbm/api/status')
+            self.assertEqual(status.status_code,200)
+            self.assertIn('token',status.json())
+            self.assertEqual(client.post('/tbm/api/search',json={'work_text':'synthetic'}).status_code,403)
+
     def test_existing_ui_api_assets_and_download_are_preserved(self):
         for path in ('/', '/assessment/new'):
             response = self.client.get(path)

@@ -47,7 +47,7 @@ class ServiceBridge:
         await self.app(scope, receive, intercept)
 
 
-def compose_service(main_app, tbm_app):
+def compose_service(main_app, tbm_app, *, react_tbm=False):
     @asynccontextmanager
     async def lifespan(app):
         async with main_app.router.lifespan_context(main_app):
@@ -56,6 +56,12 @@ def compose_service(main_app, tbm_app):
     async def tbm_redirect(request):
         return RedirectResponse('/tbm/' + ('?' + request.url.query if request.url.query else ''), 307)
 
+    if react_tbm:
+        # React owns the document and SPA navigation. Only /tbm/api and old static
+        # resources fall through to the TBM backend; no injected redirect script.
+        return Starlette(routes=[Route('/tbm', main_app), Route('/tbm/', main_app),
+                                  Mount('/tbm', app=tbm_app),
+                                  Mount('/', app=main_app)], lifespan=lifespan)
     # Exact route precedes the mount, preserving every other existing route.
     return Starlette(routes=[Route('/tbm', tbm_redirect),
                               Mount('/tbm', app=tbm_app),
@@ -74,4 +80,6 @@ def factory():
     host = urlsplit(config['public_origin']).netloc
     configure_database()
     tbm = create_app(team_host=host, team_users={v.casefold() for v in config['allowed_logins']})
-    return compose_service(existing_gateway(), tbm)
+    index = Path(config['frontend_dist'])/'index.html'
+    react_tbm = 'name="safemate-tbm-ui" content="react-integrated"' in index.read_text(encoding='utf-8')
+    return compose_service(existing_gateway(), tbm, react_tbm=react_tbm)
