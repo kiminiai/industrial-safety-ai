@@ -1,18 +1,344 @@
-.revision-page {max-width: 760px; margin: 0 auto; color: var(--text); overflow-wrap: anywhere;}
-.revision-page > a {font-size: .88rem; color: var(--navy);}
-.revision-page h2 {margin: .6rem 0 1rem;}
-.revision-page h3 {margin: 1.2rem 0 .8rem; font-size: 1rem;}
-.revision-selectors, .revision-field dl {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem;}
-.revision-selectors label {display: grid; gap: .35rem;}
-.revision-selectors select {background: white; color: var(--text); border: 1px solid var(--blue-border); padding: .55rem; border-radius: .45rem;}
-.revision-group {background: white; border: 1px solid var(--blue-border); border-radius: .7rem; margin: .8rem 0; padding: .8rem;}
-.revision-group h4, .revision-field h5, .revision-field dl, .revision-field dd {margin: 0;}
-.revision-group h4 {color: var(--navy); font-size: .95rem;}
-.revision-group h4 span {font-size: .75rem; color: var(--blue);}
-.revision-field {margin-top: .6rem; border-top: 1px solid var(--blue-border); padding-top: .5rem;}
-.revision-field h5 {font-size: .87rem; margin-bottom: .4rem;}
-.revision-field dt, .revision-empty {font-size: .8rem; color: #53627c;}
-.revision-field dd {white-space: pre-wrap; font-size: .88rem;}
-.revision-field ol {margin: 0; padding-left: 1.3rem;}
-.revision-link {text-decoration: underline; color: var(--navy);}
-@media (max-width: 420px) {.revision-field dl {grid-template-columns: 1fr;}}
+
+/* =====================================
+   수정 이력 페이지
+===================================== */
+
+.revision-page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    max-width: 760px;
+    box-sizing: border-box;
+}
+
+/* 뒤로 가기 */
+
+.revision-back-link {
+    width: fit-content;
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.revision-back-link:hover {
+    color: var(--navy);
+}
+
+/* 페이지 제목 */
+
+.revision-page > h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 17px;
+    font-weight: 800;
+}
+
+/* =====================================
+   저장본 선택
+===================================== */
+
+.revision-selectors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--blue-border);
+    border-radius: 11px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.revision-selectors label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.revision-selectors label > span {
+    color: var(--text-sub);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.revision-selectors select {
+    width: 100%;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--blue-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.revision-selectors select:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px var(--blue-light);
+}
+
+.revision-selectors select:disabled {
+    background: var(--background);
+    color: var(--text-sub);
+    cursor: not-allowed;
+}
+
+/* =====================================
+   비교 영역
+===================================== */
+
+.revision-comparison {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+}
+
+.revision-comparison-header {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-top: 15px;
+}
+
+.revision-comparison-header h3 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.revision-compare-label {
+    margin: 0;
+    color: var(--text-sub);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* =====================================
+   변경 항목 카드
+===================================== */
+
+.revision-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--blue-border);
+    border-radius: 11px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.revision-group > h4 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+/* 추가 / 수정 / 제외 표시 */
+
+.revision-kind {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    min-width: 34px;
+    height: 21px;
+    padding: 0 7px;
+    border-radius: 5px;
+    background: var(--blue-light);
+    color: var(--blue);
+    font-size: 11px;
+    font-weight: 800;
+    box-sizing: border-box;
+}
+
+.revision-추가 .revision-kind {
+    background: #eaf3ff;
+    color: #2865b0;
+}
+
+.revision-수정 .revision-kind {
+    background: #fff5e5;
+    color: #a66b17;
+}
+
+.revision-제외 .revision-kind {
+    background: #fff0f0;
+    color: #c04b4b;
+}
+
+/* =====================================
+   변경 필드
+===================================== */
+
+.revision-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.revision-field > h5 {
+    margin: 0;
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.revision-field dl {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+}
+
+.revision-field dl > div {
+    min-width: 0;
+    padding: 10px 11px;
+    border-radius: 7px;
+    box-sizing: border-box;
+}
+
+.revision-before {
+    border: 1px solid #e9edf3;
+    background: #f8f9fb;
+}
+
+.revision-after {
+    border: 1px solid var(--blue-border);
+    background: #f5f8ff;
+}
+
+.revision-field dt {
+    margin-bottom: 6px;
+    color: #626e80;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.revision-field dd {
+    margin: 0;
+    color: #303b4d;
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.revision-field dd ol {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding-left: 18px;
+}
+
+.revision-field dd li {
+    padding-left: 2px;
+}
+
+/* 미입력 */
+
+.revision-empty {
+    color: #929baa;
+    font-size: 11px;
+}
+
+/* =====================================
+   안내 및 오류 메시지
+===================================== */
+
+.revision-message {
+    padding: 14px;
+    border: 1px solid var(--blue-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.revision-message p {
+    margin: 0;
+}
+
+.revision-message button {
+    margin-top: 10px;
+    padding: 7px 12px;
+    border: none;
+    border-radius: 7px;
+    background: var(--navy);
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.revision-message button:hover {
+    background: var(--blue);
+}
+
+/* 저장 이력 없음 */
+
+.revision-empty-state {
+    padding: 20px 16px;
+    border: 1px solid var(--blue-border);
+    border-radius: 11px;
+    background: #fff;
+    text-align: center;
+}
+
+.revision-empty-state h3 {
+    margin: 0 0 8px;
+    color: var(--navy);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.revision-empty-state p {
+    margin: 5px 0 0;
+    color: var(--text-sub);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* 변경 사항 없음 */
+
+.revision-no-changes {
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    background: #f5f8ff;
+    color: var(--text-sub);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* =====================================
+   모바일
+===================================== */
+
+@media (max-width: 520px) {
+    .revision-selectors {
+        grid-template-columns: 1fr;
+        gap: 11px;
+    }
+
+    .revision-group {
+        padding: 12px;
+    }
+}
