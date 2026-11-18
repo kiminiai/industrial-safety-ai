@@ -52,3 +52,22 @@ frontend fingerprint, main HTTPS readiness and /tbm/api/status. A successful war
 run proves repeatability and task execution, not a cold restart. Actual reboot
 and login should be scheduled with the user; leave that WBS condition incomplete.
 Keep startup.log/private config/backups outside Git.
+
+## Existing MySQL after a cold start
+
+An already running DB can hide an incomplete installation configuration. If
+MySQL is stopped, `runtime-paths.json` must provide `mysql_executable` and
+`mysql_defaults_file`, both existing files. The operator-owned defaults file must
+point to the **existing** basedir/data directory and configured MySQL port.
+The launcher binds loopback and disables MySQL X; it never initializes a DB.
+Missing paths now fail immediately before waiting for dependencies or launching
+other services. With a live MySQL listener, the existing warm-start behavior is
+unchanged. Do not initialize a replacement directory to silence this error.
+
+On 2026-11-18 the current PC had no MySQL listener and neither path configured.
+The scheduled starter timed out on DB/model readiness. The existing installed
+DB was resumed without initialization, the private configuration was backed up
+and pointed at that same installation, and the existing startup task recovered
+API, integrated TBM gateway and model. This manual recovery after a failed start
+does not prove that a subsequent unattended OS reboot will succeed. Retain that
+WBS acceptance condition until it is actually observed.

@@ -62,9 +62,8 @@ def start(runtime, *, rebuild=False):
         (runtime/(name+'.pid')).write_text(str(process.pid), encoding='ascii')
         return process
 
-    if not listening(cfg.ports['mysql']) and paths.get('mysql_defaults_file'):
-        db = launch('mysql', [paths['mysql_executable'], '--defaults-file='+paths['mysql_defaults_file'],
-                              '--bind-address=127.0.0.1', '--mysqlx=0', '--console'], runtime, os.environ)
+    if not listening(cfg.ports['mysql']):
+        db = launch('mysql', mysql_start_command(paths), runtime, os.environ)
         wait_for_service('MySQL', lambda: listening(cfg.ports['mysql']), db)
     if not listening(cfg.ports['llm']) and cfg.llm_backend == 'ollama' and paths.get('ollama_executable'):
         model_env = {**os.environ, 'OLLAMA_HOST':cfg.url('llm'), 'OLLAMA_MODELS':paths['ollama_models']}
@@ -121,6 +120,20 @@ def start(runtime, *, rebuild=False):
         from scripts.tbm_startup import check_gateway
         check_gateway(tbm)
     print('Team gateway ready on loopback. Verify the actual team HTTPS origin.')
+
+
+def mysql_start_command(paths):
+    """Resume an explicitly installed DB; never guess a data directory or initialize one."""
+    executable = paths.get('mysql_executable')
+    defaults = paths.get('mysql_defaults_file')
+    if not isinstance(executable, str) or not executable or not isinstance(defaults, str) or not defaults:
+        raise RuntimeError('MySQL is stopped. Configure mysql_executable and mysql_defaults_file '
+                           'for the existing database; no database is initialized automatically.')
+    if not Path(executable).is_file() or not Path(defaults).is_file():
+        raise RuntimeError('The configured MySQL executable or defaults file is missing. '
+                           'Restore the existing installation; do not initialize a replacement database.')
+    return [executable, '--defaults-file='+defaults,
+            '--bind-address=127.0.0.1', '--mysqlx=0', '--console']
 
 
 def start_python_model(cfg, paths, backend, launch, wait, ready):

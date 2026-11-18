@@ -69,6 +69,37 @@ def test_uncommitted_backend_is_rejected_before_launch_or_network(installation, 
         start_team_store.start(runtime)
 
 
+def test_stopped_mysql_without_explicit_installation_fails_before_wait_or_other_startup(installation, monkeypatch):
+    runtime, _ = installation
+    monkeypatch.setattr(start_local_stack, 'listening', lambda port: port != 13306)
+    monkeypatch.setattr(start_local_stack, 'wait_for_service', lambda *a, **kw: pytest.fail('Do not wait for a DB that was never started'))
+    with pytest.raises(RuntimeError, match='MySQL is stopped.*mysql_executable'):
+        start_team_store.start(runtime)
+    assert not list(runtime.glob('*.pid'))
+
+
+@pytest.mark.parametrize('fault', ['none', 'missing_executable', 'missing_defaults', 'empty', 'wrong_type'])
+def test_mysql_start_command_only_resumes_explicit_existing_installation(tmp_path, fault):
+    executable = tmp_path/'mysqld.exe'
+    defaults = tmp_path/'existing.ini'
+    executable.write_bytes(b'synthetic executable; never invoked')
+    defaults.write_text('[mysqld]\nport=13306\n', encoding='utf-8')
+    paths = {'mysql_executable': str(executable), 'mysql_defaults_file': str(defaults)}
+    if fault == 'missing_executable': executable.unlink()
+    if fault == 'missing_defaults': defaults.unlink()
+    if fault == 'empty': paths['mysql_defaults_file'] = ''
+    if fault == 'wrong_type': paths['mysql_executable'] = None
+    before = defaults.read_bytes() if defaults.exists() else None
+    if fault != 'none':
+        with pytest.raises(RuntimeError): start_team_store.mysql_start_command(paths)
+    else:
+        command = start_team_store.mysql_start_command(paths)
+        assert command == [str(executable), '--defaults-file='+str(defaults),
+                           '--bind-address=127.0.0.1', '--mysqlx=0', '--console']
+        assert not any('initialize' in option or 'datadir' in option for option in command)
+    assert (defaults.read_bytes() if defaults.exists() else None) == before
+
+
 def test_python_model_restart_preserves_offline_boundary_and_waits_for_health(tmp_path):
     python = tmp_path / 'python.exe'
     python.write_bytes(b'test placeholder')
