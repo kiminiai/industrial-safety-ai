@@ -4,6 +4,8 @@ import { telemetry } from '../telemetry';
 import { useLocation, useNavigate } from 'react-router-dom';
 import '../styles/draft.css';
 import MeasureEditor from '../components/MeasureEditor';
+import AiMeasureSuggestions from '../components/AiMeasureSuggestions';
+import {addProposedMeasure, reviewForRisk} from '../utils/aiMeasureAdoption.mjs';
 
 export default function AssessmentDraftPage() {
     const navigate = useNavigate();
@@ -52,6 +54,19 @@ export default function AssessmentDraftPage() {
     const task = payload.tasks?.[taskIndex];
     const riskItems = task?.risk_items ?? [];
     const risk = riskItems[riskIndex];
+    const aiReview = reviewForRisk(review, taskIndex, riskIndex, risk);
+
+    function adoptAiProposal(proposalIndex) {
+        setPayload(previous => {
+            const selected = previous.tasks?.[taskIndex]?.risk_items?.[riskIndex];
+            const item = reviewForRisk(review, taskIndex, riskIndex, selected);
+            const measures = item && addProposedMeasure(selected, item.proposed_reduction_measures?.[proposalIndex]);
+            if (!measures) return previous;
+            const next = structuredClone(previous);
+            next.tasks[taskIndex].risk_items[riskIndex].measures = measures;
+            return next;
+        });
+    }
 
     // 개별 위험요인 수정
     function editRiskAt(index, field, value) {
@@ -466,10 +481,7 @@ export default function AssessmentDraftPage() {
                     {/* 선택한 위험요인의 AI 참고자료 */}
                     {risk && (
                         <>
-                            {taskIndex === 0 &&
-                                review?.items?.some(
-                                    x => x.risk_index === riskIndex
-                                )}
+                            <AiMeasureSuggestions item={aiReview} risk={risk} onAdopt={adoptAiProposal}/>
 
                             {/* 안전보건조치 */}
                             <section className="draft-section">
