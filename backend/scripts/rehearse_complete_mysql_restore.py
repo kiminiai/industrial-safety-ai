@@ -6,6 +6,7 @@ from decimal import Decimal
 import hashlib
 import json
 from pathlib import Path
+import platform
 import re
 import secrets
 import traceback
@@ -175,25 +176,55 @@ def verify_schema_copy(source, target):
     return True
 
 
-def run(runtime):
+def service_databases(config, private, paths, existing):
+    """Select this installation, preserving the reviewed optional store DBs."""
+    auth = make_url(private['auth_database_url'])
+    port = config.get('mysql_port', 3307)
+    if (auth.get_backend_name() != 'mysql' or auth.host not in ('127.0.0.1', 'localhost')
+            or (auth.port or 3306) != port or auth.query.get('unix_socket')):
+        raise ValueError('Account DB must use the same local MySQL endpoint')
+    required = {config['mysql_database'], auth.database}
+    system = {'mysql', 'sys', 'information_schema', 'performance_schema'}
+    if any(not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_]{1,64}', name)
+           or name.casefold() in system or name.casefold().startswith('risk_restore_') for name in required):
+        raise ValueError('Use configured service databases, never system or rehearsal databases')
+    # The reviewed optional launcher pins this DB name. A configured TBM app
+    # still fails closed if its DB is absent; an installation without that app
+    # must not be required to create an unrelated empty TBM database.
+    tbm = 'tbm_reference_mvp_1116'
+    if paths.get('tbm_integration') is not None:
+        if not isinstance(paths['tbm_integration'], dict) or not paths['tbm_integration']:
+            raise ValueError('Invalid configured TBM integration')
+        required.add(tbm)
+    if not required <= existing:
+        raise ValueError('A required service database is missing')
+    optional = {tbm, 'risk_main_access_1116', 'risk_login_20261116', 'tbm_reference_soak_1116_100'}
+    return sorted(required | (existing & optional))
+
+
+def run(runtime, *, root_env_file=None):
     runtime = private_runtime(runtime)
     private = json.loads((runtime/'private-config.json').read_text(encoding='utf-8-sig'))
     config = json.loads((runtime/'store.json').read_text(encoding='utf-8-sig'))
-    admin = create_engine(root_url(private,config), hide_parameters=True)
-    required = {config['mysql_database'],make_url(private['auth_database_url']).database,
-                'tbm_reference_mvp_1116'}
-    allowed = required | {'risk_main_access_1116','risk_login_20261116','tbm_reference_soak_1116_100'}
+    paths = json.loads((runtime/'runtime-paths.json').read_text(encoding='utf-8-sig'))
+    admin = create_engine(root_url(private,config,root_env_file), hide_parameters=True)
     out = runtime/'recovery-checks'/('complete-'+secrets.token_hex(8))
     out.mkdir(parents=True, exist_ok=False)
     files = [runtime/name for name in ('private-config.json','store.json','runtime-paths.json','team-server.json')]
-    before_config = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    if root_env_file is not None:files.append(root_env_file.resolve(strict=True))
+    before_config = {str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     report = {'completed':False,'active_database_switched':False,'databases_retained_for_private_review':True,
-              'source_writes_requested':False,'databases':[], 'phase':'preflight'}
+              'source_writes_requested':False,'databases':[], 'phase':'preflight',
+              'scope':'local_configured_service_databases', 'cross_host_transfer_performed':False,
+              'source_computer':platform.node()}
     try:
         with admin.connect() as c:
             existing = {row[0] for row in c.execute(text('SHOW DATABASES'))}
-        if not required <= existing:raise ValueError('A required service database is missing')
-        names = sorted(existing & allowed)
+            server_uuid = c.execute(text('SELECT @@server_uuid')).scalar_one()
+        names = service_databases(config,private,paths,existing)
+        report['source_endpoint'] = {'host':admin.url.host, 'port':admin.url.port, 'server_uuid':server_uuid}
+        report['source_databases'] = names
+        report['tbm_integration_configured'] = paths.get('tbm_integration') is not None
         tag = secrets.token_hex(8)
         for index, source_name in enumerate(names,1):
             target_name = f'risk_restore_all_{tag}_{index}'
@@ -213,7 +244,8 @@ def run(runtime):
                     schema.extend(str(CreateIndex(index).compile(dialect=source.dialect)) for index in table.indexes)
                 backup = out/f'database-{index}.json'
                 with backup.open('x',encoding='utf-8') as f:
-                    json.dump({'database':source_name,'schema':schema,
+                    json.dump({'database':source_name,'source_endpoint':report['source_endpoint'],
+                        'source_computer':report['source_computer'],'schema':schema,
                         'rows':{name:[{k:pack(v) for k,v in row.items()} for row in records]
                                 for name,records in rows.items()},'hashes':source_hash},f,ensure_ascii=False)
                 loaded = json.loads(backup.read_text(encoding='utf-8'))
@@ -240,7 +272,7 @@ def run(runtime):
             finally:
                 if target is not None:target.dispose()
                 source.dispose()
-        if before_config != {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files}:
+        if before_config != {str(p.resolve()):hashlib.sha256(p.read_bytes()).hexdigest() for p in files}:
             raise ValueError('Runtime configuration changed')
         report.update(completed=True,phase='complete',runtime_config_unchanged=True,
                       checked_at_utc=datetime.now(timezone.utc).isoformat())
@@ -261,16 +293,19 @@ def run(runtime):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime-dir',required=True,type=Path)
+    parser.add_argument('--root-env-file',type=Path,
+                        help='Existing local MySQL .env matching this runtime endpoint; no secrets in arguments')
     args = parser.parse_args()
     try:
-        report = run(args.runtime_dir)
+        report = run(args.runtime_dir,root_env_file=args.root_env_file)
     except Exception:
         print(json.dumps({'completed':False,'private_details_redacted':True,
                           'message':'Inspect the private recovery-checks verification file; no existing DB was reset'}))
         return 2
     print(json.dumps({'completed':True,'databases':len(report['databases']),
         'tables':sum(d['tables'] for d in report['databases']),
-        'all_row_hashes_match':True,'restored_sessions_revoked':True,'active_database_switched':False}))
+        'all_row_hashes_match':True,'restored_sessions_revoked':True,'active_database_switched':False,
+        'source_computer':report['source_computer'],'cross_host_transfer_performed':False}))
     return 0
 
 
