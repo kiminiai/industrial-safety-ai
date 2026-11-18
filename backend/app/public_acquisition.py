@@ -144,7 +144,7 @@ def _file_signature(payload: bytes, kind: str) -> None:
         raise failure('PUBLIC_FILE_TYPE_MISMATCH', 502)
 
 
-def _get(client, plan, params, key, resolver, sleep, on_request):
+def _get(client, plan, params, key, resolver, sleep, on_request, on_response):
     resolver(urlsplit(plan.endpoint).hostname)
     # HTTPX replaces the URL query whenever params is supplied, even for {}.
     # Retain the provider's attachment IDs and filters alongside paging/auth.
@@ -155,6 +155,7 @@ def _get(client, plan, params, key, resolver, sleep, on_request):
             with client.stream('GET', plan.endpoint, params=query, follow_redirects=False,
                                timeout=20.0, headers={'Accept-Encoding': 'identity'}) as response:
                 status = response.status_code
+                on_response(status)
                 if status in (429, 500, 502, 503, 504) and attempt + 1 < plan.attempts:
                     retry_after = response.headers.get('Retry-After', '')
                     delay = min(float(retry_after), 30.0) if re.fullmatch(r'\d{1,6}', retry_after) else min(2**attempt, 8)
@@ -202,7 +203,8 @@ def collect(plan: CollectionPlan, archive_dir: Path | str, *, client=None,
         client = httpx.Client(trust_env=False, follow_redirects=False)
     report = {'source_id': plan.source.source_id, 'usage': plan.source.usage,
         'mode': plan.mode, 'status': 'running', 'pages': [], 'records': 0,
-        'downloaded_bytes': 0, 'http_attempt_count': 0, 'api_called': False, 'db_ingested': False,
+        'downloaded_bytes': 0, 'http_attempt_count': 0, 'http_status_codes': [],
+        'api_called': False, 'db_ingested': False,
         'generation_ready': False, 'started_at': datetime.now(timezone.utc).isoformat()}
     seen, seen_records, total = set(), set(), None
     def on_request():
@@ -210,6 +212,9 @@ def collect(plan: CollectionPlan, archive_dir: Path | str, *, client=None,
         # receipt or billable calls at the provider. File GETs are not API calls.
         report['http_attempt_count'] += 1
         report['api_called'] = plan.mode == 'json_pages'
+    def on_response(status):
+        # Numeric status only: never retain auth-bearing URLs, headers or error bodies.
+        report['http_status_codes'].append(status)
     try:
         for page in range(1, (plan.max_pages if plan.mode == 'json_pages' else 1) + 1):
             params = dict(plan.params)
@@ -217,7 +222,7 @@ def collect(plan: CollectionPlan, archive_dir: Path | str, *, client=None,
                 params[plan.key_parameter] = key
             if plan.mode == 'json_pages':
                 params.update({plan.page_parameter: str(page), plan.size_parameter: str(plan.page_size)})
-            payload = _get(client, plan, params, key, resolver, sleep, on_request)
+            payload = _get(client, plan, params, key, resolver, sleep, on_request, on_response)
             report['downloaded_bytes'] += len(payload)
             if report['downloaded_bytes'] > plan.max_run_bytes:
                 raise failure('PUBLIC_RUN_SIZE_LIMIT')
