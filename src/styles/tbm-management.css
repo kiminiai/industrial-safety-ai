@@ -1,145 +1,270 @@
 
+/* =====================================
+   TBM Management Page
+===================================== */
+
 .tbm-management-page {
+    display: flex;
+    flex-direction: column;
     width: 100%;
     min-height: 100%;
+    box-sizing: border-box;
+    background: #f7f8fc;
+    color: #263247;
+    font-family: inherit;
+    font-size: 12px;
 }
 
 .tbm-management-content {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     width: 100%;
     max-width: 1100px;
     margin: 0 auto;
-    padding: 32px;
+    padding: 18px 13px 28px;
+    box-sizing: border-box;
 }
 
+/* =====================================
+   Page Header
+===================================== */
+
 .tbm-management-intro {
-    margin-bottom: 30px;
+    padding: 4px 0 16px;
+    border-bottom: 1px solid #e7ecf7;
+}
+
+.tbm-management-intro .tbm-eyebrow {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: #315da9;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
 }
 
 .tbm-management-intro h1 {
-    margin: 8px 0;
-    color: #172b4d;
-    font-size: 28px;
-    font-weight: 750;
+    margin: 0 0 7px;
+    color: #193875;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1.35;
 }
 
 .tbm-management-intro p {
     margin: 0;
     color: #64748b;
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.7;
 }
 
+/* =====================================
+   Common Card
+===================================== */
+
 .tbm-management-card {
-    margin-bottom: 24px;
-    padding: 24px;
-    border: 1px solid #dce5f1;
-    border-radius: 14px;
+    width: 100%;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid #e7ecf7;
+    border-radius: 12px;
     background: #fff;
-    box-shadow: 0 3px 14px rgba(31, 56, 91, 0.04);
+    box-sizing: border-box;
+    box-shadow: 0 3px 12px rgba(40, 75, 140, 0.04);
 }
 
 .tbm-management-card-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 22px;
+    gap: 12px;
+    margin-bottom: 16px;
 }
 
 .tbm-management-card-heading h2 {
-    margin: 6px 0;
-    color: #203654;
-    font-size: 19px;
-    font-weight: 700;
+    margin: 5px 0 6px;
+    color: #193875;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
 }
 
 .tbm-management-card-heading p {
     margin: 0;
     color: #748198;
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1.6;
 }
+
+.tbm-section-label {
+    display: inline-block;
+    color: #315da9;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+}
+
+/* =====================================
+   Buttons
+===================================== */
+
+.tbm-management-page .tbm-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 1px solid #dce5ff;
+    border-radius: 8px;
+    background: #fff;
+    color: #315da9;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tbm-management-page .tbm-button:hover:not(:disabled) {
+    border-color: #315da9;
+    background: #eef2ff;
+    color: #193875;
+}
+
+.tbm-management-page .tbm-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.tbm-management-page .tbm-button-primary {
+    border-color: #315da9;
+    background: #315da9;
+    color: #fff;
+}
+
+.tbm-management-page .tbm-button-primary:hover:not(:disabled) {
+    border-color: #193875;
+    background: #193875;
+    color: #fff;
+}
+
+.tbm-management-page .tbm-button-secondary {
+    border-color: #dce5ff;
+    background: #fff;
+    color: #315da9;
+}
+
+/* =====================================
+   Saved Documents
+===================================== */
 
 .tbm-management-documents {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
+    min-width: 0;
 }
 
 .management-document-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 18px;
-    padding: 18px;
-    border: 1px solid #e1e8f2;
-    border-radius: 11px;
-    background: #fbfcfe;
+    gap: 12px;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #e7ecf7;
+    border-radius: 10px;
+    background: #fbfcff;
+    box-sizing: border-box;
     transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .management-document-card:hover {
-    border-color: #9bb8df;
-    background: #f7faff;
+    border-color: #b9cbed;
+    background: #f7f9ff;
+}
+
+.management-document-info {
+    flex: 1;
+    min-width: 0;
 }
 
 .management-document-info h3 {
-    margin: 0 0 7px;
-    color: #263b5a;
-    font-size: 15px;
+    margin: 0 0 6px;
+    color: #263b63;
+    font-size: 13px;
     font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 .management-document-info p {
     margin: 0;
     color: #8491a5;
-    font-size: 12px;
+    font-size: 11px;
+    line-height: 1.6;
 }
 
 .management-document-actions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
+    flex-shrink: 0;
 }
 
+/* =====================================
+   Document Detail
+===================================== */
+
 .tbm-management-detail {
-    padding: 20px;
-    border: 1px solid #e1e8f2;
-    border-radius: 11px;
-    background: #fbfcfe;
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid #e7ecf7;
+    border-radius: 10px;
+    background: #fbfcff;
+    box-sizing: border-box;
 }
 
 .tbm-management-detail > h3 {
-    margin: 0 0 8px;
-    color: #263b5a;
-    font-size: 18px;
+    margin: 0 0 7px;
+    color: #193875;
+    font-size: 15px;
+    font-weight: 800;
 }
 
 .management-detail-meta {
-    margin: 0 0 20px;
-    color: #8290a5;
-    font-size: 12px;
+    margin: 0 0 16px;
+    color: #8994a5;
+    font-size: 11px;
+    line-height: 1.6;
 }
 
 .management-detail-section {
-    margin: 18px 0;
+    margin: 16px 0;
 }
 
 .management-detail-section h4 {
-    margin: 0 0 9px;
+    margin: 0 0 8px;
     color: #344b6b;
-    font-size: 14px;
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .management-detail-section pre {
     margin: 0;
-    padding: 16px;
+    padding: 13px;
     border: 1px solid #e4eaf2;
-    border-radius: 9px;
+    border-radius: 8px;
     background: #fff;
-    color: #45566f;
+    color: #46536a;
     font-family: inherit;
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1.8;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -153,72 +278,144 @@
     text-decoration: none;
 }
 
+/* =====================================
+   Reference Library
+===================================== */
+
 .tbm-management-resource-library {
     color: #52647e;
-    font-size: 13px;
+    font-size: 11px;
     line-height: 1.8;
+    overflow-wrap: anywhere;
 }
 
 .management-resource-details {
-    margin-top: 14px;
-    padding: 14px;
-    border: 1px solid #dce5f1;
-    border-radius: 10px;
+    margin-top: 10px;
+    padding: 13px;
+    border: 1px solid #dce5ff;
+    border-radius: 9px;
     background: #f8faff;
 }
 
 .management-resource-details summary {
     color: #2d4d78;
-    font-weight: 650;
+    font-size: 12px;
+    font-weight: 700;
     cursor: pointer;
 }
 
 .management-resource-details a {
     color: #315f9c;
+    font-size: 11px;
     text-decoration: none;
 }
 
 .management-resource-details a:hover {
+    color: #193875;
     text-decoration: underline;
 }
 
 .management-resource-details small {
     color: #7b8799;
+    font-size: 10px;
 }
 
+/* =====================================
+   Feedback & Empty State
+===================================== */
+
 .tbm-management-feedback {
-    margin-bottom: 16px;
-    color: #315f9c;
-    font-size: 13px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #dce5ff;
+    border-radius: 8px;
+    background: #eef2ff;
+    color: #315da9;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.tbm-management-feedback:empty {
+    display: none;
 }
 
 .tbm-management-feedback[data-type="error"] {
-    color: #c03939;
+    border-color: #f2d5d5;
+    background: #fff7f7;
+    color: #d14c4c;
 }
 
 .tbm-management-page .empty {
-    padding: 24px;
-    color: #8491a5;
+    margin: 0;
+    padding: 22px 12px;
+    color: #929dad;
+    font-size: 11px;
+    line-height: 1.7;
     text-align: center;
-    font-size: 13px;
 }
+
+/* =====================================
+   Footer
+===================================== */
+
+.tbm-management-page .tbm-footer {
+    margin-top: auto;
+    padding: 16px 13px 20px;
+    border-top: 1px solid #e7ecf7;
+    background: #fff;
+    color: #8994a5;
+    font-size: 10px;
+    line-height: 1.8;
+    text-align: center;
+}
+
+/* =====================================
+   Responsive
+===================================== */
 
 @media (max-width: 700px) {
     .tbm-management-content {
-        padding: 20px 14px;
+        padding: 16px 12px 24px;
+        gap: 14px;
     }
 
     .tbm-management-card {
-        padding: 18px;
+        padding: 14px;
     }
 
-    .tbm-management-card-heading,
+    .tbm-management-card-heading {
+        align-items: flex-start;
+    }
+
     .management-document-card {
         align-items: flex-start;
         flex-direction: column;
+        gap: 12px;
     }
 
     .management-document-actions {
         width: 100%;
+    }
+
+    .management-document-actions .tbm-button {
+        flex: 1;
+    }
+}
+
+@media (max-width: 360px) {
+    .tbm-management-content {
+        padding: 14px 10px 20px;
+    }
+
+    .tbm-management-card {
+        padding: 12px;
+    }
+
+    .tbm-management-intro h1 {
+        font-size: 19px;
+    }
+
+    .tbm-management-card-heading {
+        flex-wrap: wrap;
     }
 }

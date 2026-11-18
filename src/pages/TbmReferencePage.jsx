@@ -460,6 +460,7 @@ export default function TbmReferencePage() {
                     </div>
                 </section>
 
+
                 {/* STEP 3 */}
                 <section
                     className="tbm-step-panel"
@@ -469,43 +470,29 @@ export default function TbmReferencePage() {
                     <div className="tbm-section-heading">
                         <div>
                             <span className="tbm-section-label">STEP 03</span>
-                            <h2>근거 자료 확인 및 최종 검토</h2>
-                            <p>
-                                교육자료의 근거를 확인하고 내용을 검토한 뒤 저장합니다.
-                            </p>
+                            <h2>자료 확인</h2>
                         </div>
                     </div>
 
+                    {/* 1. TBM 자료 미리보기 */}
                     <div className="tbm-card">
                         <div className="tbm-card-heading">
-                            <h3>근거 자료 확인</h3>
+                            <h3>TBM 자료 미리보기</h3>
                         </div>
 
                         <div
-                            id="source-review"
-                            className="tbm-source-review"
-                            aria-live="polite"
+                            id="tbm-preview"
+                            className="tbm-tbm-preview"
                         />
-                    </div>
 
-                    {/* 검토 및 저장 */}
-                    {/* TBM 자료 저장 */}
-                    <div className="tbm-card">
-                        <div className="tbm-card-heading">
-                            <h3>TBM 자료 저장</h3>
-                        </div>
-
-                        <p className="tbm-description">
-                            생성된 교육자료를 저장하고 필요할 때 다시 확인할 수 있습니다.
-                        </p>
-
+                        {/* 2. 저장 버튼 */}
                         <button
                             id="save"
                             type="button"
-                            className="tbm-button tbm-button-primary"
+                            className="tbm-button tbm-button-save"
                             disabled
                         >
-                            TBM 자료 저장
+                            PPTX로 저장
                         </button>
 
                         <p id="saved" className="tbm-helper"/>
@@ -516,12 +503,26 @@ export default function TbmReferencePage() {
                             role="status"
                         />
 
+                        {/* 3. 다운로드 */}
                         <a
                             id="download"
                             className="tbm-button tbm-button-secondary hidden"
                         >
                             PPTX 다운로드
                         </a>
+                    </div>
+
+                    {/* 4. 근거 자료 */}
+                    <div className="tbm-card">
+                        <div className="tbm-card-heading">
+                            <h3>근거 자료</h3>
+                        </div>
+
+                        <div
+                            id="source-review"
+                            className="tbm-source-review"
+                            aria-live="polite"
+                        />
                     </div>
 
                     <div className="tbm-step-actions">
@@ -543,6 +544,7 @@ export default function TbmReferencePage() {
                     </div>
                 </section>
 
+
                 {/* 컨트롤러 상태 표시용 */}
                 <div className="hidden" aria-hidden="true">
                     <p id="status"/>
@@ -557,3 +559,5 @@ export default function TbmReferencePage() {
         </div>
     );
 }
+
+

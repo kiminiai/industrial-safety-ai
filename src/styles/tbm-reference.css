@@ -282,7 +282,7 @@
 .tbm-card-heading h3 {
     margin: 0;
     color: var(--tbm-navy);
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 700;
 }
 
@@ -428,6 +428,33 @@
     border-color: #1E3A8A;
     background: #1E3A8A;
     color: #fff;
+}
+
+/* Step 3 저장 버튼 */
+.tbm-button-save {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 20px;
+    border: none;
+    border-radius: 9px;
+    background: #1E3A8A;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tbm-button-save:hover:not(:disabled) {
+    background: #19449f;
+    box-shadow: 0 4px 12px rgba(36, 87, 197, 0.25);
+}
+
+.tbm-button-save:disabled {
+    background: #aab8d0;
+    color: #f5f7fb;
+    cursor: not-allowed;
+    box-shadow: none;
 }
 
 /* 모든 버튼 동일한 호버 색상 */
@@ -901,13 +928,23 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 13px 16px;
+    padding: 5px 12px;
     color: #263e63;
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     list-style: none;
     transition: background 0.2s ease;
+}
+
+/* 검색 결과 원문 접기/펼치기 영역 */
+.tbm-reference-details .tbm-reference-excerpt {
+    max-height: 180px;
+    overflow-y: auto;
+    padding: 12px 14px;
+    box-sizing: border-box;
+    white-space: pre-wrap;
+    line-height: 1.6;
 }
 
 .tbm-reference-details summary::-webkit-details-marker {
@@ -944,4 +981,16 @@
     overflow-wrap: anywhere;
     max-height: 500px;
     overflow-y: auto;
+}
+
+#tbm-preview .tbm-reference-excerpt {
+    font-size: 13px;
+}
+
+.tbm-reference-page #source-review .tbm-source-title {
+    font-size: 13px;
+}
+
+.tbm-reference-page #source-review .tbm-reference-excerpt {
+    font-size: 11px;
 }
