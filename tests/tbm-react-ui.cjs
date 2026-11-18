@@ -17,10 +17,15 @@ const path=require('node:path');
  const original=await fs.readFile(component,'utf8');
  try{
   await fs.mkdir(out,{recursive:true});
-  const measured=[];
+  const measured=[],acknowledged=new Set();
   page.on('request',request=>{
     if(request.url().endsWith('/api/v1/telemetry/events/batch')) {
       const data=request.postDataJSON();measured.push(...(data?.events||[]));
+    }
+  });
+  page.on('response',async response=>{
+    if(response.url().endsWith('/api/v1/telemetry/events/batch')&&response.status()===200){
+      try{for(const item of (await response.json()).items||[])acknowledged.add(item.event_id);}catch{}
     }
   });
   await page.goto(base+'/?measurement=verification');
@@ -82,6 +87,7 @@ const path=require('node:path');
   await expect(root.locator('#save-feedback')).toContainText('합성 저장 실패');
   await expect(root.locator('#review')).toHaveValue(preview.review_text);
   await root.locator('#save').click();await expect(root.locator('#saved')).toContainText('버전 1');
+  const firstContext=saved.measurement_context;
   const download=page.waitForEvent('download');await root.locator('#download').click();
   const file=await download;await file.saveAs(path.join(out,'synthetic.pptx'));
   expect(await fs.readFile(path.join(out,'synthetic.pptx'),'utf8')).toBe('synthetic-pptx-download');
@@ -96,6 +102,9 @@ const path=require('node:path');
   await expect.poll(()=>measured.some(e=>e.event_type==='flow_complete'&&e.attempt_id===saved.measurement_context.attempt_id)).toBe(true);
   expect(measured.every(e=>!('work_text' in e)&&!('review_text' in e))).toBe(true);
   report.reference_contract_events_and_saved_attempt_link=true;
+  await expect.poll(()=>measured.some(e=>e.event_type==='flow_complete'&&e.attempt_id===firstContext.attempt_id&&acknowledged.has(e.event_id))).toBe(true);
+  report.verified_attempt_context=firstContext;
+  report.real_collector_acknowledged_completion=true;
   // An old async generation must not overwrite changed title/work inputs.
   await root.locator('#title').fill('다시 생성할 합성 제목');
   delayPreview=true;previewStarted=new Promise(resolve=>{calledPreviewResolve=resolve;});
@@ -105,11 +114,13 @@ const path=require('node:path');
   await expect(root.locator('#review')).toHaveValue('');await expect(root.locator('#save')).toBeDisabled();
   report.stale_generation_rejected=true;delayPreview=false;
   // Genuine Vite Fast Refresh: edit the local JSX file, see it without leaving localhost.
+  if(process.env.SAFEMATE_SKIP_HMR!=='1'){
   await fs.writeFile(component,original.replace('오늘 작업에 맞는 자료부터,','로컬 수정 즉시 반영 시험,'));
   await expect(root.getByRole('heading',{level:1})).toContainText('로컬 수정 즉시 반영 시험', {timeout:20000});
   await expect(page).toHaveURL(base+'/tbm');report.local_jsx_hot_refresh=true;
   await fs.writeFile(component,original);
   await expect(root.getByRole('heading',{level:1})).toContainText('오늘 작업에 맞는 자료부터');
+  }
   await page.screenshot({path:path.join(out,'react-tbm.png'),fullPage:true});
   await page.getByRole('link',{name:'홈',exact:true}).click();
   await expect(page).toHaveURL(base+'/homepage');
