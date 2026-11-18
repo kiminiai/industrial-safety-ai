@@ -24,8 +24,8 @@ class Window(StrictModel):
     def interval(self):
         if not 0 < self.to_ts-self.from_ts <= 31*86400:
             raise ValueError('Each window must be positive and at most 31 days.')
-        if not self.flow_version.startswith(('assessment-v3-', 'tbm-v4-')):
-            raise ValueError('Use the supported assessment-v3 or tbm-v4 step contract.')
+        if not self.flow_version.startswith(('assessment-v3-', 'tbm-v4-', 'tbm-reference-v1-')):
+            raise ValueError('Use a supported assessment or TBM step contract.')
         return self
 
 

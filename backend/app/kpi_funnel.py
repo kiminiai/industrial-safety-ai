@@ -30,7 +30,7 @@ def aggregate(rows, links):
         # Legacy active_ms overlaps network waits. It cannot be converted by naive subtraction
         # because wait_ms may include periods when the tab was hidden.
         exclusive = ('-v3-' in items[0]['flow_version'] or
-                     items[0]['flow_id'] == 'tbm' and items[0]['flow_version'].startswith('tbm-v4-'))
+                     items[0]['flow_id'] == 'tbm' and items[0]['flow_version'].startswith(('tbm-v4-','tbm-reference-v1-')))
         output.append({'actor_key': hashlib.sha256(key[0].encode()).hexdigest(), 'attempt_id': key[1],
             'flow_id':items[0]['flow_id'],'flow_version':items[0]['flow_version'],'ui_version':items[0]['ui_version'],
             'status':'completed' if terminal else ('abandoned' if any(e['outcome']=='abandoned' for e in items) else 'open_or_unknown'),
@@ -54,7 +54,9 @@ def summarize_funnel(rows):
         order = (['task_input','hazard_search','draft_review','assessment_review']
                  if flow == 'assessment' and version.startswith('assessment-v3-') else
                  ['tbm_basic_info','tbm_work_info','tbm_education_review']
-                 if flow == 'tbm' and version.startswith('tbm-v4-') else None)
+                 if flow == 'tbm' and version.startswith('tbm-v4-') else
+                 ['tbm_reference_conditions','tbm_reference_sources','tbm_reference_review']
+                 if flow == 'tbm' and version.startswith('tbm-reference-v1-') else None)
         if order is None:
             output.append(dict(flow_id=flow,flow_version=version,ui_version=ui,
                                supported=False,reason='Unknown step contract; raw attempts remain available.'))

@@ -18,6 +18,27 @@ def test_latest_cumulative_value_and_revisit_are_not_double_counted():
     assert report['status']=='open_or_unknown' and report['complete_history_verified'] is False
 
 
+def test_reference_tbm_contract_keeps_legacy_separate_and_requires_ordered_path():
+    from app.kpi_funnel import summarize_funnel
+    rows=[]
+    for index,step in enumerate(('tbm_reference_conditions','tbm_reference_sources','tbm_reference_review'),1):
+        e=row();e.update(flow_id='tbm',flow_version='tbm-reference-v1-verification',
+            step_id=step,step_visit_id=f'ref-{index}',event_index=index,event_type='step_enter',outcome='open')
+        rows.append(e)
+    rows.append({**rows[-1],'event_index':4,'event_type':'flow_complete','outcome':'completed'})
+    result=summarize_funnel(rows)
+    assert result['cohorts'][0]['observed_completed_started_attempts']==1
+    assert aggregate(rows,[])['items'][0]['activity_basis']=='visible_focused_nonwaiting'
+    from app.kpi_compare import Window,Comparison
+    from pydantic import ValidationError
+    import pytest
+    left=Window(from_ts=1,to_ts=2,flow_version='tbm-reference-v1-verification',ui_version='before')
+    right=Window(from_ts=3,to_ts=4,flow_version='tbm-reference-v1-verification',ui_version='after')
+    assert Comparison(protocol_version='synthetic',before=left,after=right)
+    with pytest.raises(ValidationError):
+        Comparison(protocol_version='synthetic',before=left,after=right.model_copy(update={'flow_version':'tbm-v4-verification'}))
+
+
 def test_legacy_overlap_not_naively_subtracted_and_workers_not_merged():
     a=row();a['flow_version']='assessment-v2-verification'
     b={**a,'user_id':'other-worker'}
