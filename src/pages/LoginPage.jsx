@@ -50,7 +50,7 @@ function LoginPage() {
                             <User size={19}/>
                             <input
                                 type="text" autoComplete="username" required
-                                placeholder="아이디로 입력하세요"
+                                placeholder="아이디를 입력하세요"
                                 value={userId}
                                 onChange={(e) => setUserId(e.target.value)}
                             />
