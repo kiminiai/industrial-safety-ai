@@ -203,6 +203,7 @@ class Workflow(unittest.TestCase):
         self.assertEqual(self.client.get('/api/documents/missing/export.pptx?version=1').status_code,404)
 
     def test_frontend_476afab_generated_draft_save_preserves_unreviewed_state(self):
+        self.assertEqual(self.client.get('/api/status').json()['save_contract'],'tbm-generated-draft-476afab-v1')
         data={**self.save,'reviewed':False,'review_text':'','request_id':'frontend-476afab-draft'}
         response=self.post('documents',data)
         self.assertEqual(response.status_code,200,response.text)

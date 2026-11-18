@@ -208,6 +208,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         return dict(token=token, database=engine.dialect.name, documents=len({r['document_id'] for r in sources}), passages=len(sources), model=provider.model, prompt_version=PROMPT_VERSION,
             intake_prompt_version=INTAKE_VERSION,runtime_code_sha256=runtime_code_sha256,
             education_prompt_version=LESSON_VERSION,
+            save_contract='tbm-generated-draft-476afab-v1',
             generation_mode='공식 원문 + 근거 연결 LLM 제안 + 사용자 편집', meeting_completed=False)
 
     @api.post('/api/conditions')
