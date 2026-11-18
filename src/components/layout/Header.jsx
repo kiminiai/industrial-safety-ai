@@ -1,6 +1,6 @@
 import {logout, errorMessage, getApi, editableAssessment} from '../../api/connection';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {Bell, UserRound, RefreshCw} from 'lucide-react';
+import {Bell, UserRound, RotateCcw} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
 import Modal from '../common/Modal';
 import logo from '../../logo/logo.png';
@@ -128,7 +128,7 @@ function Header() {
                     aria-label="알림 새로고침"
                     title="알림 새로고침"
                 >
-                    <RefreshCw
+                    <RotateCcw
                         size={16}
                         className={loading ? 'refresh-spinning' : ''}
                     />

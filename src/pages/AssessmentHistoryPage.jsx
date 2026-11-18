@@ -281,13 +281,9 @@ function History({ id }) {
                 </div>
             ) : versions.length === 1 ? (
                 <div className="revision-empty-state">
-                    <h3>저장 이력이 1건 있습니다.</h3>
+                    <h3>수정 이력이 없습니다</h3>
                     <p>
-                        {state?.title && `${state.title} · `}
-                        {revisionLabel(versions[0].version)}만 저장되어 있습니다.
-                    </p>
-                    <p>
-                        다음 저장본이 생성되면 변경 내용을 비교할 수 있습니다.
+                        다음 저장본이 생성되면 변경 내용을 비교할 수 있습니다
                     </p>
                 </div>
             ) : (

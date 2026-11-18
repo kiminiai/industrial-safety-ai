@@ -1,21 +1,190 @@
-.app-frame.kpi-frame{max-width:1140px}
-.kpi-page{padding:24px;line-height:1.65}
-.kpi-page h2{margin:0 0 12px;font-size:25px}
-.kpi-page>p{color:#52627e;font-size:14px;margin-bottom:20px}
-.kpi-page label{display:block;margin:12px 0;font-size:14px}
-.kpi-page input,.kpi-page textarea{max-width:100%;padding:9px;border:1px solid #cad5e6;border-radius:8px;background:white}
-.kpi-page input[type=file]{display:block;margin-top:6px;width:100%}
-.kpi-page button{padding:9px 15px;margin:5px 8px 8px 0;border:1px solid #ccd7e8;border-radius:8px;background:white;color:#1e3a8a;font-weight:600}
-.kpi-page button:hover:not(:disabled){background:#eaf0ff}
-.kpi-page [role=status]{padding:10px 14px;background:#eaf3ef;border-radius:8px;color:#22614a}
-.kpi-page [role=alert]{color:#a42b38}
-.kpi-input-details{padding:10px 14px;margin-top:14px;border:1px solid #dce4f1;border-radius:8px;background:white}
-.kpi-page summary{cursor:pointer;font-size:14px}
-.kpi-table-scroll{overflow:auto;margin:10px 0 20px;border:1px solid #dce4f1;border-radius:10px;background:white}
-.kpi-page table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}
-.kpi-page th{background:#ecf1fa;text-align:left;white-space:nowrap}
-.kpi-page th,.kpi-page td{padding:10px 12px;border-bottom:1px solid #e5ebf4}
-.kpi-page tbody tr:last-child td{border-bottom:0}
-.kpi-page td:nth-child(3){font-weight:700;font-variant-numeric:tabular-nums}
-.kpi-page pre{font-size:12px;background:#fff;padding:12px;border-radius:8px}
-@media(max-width:600px){.kpi-page{padding:16px}.kpi-page h2{font-size:21px}}
+
+/* KPI 페이지 전체 */
+.kpi-page {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    gap: 14px;
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.6;
+    box-sizing: border-box;
+}
+
+/* 제목 */
+.kpi-page h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: 800;
+}
+
+/* 설명 */
+.kpi-page > p {
+    margin: -8px 0 4px;
+    color: var(--text-sub);
+    font-size: 12px;
+}
+
+/* 입력 영역 */
+.kpi-page label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin: 0;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.kpi-page input,
+.kpi-page textarea {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+    box-sizing: border-box;
+}
+
+.kpi-page input:focus,
+.kpi-page textarea:focus {
+    outline: none;
+    border-color: #4169a9;
+    box-shadow: 0 0 0 3px rgba(65, 105, 169, 0.1);
+}
+
+.kpi-page input[type="file"] {
+    padding: 10px;
+    font-size: 12px;
+}
+
+.kpi-page textarea {
+    resize: vertical;
+    line-height: 1.6;
+}
+
+/* 직접 입력 */
+.kpi-input-details {
+    padding: 13px;
+    border: 1px solid var(--blue-border);
+    border-radius: 11px;
+    background: white;
+}
+
+.kpi-page summary {
+    cursor: pointer;
+    color: var(--navy);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* 버튼 */
+.kpi-page button {
+    min-height: 38px;
+    padding: 9px 15px;
+    border: 1px solid #ccd7e8;
+    border-radius: 8px;
+    background: white;
+    color: #294c87;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.kpi-page button:hover:not(:disabled) {
+    background: #eaf0ff;
+    border-color: #9eb4d8;
+}
+
+.kpi-page button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 상태 메시지 */
+.kpi-page [role="status"] {
+    margin: 0;
+    padding: 11px 13px;
+    border: 1px solid #cce3d7;
+    border-radius: 9px;
+    background: #f0f8f3;
+    color: #22614a;
+    font-size: 12px;
+}
+
+.kpi-page [role="alert"] {
+    margin: 0;
+    color: #a42b38;
+    font-size: 12px;
+}
+
+/* 결과 테이블 */
+.kpi-table-scroll {
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--blue-border);
+    border-radius: 11px;
+    background: white;
+}
+
+.kpi-page table {
+    width: 100%;
+    min-width: 640px;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.kpi-page th {
+    background: #edf2fa;
+    color: var(--navy);
+    text-align: left;
+    white-space: nowrap;
+}
+
+.kpi-page th,
+.kpi-page td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #e5ebf4;
+}
+
+.kpi-page tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.kpi-page td:nth-child(3) {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 상세 기록 */
+.kpi-page pre {
+    overflow-x: auto;
+    padding: 13px;
+    border: 1px solid var(--blue-border);
+    border-radius: 9px;
+    background: white;
+    font-size: 11px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+    .kpi-page {
+        gap: 12px;
+    }
+
+    .kpi-page h2 {
+        font-size: 19px;
+    }
+
+    .kpi-page button {
+        font-size: 11px;
+    }
+}
