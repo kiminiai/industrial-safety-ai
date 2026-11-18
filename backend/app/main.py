@@ -159,8 +159,8 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
                     '/admin/telemetry/' in request.url.path) and actor['role']!='developer':
                 raise DomainError('FORBIDDEN','개발자 전용 측정 기능입니다.',403)
             if (request.url.path.startswith('/api/v1/assessments/') and
-                    request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role']!='admin'):
-                raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 권한이 필요합니다.',403)
+                    request.url.path.endswith(('/export.xlsx','/export.csv')) and actor['role'] not in ('admin','developer')):
+                raise DomainError('FORBIDDEN','평가표 파일 출력은 관리자 또는 개발자 권한이 필요합니다.',403)
     def idempotency(idempotency_key: Annotated[str | None,Header()]=None):
         if not idempotency_key or not re.fullmatch(r'[A-Za-z0-9_.:-]{8,100}',idempotency_key):
             raise DomainError('IDEMPOTENCY_KEY_REQUIRED','8~100자의 고유 Idempotency-Key가 필요합니다.',422)

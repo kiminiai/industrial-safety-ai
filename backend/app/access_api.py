@@ -108,7 +108,7 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
         """Role-aware entry contract; authorization remains on every protected route."""
         private(response)
         return {'contract':'workspace-v1','user':user,
-                'permissions':{'assessment_export':not enforce_user_auth or user['role']=='admin',
+                'permissions':{'assessment_export':not enforce_user_auth or user['role'] in ('admin','developer'),
                     'admin_overview':user['role']=='admin','manage_users':user['role']=='admin',
                     'send_reminders':user['role']=='admin','telemetry_export':user['role']=='developer',
                     'measurement_tools':user['role']=='developer'},
