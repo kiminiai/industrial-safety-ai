@@ -1102,7 +1102,10 @@
 .risk-selected-badge { padding: 2px 7px; border-radius: 5px; background: #243f83; color: white; font-weight: 700; }
 .assessment-input-page .risk-edit-item { flex-wrap: wrap; }
 .risk-inline-editor { flex-basis: 100%; width: 100%; min-width: 0; }
-.risk-inline-editor .draft-section { margin-top: 12px; padding: 12px; }
+.risk-inline-editor .draft-section { margin-top: 12px; padding: 12px; box-sizing: border-box; }
+.assessment-input-page .risk-edit-item > .risk-edit-select { flex: 0 0 100%; }
+.assessment-input-page .risk-edit-item-top { flex-wrap: wrap; }
+.assessment-input-page .risk-edit-item-top > span { white-space: nowrap; font-size: 11px; }
 .assessment-input-page .risk-edit-item.active {
     border-color: var(--blue);
     background: #f7f9ff;
