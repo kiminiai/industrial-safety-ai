@@ -329,133 +329,255 @@
 }
 
 
-/* 알림 개수 */
+
+/* ==============================
+   Notification
+================================ */
+
+/* 알림 아이콘 및 개수 */
 .icon-button {
     position: relative;
 }
 
 .notification-count {
     position: absolute;
-    top: -5px;
-    right: -5px;
-
-    min-width: 17px;
-    height: 17px;
-    padding: 0 4px;
-
+    top: -4px;
+    right: -4px;
     display: flex;
     align-items: center;
     justify-content: center;
-
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid #fff;
+    border-radius: 20px;
     background: #ef4444;
-    color: white;
-
+    color: #fff;
     font-size: 10px;
+    font-weight: 700;
+}
+
+
+/* 알림 상단 툴바 */
+.notification-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.notification-toolbar > span {
+    color: #64748b;
+    font-size: 12px;
     font-weight: 600;
-    border-radius: 50%;
+}
+
+/* 새로고침 아이콘 버튼 */
+.notification-refresh {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+    color: #294c87;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.notification-refresh:hover:not(:disabled) {
+    border-color: #294c87;
+    background: #eff6ff;
+}
+
+.notification-refresh:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 새로고침 중 회전 */
+.refresh-spinning {
+    animation: refresh-rotate 0.8s linear infinite;
+}
+
+@keyframes refresh-rotate {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+
+.modal-body > button:first-child:hover:not(:disabled) {
+    border-color: #17356c;
+    background: #17356c;
+}
+
+.modal-body > button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /* 알림 목록 */
 .notification-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
+    max-height: 50vh;
+    overflow-y: auto;
 }
 
-.notification-item {
+/* 개별 알림 */
+.notification-list button.notification-item {
     display: flex;
-    align-items: center;
-    gap: 12px;
-
-    padding: 14px;
-    border-radius: 8px;
-
+    align-items: flex-start;
+    gap: 11px;
+    width: 100%;
+    padding: 14px 13px;
+    border: 1px solid #e5eaf3;
+    border-radius: 11px;
+    background: #fff;
+    color: #263957;
+    font: inherit;
+    text-align: left;
     cursor: pointer;
-    transition: background 0.2s;
+    transition: background 0.2s, border-color 0.2s;
 }
 
-.notification-item:hover {
-    background: #f3f4f6;
+.notification-list button.notification-item:hover:not(:disabled) {
+    border-color: #b9cbed;
+    background: #f7f9ff;
 }
 
-.notification-item.unread {
-    background: #eff6ff;
+.notification-list button.notification-item.unread {
+    border-color: #cbdcf8;
+    background: #f0f5ff;
 }
 
-.notification-item.read {
-    opacity: 0.65;
+.notification-list button.notification-item.read {
+    background: #fafbfc;
+    opacity: 0.75;
 }
 
+.notification-list button.notification-item:disabled {
+    cursor: wait;
+}
+
+/* 알림 내용 */
 .notification-content {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    gap: 5px;
 }
 
-.notification-content p {
-    margin: 0 0 5px;
-    font-size: 14px;
-}
-
-.notification-content span {
-    font-size: 12px;
-    color: #888;
-}
-
-.new-badge {
-    color: #2563eb;
-    font-size: 11px;
+.notification-content strong {
+    color: #203d70;
+    font-size: 13px;
     font-weight: 700;
 }
 
+.notification-content p {
+    margin: 0;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.6;
+    word-break: keep-all;
+}
+
+.notification-content span {
+    color: #8994a6;
+    font-size: 10px;
+}
+
+/* NEW 배지 */
+.new-badge {
+    flex-shrink: 0;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: #dbeafe;
+    color: #2563eb;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* 알림 없음 */
+.empty-message {
+    padding: 24px 10px;
+    color: #94a3b8;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* 이전 알림 더 보기 */
+.notification-list + button,
+.modal-body > button:not(:first-child) {
+    cursor: pointer;
+}
+
+/* 마이페이지 */
 .mypage-content {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 20px;
 }
 
 .mypage-user-info {
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 20px;
-    background: #f8fafc;
+    gap: 14px;
+    padding: 18px;
+    border: 1px solid #e5eaf3;
     border-radius: 12px;
+    background: #f8faff;
 }
 
 .mypage-label {
-    font-size: 13px;
+    margin: 0 0 5px;
     color: #64748b;
-    margin-bottom: 5px;
+    font-size: 12px;
 }
 
 .mypage-id {
-    font-size: 16px;
-    font-weight: 600;
-    color: #1e293b;
+    margin: 0;
+    color: #203d70;
+    font-size: 15px;
+    font-weight: 700;
 }
 
 .logout-button {
     width: 100%;
     padding: 12px;
     border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    background: white;
+    border-radius: 9px;
+    background: #fff;
     color: #ef4444;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    transition: background 0.2s;
 }
 
-.logout-button:hover {
+.logout-button:hover:not(:disabled) {
     background: #fef2f2;
 }
 
-.notification-list button.notification-item {
-    width: 100%;
-    text-align: left;
-    border: 0;
-    color: inherit;
-    font: inherit
+/* 스크롤바 */
+.notification-list::-webkit-scrollbar {
+    width: 4px;
 }
+
+.notification-list::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    background: #cbd5e1;
+}
+
+.notification-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
 
 .reminder-recipient input {
     width: auto;
@@ -465,4 +587,11 @@
 .reminder-recipients {
     max-height: 40vh;
     overflow: auto
+}
+
+.notification-loading {
+    margin: 8px 0;
+    font-size: 11px;
+    color: #94a3b8;
+    text-align: center;
 }
