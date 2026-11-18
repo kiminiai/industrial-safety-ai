@@ -1,6 +1,11 @@
 // Ported from the reviewed TBM screen; all DOM/state belongs to this React mount.
 // No global script, iframe, navigation interception or remote HTML is loaded.
+import {telemetry} from '../telemetry';
+import {referenceTelemetry} from './reference-telemetry.mjs';
 export function mountTbmReference(root) {
+  const measurement=referenceTelemetry(telemetry);
+  measurement.start();
+  const call=(...args)=>measurement.wait(()=>request(...args));
   let active = true;
   const listeners = [],
     controllers = new Set(),
@@ -180,7 +185,7 @@ export function mountTbmReference(root) {
     card.append(label, button, duplicateNote);
     $('results').append(card);
   }
-  async function call(path, data, retried = false) {
+  async function request(path, data, retried = false) {
     if (!active) throw new DOMException('Unmounted', 'AbortError');
     const controller = new AbortController();
     controllers.add(controller);
@@ -273,6 +278,7 @@ export function mountTbmReference(root) {
     feedback($('preview-help').textContent);
   });
   listen($('review'), 'input', () => {
+    measurement.review();
     requestId = crypto.randomUUID();
     $('reviewed').checked = false;
     $('save').disabled = true;
@@ -294,6 +300,7 @@ export function mountTbmReference(root) {
     };
   }
   async function busy(button, action) {
+    measurement.button(button.id||'reference_action');
     if (button.disabled) return;
     const local = $({
       search: 'search-feedback',
@@ -449,6 +456,7 @@ export function mountTbmReference(root) {
     const data = await call('search', {
       work_text: $('work').value
     });
+    measurement.sources();
     if (data.normalized_work_text && data.normalized_work_text !== $('work').value) {
       $('work').value = data.normalized_work_text;
       intakeReady = null;
@@ -513,6 +521,7 @@ export function mountTbmReference(root) {
     const data = await call('preview', payload());
     if (stamp !== stateCounter) throw Error('작업조건이 변경됐습니다. 초안을 다시 준비해 주세요.');
     showSourceReview(data);
+    measurement.review();
     $('review').value = data.review_text;
     previewId = data.preview_id;
     prepared = data.education_ready === true;
@@ -532,7 +541,9 @@ export function mountTbmReference(root) {
       expected_version: version,
       document_id: documentId,
       request_id: requestId
+      ,measurement_context: measurement.context()
     });
+    measurement.saved();
     documentId = data.tbm_id;
     version = data.version;
     $('saved').textContent = '저장 완료 · 버전 ' + version + ' · ' + documentId;
@@ -592,6 +603,7 @@ export function mountTbmReference(root) {
     return Promise.all([list(), loadResourceLibrary()]);
   }).catch(error => feedback(error.message));
   return () => {
+    measurement.leave();
     active = false;
     for (const controller of controllers) controller.abort();
     for (const id of intervals) clearInterval(id);

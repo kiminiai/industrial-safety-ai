@@ -17,7 +17,13 @@ const path=require('node:path');
  const original=await fs.readFile(component,'utf8');
  try{
   await fs.mkdir(out,{recursive:true});
-  await page.goto(base+'/');
+  const measured=[];
+  page.on('request',request=>{
+    if(request.url().endsWith('/api/v1/telemetry/events/batch')) {
+      const data=request.postDataJSON();measured.push(...(data?.events||[]));
+    }
+  });
+  await page.goto(base+'/?measurement=verification');
   await page.locator('input[autocomplete="username"]').fill(account.username);
   await page.getByPlaceholder('비밀번호를 입력하세요').fill(account.password);
   await page.getByRole('button',{name:'로그인',exact:true}).click();
@@ -49,7 +55,7 @@ const path=require('node:path');
    }
    else if(endpoint==='documents'&&body){
     if(failSave){failSave=false;return route.fulfill({status:503,json:{detail:'합성 저장 실패'}});}
-    saved={...preview,tbm_id:'synthetic-doc',version:(saved?.version||0)+1,input:{title:body.title,work_date:body.work_date,work_text:body.work_text},references:[ref],education:{sections:[{kind:'review_note',text:body.review_text}]}};
+    saved={...preview,measurement_context:body.measurement_context,tbm_id:'synthetic-doc',version:(saved?.version||0)+1,input:{title:body.title,work_date:body.work_date,work_text:body.work_text},references:[ref],education:{sections:[{kind:'review_note',text:body.review_text}]}};
     data=saved;
    }
    else if(endpoint==='documents')data=saved?[{id:saved.tbm_id,title:saved.input.title,version:saved.version}]:[];
@@ -85,6 +91,11 @@ const path=require('node:path');
   await expect(root.locator('#save')).toBeDisabled();await root.locator('#reviewed').check();
   await root.locator('#save').click();await expect(root.locator('#saved')).toContainText('버전 2');
   report.dialogue_search_review_save_reopen_revision_download=true;
+  await expect.poll(()=>measured.filter(e=>e.flow_version==='tbm-reference-v1-verification'&&e.event_type==='flow_complete').length).toBeGreaterThan(0);
+  expect(saved.measurement_context?.flow_version).toBe('tbm-reference-v1-verification');
+  await expect.poll(()=>measured.some(e=>e.event_type==='flow_complete'&&e.attempt_id===saved.measurement_context.attempt_id)).toBe(true);
+  expect(measured.every(e=>!('work_text' in e)&&!('review_text' in e))).toBe(true);
+  report.reference_contract_events_and_saved_attempt_link=true;
   // An old async generation must not overwrite changed title/work inputs.
   await root.locator('#title').fill('다시 생성할 합성 제목');
   delayPreview=true;previewStarted=new Promise(resolve=>{calledPreviewResolve=resolve;});

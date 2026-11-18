@@ -56,7 +56,11 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
 
 
     async function flush() {
-        if (draining) return draining;
+        if (draining) {
+            const completed=await draining;
+            if (completed && state.queue.length) return flush();
+            return;
+        }
         if (!state.queue.length) return;
 
         draining = (async () => {
@@ -69,7 +73,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
                 } catch (error) {
                     // 오류가 발생하면 큐를 유지하고 전송을 중단한다.
                     // 409/422도 다음 단계에서 오류 항목을 확인할 때까지 보존한다.
-                    return;
+                    return false;
                 }
 
                 if (
@@ -79,7 +83,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
                     !Array.isArray(result.items) ||
                     result.items.length !== batch.length
                 ) {
-                    return;
+                    return false;
                 }
 
                 const confirmed = new Set(
@@ -93,7 +97,7 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
                 );
 
                 if (batch.some(event => !confirmed.has(event.event_id))) {
-                    return;
+                    return false;
                 }
 
                 const sentIds = new Set(batch.map(event => event.event_id));
@@ -104,13 +108,16 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
 
                 persist();
             }
+            return true;
         })();
 
+        let completed;
         try {
-            await draining;
+            completed=await draining;
         } finally {
             draining = null;
         }
+        if (completed && state.queue.length) return flush();
     }
 
 
@@ -122,14 +129,15 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
         }
     }
 
-    function enter(flow, step, {fresh = false, resume = false} = {}) {
-        if (!fresh && current?.flow === flow && current.step === step) return;
+    function enter(flow, step, {fresh = false, resume = false, contract = null} = {}) {
+        if (contract !== null && (flow !== 'tbm' || contract !== 'tbm-reference-v1')) throw Error('Unknown flow contract');
+        const version = (contract ? contract + '-' : flow === 'tbm' ? 'tbm-v4-' : flow + '-v3-') + group;
+        if (!fresh && current?.flow === flow && current.step === step && current.attempt.version === version) return;
         exit();
         let a = state.attempts[flow];
         // v4 changes TBM step names only; v3 nonwaiting activity semantics stay unchanged.
-        const version = (flow === 'tbm' ? 'tbm-v4-' : flow + '-v3-') + group;
         if (fresh || !a || a.ui !== uiVersion || a.version !== version || (a.closed && !resume)) {
-            a = {id: uuid(), index: 0, version, ui: uiVersion, closed: false};
+            a = {id: uuid(), index: 0, version, ui: uiVersion, closed: false, contract};
             state.attempts[flow] = a;
         }
         current = {flow, step, attempt: a, visit: uuid(), last: now(), elapsed: 0, active: 0, wait: 0, waiting: 0};
@@ -137,13 +145,13 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
         void flush();
     }
 
-    function advance(flow, step) {
+    function advance(flow, step, options) {
         if (current?.flow === flow && current.step !== step) {
             emit('step_complete', 'completed');
             exit('navigated');
         }
 
-        enter(flow, step);
+        enter(flow, step, options);
     }
 
     function pageEnter(pageId) {
@@ -235,6 +243,9 @@ export function createStepTracker({storage, send, uuid, now, utc, uiVersion, gro
                 current: current?.step ?? null,
                 flow: current?.flow ?? null
                 ,attemptId: current?.attempt?.id ?? null
+                ,flowVersion: current?.attempt?.version ?? null
+                ,uiVersion: current?.attempt?.ui ?? null
+                ,contract: current?.attempt?.contract ?? null
             };
         }
     };

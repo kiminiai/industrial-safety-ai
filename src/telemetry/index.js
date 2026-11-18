@@ -48,7 +48,7 @@ export function startTelemetry(enabled, api, userId) {
         };
         window.addEventListener('pagehide', pagehide);
         const pageshow = event => {
-            if (event.persisted && suspended?.flow) tracker.enter(suspended.flow, suspended.current, {resume: true});
+            if (event.persisted && suspended?.flow) tracker.enter(suspended.flow, suspended.current, {resume: true, contract:suspended.contract});
             visibility();
             void tracker.flush();
         };

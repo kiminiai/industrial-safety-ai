@@ -34,6 +34,27 @@ test('hidden time is elapsed only, waits are cumulative and do not double count'
  assert(!delivered.some(e=>e.outcome==='abandoned'));
 });
 
+test('reference TBM is a separate contract and preserves wait exclusion and saved context',async()=>{
+ const {tracker:t,delivered,advance}=setup();
+ const options={contract:'tbm-reference-v1'};
+ t.enter('tbm','tbm_reference_conditions',options);advance(1000);
+ t.advance('tbm','tbm_reference_sources',options);
+ await t.waitFor(async()=>advance(2000));
+ t.advance('tbm','tbm_reference_review',options);advance(3000);
+ const context=t.snapshot();
+ assert.equal(context.flowVersion,'tbm-reference-v1-verification');
+ assert.equal(context.contract,'tbm-reference-v1');
+ t.finish('tbm');await t.flush();
+ assert.deepEqual(delivered.filter(e=>e.event_type==='step_enter').map(e=>e.step_id),
+  ['tbm_reference_conditions','tbm_reference_sources','tbm_reference_review']);
+ assert.equal(delivered.filter(e=>e.event_type==='flow_complete').length,1);
+ assert.equal(delivered.at(-1).active_ms,3000);
+ assert(delivered.every(e=>e.flow_version===context.flowVersion&&e.attempt_id===context.attemptId));
+ t.enter('tbm','tbm_basic_info');await t.flush();
+ assert.equal(t.snapshot().flowVersion,'tbm-v4-verification');
+ assert.notEqual(t.snapshot().attemptId,context.attemptId);
+});
+
 test('failed delivery retries the identical event, reload resumes attempt with new visit',async()=>{
  let online=false;const received=[];
  const s=setup({send:async batch=>{received.push(...structuredClone(batch));if(!online)throw Error('offline');return ack(batch);}});
