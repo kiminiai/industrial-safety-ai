@@ -22,7 +22,7 @@ MAX_REQUEST = 1024 * 1024
 MAX_RESPONSE = 32 * 1024 * 1024
 RESPONSE_HEADERS = {'content-type','content-disposition','x-request-id','retry-after',
                     'x-next-after','x-measurement','x-time-basis',
-                    'x-assessment-warning-count','x-assessment-review-url','x-tbm-template','x-tbm-version'}
+                    'x-assessment-warning-count','x-assessment-review-url','x-assessment-template','x-tbm-template','x-tbm-version'}
 
 
 def frontend_build_id(dist):

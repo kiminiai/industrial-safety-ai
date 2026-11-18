@@ -156,3 +156,20 @@ def test_tbm_download_keeps_saved_version_and_template_through_team_gateway(tmp_
     assert response.headers['x-tbm-template']=='tbm-test-v1'
     assert response.headers['x-tbm-version']=='3'
     assert 'set-cookie' not in response.headers
+
+
+def test_assessment_download_keeps_selected_form_version_through_gateway(tmp_path):
+    def api(request):
+        assert request.url.path.endswith('/export.xlsx')
+        assert request.url.params['expected_version'] == '3'
+        return httpx.Response(200,content=b'PK-synthetic-assessment',headers={
+            'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition':'attachment; filename="risk-assessment-v3.xlsx"',
+            'X-Assessment-Template':'assessment-company-form-v1','Set-Cookie':'must-not-leak'})
+    app=gateway.make_gateway(settings(tmp_path),transport=httpx.MockTransport(api))
+    with TestClient(app,client=('127.0.0.1',1234)) as client:
+        response=client.get('/api/v1/assessments/synthetic/export.xlsx?expected_version=3',headers=headers())
+    assert response.status_code == 200 and response.content == b'PK-synthetic-assessment'
+    assert response.headers['x-assessment-template'] == 'assessment-company-form-v1'
+    assert 'risk-assessment-v3.xlsx' in response.headers['content-disposition']
+    assert 'set-cookie' not in response.headers
