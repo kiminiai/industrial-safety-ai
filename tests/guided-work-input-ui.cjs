@@ -152,10 +152,15 @@ function check(name){report.checks.push(name);console.log('PASS '+name);}
    const form=mobile.page.getByRole('region',{name:'작업정보 선택 입력'});await expect(form).toBeVisible();
    await form.getByRole('button',{name:'적재',exact:true}).focus();await mobile.page.keyboard.press('Space');
    await expect(form.getByRole('button',{name:'적재',exact:true})).toHaveAttribute('aria-pressed','true');
+   await expect(form.getByRole('tab',{name:'작업·장비',exact:true})).toHaveAttribute('aria-selected','true');
+   const panelHeight=await form.evaluate(el=>el.getBoundingClientRect().height);assert.ok(panelHeight<560,`Mobile input too tall: ${panelHeight}`);
+   await form.getByRole('tab',{name:'작업·장비',exact:true}).focus();await mobile.page.keyboard.press('ArrowRight');
+   await expect(form.getByRole('tab',{name:'현장조건',exact:true})).toHaveAttribute('aria-selected','true');
+   await mobile.page.keyboard.press('ArrowLeft');
    await shot(mobile.page,`after-${route==='tbm'?'tbm':'risk'}-step1-390.png`);
-   await form.getByRole('button',{name:'다음: 현장조건'}).click();
+   await form.getByRole('tab',{name:'현장조건',exact:true}).click();
    await shot(mobile.page,`after-${route==='tbm'?'tbm':'risk'}-step2-390.png`);
-   await form.getByRole('button',{name:'다음: 전달 내용 확인'}).click();
+   await form.getByRole('tab',{name:'확인',exact:true}).click();
    await form.locator('.work-context-submit').scrollIntoViewIfNeeded();
    await expect(form.locator('.work-context-submit')).toBeInViewport();
    const bounds=await form.evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));assert.ok(bounds.scroll<=bounds.client+1);

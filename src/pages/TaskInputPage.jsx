@@ -505,7 +505,7 @@ export default function TaskInputPage() {
                 {messages.map((message) => (
                     <div
                         key={message.id}
-                        className={`chat-message ${message.role}`}
+                        className={`chat-message ${message.role}${message.id === 1 ? " work-context-intro" : ""}`}
                     >
                         {message.content}
                     </div>
