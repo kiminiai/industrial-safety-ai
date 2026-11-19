@@ -1,6 +1,8 @@
 """Separate public judge experience. Never connects to the team's databases or gateway."""
 import asyncio
 import hashlib
+import gzip
+from functools import lru_cache
 import json
 import os
 import re
@@ -73,7 +75,7 @@ class Guest:
     lock: object = field(default_factory=asyncio.Lock)
 
 
-def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=time.time, max_sessions=30, frontend_dir=None):
+def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=time.time, max_sessions=30, frontend_dir=None, prewarm=False):
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
     frontend = Path(frontend_dir).resolve(strict=True) if frontend_dir else ASSETS
@@ -96,11 +98,37 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
         if engine is not None:
             engine.dispose()
 
+    warm = []
+    async def prepare_guest():
+        folder = root / secrets.token_hex(16)
+        folder.mkdir()
+        db = Database.for_test(folder/'assessment.sqlite')
+        db.initialize()
+        seed(db)
+        repo = Repository(db)
+        token = secrets.token_urlsafe(40)
+        core = core_app(database=db, api_key=token, search_provider=DemoSearch(repo),
+            draft_provider=draft_provider, model_timeout_seconds=180, enforce_user_auth=False)
+        stack = AsyncExitStack()
+        await stack.enter_async_context(core.router.lifespan_context(core))
+        if tbm_factory is None:
+            from tbm_reference_mvp.service import create_app as create_tbm
+            tbm = create_tbm(db_url='sqlite:///'+str(folder/'tbm.sqlite'), testing=True)
+        else:
+            tbm = tbm_factory(folder)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=tbm), base_url='http://127.0.0.1') as client:
+            status = (await client.get('/api/status')).json()
+        return Guest(folder, token, secrets.token_urlsafe(32), clock(), core, tbm, status['token'], db, stack)
+
     @asynccontextmanager
     async def lifespan(app):
-        yield
-        for guest in sessions.values():
-            await release(guest)
+        if prewarm:
+            warm.append(await prepare_guest())
+        try:
+            yield
+        finally:
+            for guest in [*sessions.values(), *warm]:
+                await release(guest)
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.sessions = sessions
@@ -125,7 +153,9 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
             result = await next_call(request)
         except Exception:
             result = JSONResponse({'error': {'code': 'DEMO_ERROR', 'message': '체험 처리에 실패했습니다. 입력을 유지하고 다시 시도해 주세요.'}}, status_code=500)
-        result.headers.update({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+        if 'Cache-Control' not in result.headers:
+            result.headers['Cache-Control'] = 'no-store'
+        result.headers.update({'X-Content-Type-Options': 'nosniff',
             'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
             'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"})
         return result
@@ -134,12 +164,22 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
     async def index():
         return FileResponse(frontend/'index.html')
 
+    @lru_cache(maxsize=64)
+    def compressed(path):
+        return gzip.compress(path.read_bytes(), compresslevel=5, mtime=0)
+
     @app.get('/assets/{name:path}')
-    async def asset(name: str):
+    async def asset(name: str, request: Request):
         path = (frontend/'assets'/name).resolve() if frontend_dir else (ASSETS/name).resolve()
         if not path.is_relative_to(frontend) or not path.is_file() or path.suffix not in ('.js','.css','.png','.svg','.jpg','.webp','.woff2'):
             return Response(status_code=404)
-        return FileResponse(path)
+        headers = {'Cache-Control': 'public, max-age=31536000, immutable'} if frontend_dir else {}
+        if path.suffix in ('.js', '.css', '.svg'):
+            headers['Vary'] = 'Accept-Encoding'
+            if 'gzip' in request.headers.get('accept-encoding', ''):
+                headers['Content-Encoding'] = 'gzip'
+                return Response(compressed(path), media_type={'.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml'}[path.suffix], headers=headers)
+        return FileResponse(path, headers=headers)
 
     @app.get('/health')
     async def health():
@@ -158,25 +198,8 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
                 if len(sessions) >= max_sessions:
                     return JSONResponse({'error': {'message': '체험 인원이 많습니다. 담당자에게 알려 주세요.'}}, status_code=429)
                 sid = secrets.token_urlsafe(32)
-                folder = root / secrets.token_hex(16)
-                folder.mkdir()
-                db = Database.for_test(folder/'assessment.sqlite')
-                db.initialize()
-                seed(db)
-                repo = Repository(db)
-                token = secrets.token_urlsafe(40)
-                core = core_app(database=db, api_key=token, search_provider=DemoSearch(repo),
-                    draft_provider=draft_provider, model_timeout_seconds=180, enforce_user_auth=False)
-                stack = AsyncExitStack()
-                await stack.enter_async_context(core.router.lifespan_context(core))
-                if tbm_factory is None:
-                    from tbm_reference_mvp.service import create_app as create_tbm
-                    tbm = create_tbm(db_url='sqlite:///'+str(folder/'tbm.sqlite'), testing=True)
-                else:
-                    tbm = tbm_factory(folder)
-                async with httpx.AsyncClient(transport=httpx.ASGITransport(app=tbm), base_url='http://127.0.0.1') as client:
-                    status = (await client.get('/api/status')).json()
-                guest = Guest(folder, token, secrets.token_urlsafe(32), clock(), core, tbm, status['token'], db, stack)
+                guest = warm.pop() if warm else await prepare_guest()
+                guest.created = clock()
                 sessions[sid] = guest
             else:
                 sid = old

@@ -35,7 +35,7 @@ def main():
         model = c.get('http://127.0.0.1:8062/v1/models').json()['data'][0]['id']
     provider = LocalChatProvider(base_url='http://127.0.0.1:8062/v1', model=model,
         egress_reviewed=True, timeout=180, max_tokens=1600, structured_schema=True)
-    app = create_demo(root=args.root, origin=args.origin, draft_provider=provider, frontend_dir=args.frontend_dir)
+    app = create_demo(root=args.root, origin=args.origin, draft_provider=provider, frontend_dir=args.frontend_dir, prewarm=True)
     uvicorn.run(app, host='127.0.0.1', port=8090, access_log=False)
 
 

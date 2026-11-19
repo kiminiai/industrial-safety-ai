@@ -119,8 +119,35 @@ def test_original_spa_assets_and_deep_links(tmp_path, monkeypatch):
         for route in ('/', '/homepage', '/assessment/new', '/tbm', '/tbm-management', '/assessments'):
             assert client.get(route).text == (ui/'index.html').read_text()
         assert client.get('/assets/index-abc.js').status_code == 200
+        compressed = client.get('/assets/index-abc.js', headers={'Accept-Encoding':'gzip'})
+        assert compressed.headers['content-encoding'] == 'gzip'
+        assert compressed.text == 'console.log("existing React app")'
+        assert 'immutable' in compressed.headers['cache-control']
+        assert 'no-store' in client.get('/').headers['cache-control']
         for route in ('/private-config.json','/api/not-public','/assets/../index.html'):
             assert client.get(route).status_code == 404
+
+
+def test_prewarmed_guest_is_claimed_once_with_fresh_expiry(tmp_path, monkeypatch):
+    for key in ('TEAM_IDENTITY_ENABLED', 'TBM_PREPARATION_ENABLED', 'AUTH_API_ENABLED'):
+        monkeypatch.delenv(key, raising=False)
+    clock = [100]
+    calls = []
+    def factory(folder):
+        calls.append(folder)
+        return fake_tbm(folder)
+    app = create_demo(root=tmp_path, origin=ORIGIN, tbm_factory=factory, clock=lambda:clock[0], prewarm=True)
+    with TestClient(app, base_url=ORIGIN, headers={'Origin':ORIGIN}) as client:
+        assert len(calls) == 1 and len(app.state.sessions) == 0
+        clock[0] += 20000
+        headers = enter(client)
+        assert len(calls) == 1
+        assert client.get('/api/v1/sites').status_code == 200
+        first = save(client, headers)
+        client.cookies.clear()
+        enter(client)
+        assert len(calls) == 2
+        assert client.get('/api/v1/assessments/'+first['assessment_id']).status_code == 404
 
 
 def test_capacity_and_expiry_are_enforced(tmp_path):
