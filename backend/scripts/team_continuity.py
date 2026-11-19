@@ -6,7 +6,7 @@ def healthy(port,path):
     try:
         with httpx.Client(trust_env=False,timeout=5) as c:
             r=c.get(f'http://127.0.0.1:{port}{path}')
-            return r.status_code==200 and (r.json().get('status')=='ready' if port==8042 else r.json().get('database')=='mysql')
+            return r.status_code==200 and (r.json().get('status')=='ready' if port in (8042,8046) else r.json().get('database')=='mysql')
     except (httpx.HTTPError,ValueError):return False
 
 def listening(port):
@@ -15,25 +15,39 @@ def listening(port):
     except OSError:return False
 
 def launch(config,name,args,cwd):
+    environment={**os.environ,'PYTHONUTF8':'1'}
+    if config.get('private_runtime') and name=='team-tbm-fixed':
+        from scripts.start_team_store import private_trace_env
+        paths=json.loads((Path(config['private_runtime'])/'runtime-paths.json').read_text(encoding='utf-8-sig'))
+        environment.update(private_trace_env(paths))
+        environment['SAFEMATE_LANGSMITH_RECEIPT_FILE']=str(Path(config['output'])/'tbm-trace-receipts.jsonl')
     with (Path(config['output'])/(name+'.log')).open('ab') as log:
         return subprocess.Popen([config['python'],'-X','utf8',*args],cwd=cwd,
-            env={**os.environ,'PYTHONUTF8':'1'},stdout=log,stderr=log,stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+            env=environment,stdout=log,stderr=log,stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
 
 def supervise(config):
     state={}
+    tbm_port=config.get('tbm_port',8041);router_port=config.get('router_port',8042)
+    if (tbm_port,router_port) not in ((8041,8042),(8047,8046)):
+        raise ValueError('Reviewed continuity topology only')
     while True:
         try:
+            if config.get('gateway_config') and not listening(8045):
+                state['traced-gateway']=launch(config,'traced-gateway',['-m','scripts.team_gateway','--config',config['gateway_config']],config['backend'])
+            router_args=['-m','scripts.team_continuity','--router']
+            if router_port==8046:
+                router_args+=['--api-target','http://127.0.0.1:8045','--tbm-target','http://127.0.0.1:8047','--port','8046']
             for port,name,args,cwd,path in [
-                (8041,'team-tbm-fixed',[str(Path(config['tbm'])/'run-integrated.py'),'--backend',config['backend'],
+                (tbm_port,'team-tbm-fixed',[str(Path(config['tbm'])/'run-integrated.py'),'--backend',config['backend'],
                     '--team-config',config['team_config'],'--private-config',config['private_config'],
-                    '--model-key-file',config['model_key_file'],'--port','8041'],config['backend'],'/tbm/api/status'),
-                (8042,'team-continuity-router',['-m','scripts.team_continuity','--router'],config['router_backend'],'/team-continuity-health')]:
+                    '--model-key-file',config['model_key_file'],'--port',str(tbm_port)],config['backend'],'/tbm/api/status'),
+                (router_port,'team-continuity-router',router_args,config['router_backend'],'/team-continuity-health')]:
                 if not healthy(port,path) and not listening(port) and (name not in state or state[name].poll() is not None):
-                    if port==8041 and not healthy(8040,'/tbm/api/status'):continue
+                    if port==tbm_port and not healthy(8040,'/tbm/api/status'):continue
                     state[name]=launch(config,name,args,cwd)
-            ready=healthy(8042,'/team-continuity-health')
+            ready=healthy(router_port,'/team-continuity-health')
             if ready and not state.get('served'):
-                result=subprocess.run([config['tailscale'],'serve','--bg','--https=443','http://127.0.0.1:8042'],capture_output=True,timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
+                result=subprocess.run([config['tailscale'],'serve','--bg','--https=443',f'http://127.0.0.1:{router_port}'],capture_output=True,timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
                 state['served']=result.returncode==0
             status='serving' if ready and state.get('served') else 'preparing'
         except Exception:status='recovery_error'
@@ -42,12 +56,13 @@ def supervise(config):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--router',action='store_true');parser.add_argument('--config',type=Path)
-    parser.add_argument('--api-target',choices=['http://127.0.0.1:8040','http://127.0.0.1:8043'],default='http://127.0.0.1:8040')
-    parser.add_argument('--port',type=int,choices=[8042,8044],default=8042);a=parser.parse_args()
+    parser.add_argument('--api-target',choices=['http://127.0.0.1:8040','http://127.0.0.1:8043','http://127.0.0.1:8045'],default='http://127.0.0.1:8040')
+    parser.add_argument('--tbm-target',choices=['http://127.0.0.1:8047'])
+    parser.add_argument('--port',type=int,choices=[8042,8044,8046],default=8042);a=parser.parse_args()
     if a.router:
         import uvicorn
         from app.team_continuity import create_router
-        uvicorn.run(create_router(api_target=a.api_target,port=a.port),host='127.0.0.1',port=a.port,proxy_headers=False,access_log=False)
+        uvicorn.run(create_router(api_target=a.api_target,port=a.port,tbm_target=a.tbm_target),host='127.0.0.1',port=a.port,proxy_headers=False,access_log=False)
     elif a.config:supervise(json.loads(a.config.read_text(encoding='utf-8-sig')))
     else:parser.error('--router or --config required')
 

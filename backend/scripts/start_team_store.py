@@ -34,6 +34,7 @@ def start(runtime, *, rebuild=False):
     if team['api_origin'] != cfg.url('api') or Path(team['frontend_dist']).resolve() != cfg.frontend/'dist':
         raise ValueError('The gateway does not point at this installation.')
     env = {**os.environ, **cfg.api_env}
+    env.update(private_trace_env(paths))
     env['WORKER_SERVICE_ACCESS_ENABLED'] = '1' if paths.get('worker_service_access_enabled') else '0'
     env['TBM_LLM_EDUCATION_ENABLED'] = '1' if paths.get('tbm_llm_education_enabled') else '0'
     env['TBM_LLM_MODEL'] = paths.get('tbm_llm_model', '')
@@ -122,6 +123,25 @@ def start(runtime, *, rebuild=False):
         from scripts.tbm_startup import check_gateway
         check_gateway(tbm)
     print('Team gateway ready on loopback. Verify the actual team HTTPS origin.')
+
+
+def private_trace_env(paths):
+    """Explicit opt-in; only API workers receive the private key-file reference."""
+    values = {'SAFEMATE_LANGSMITH_ENABLED': '0', 'LANGSMITH_API_KEY': '',
+              'SAFEMATE_LANGSMITH_KEY_FILE': '', 'SAFEMATE_LANGSMITH_RECEIPT_FILE': '',
+              'LANGSMITH_TRACING': 'false', 'LANGCHAIN_TRACING_V2': 'false'}
+    if paths.get('private_langsmith_enabled') is True:
+        key = Path(paths.get('private_langsmith_key_file', ''))
+        if not key.is_absolute() or not key.is_file() or key.stat().st_size > 1024:
+            raise ValueError('Configure an existing private LangSmith key file.')
+        values.update(SAFEMATE_LANGSMITH_ENABLED='1', SAFEMATE_LANGSMITH_KEY_FILE=str(key),
+                      LANGSMITH_ENDPOINT='https://api.smith.langchain.com')
+        if paths.get('private_langsmith_receipt_file'):
+            receipt = Path(paths['private_langsmith_receipt_file'])
+            if not receipt.is_absolute() or not receipt.parent.is_dir():
+                raise ValueError('Configure an absolute existing private receipt directory.')
+            values['SAFEMATE_LANGSMITH_RECEIPT_FILE'] = str(receipt)
+    return values
 
 
 def mysql_start_command(paths):

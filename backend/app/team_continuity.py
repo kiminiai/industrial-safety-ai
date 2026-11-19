@@ -7,11 +7,13 @@ from fastapi.responses import Response,JSONResponse
 
 HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','upgrade','content-length'}
 
-def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042):
+def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042,tbm_target=None):
     if old!='http://127.0.0.1:8040' or new!='http://127.0.0.1:8041':raise ValueError('Private team workers only')
     api_target = api_target or old
-    if api_target not in (old, 'http://127.0.0.1:8043') or port not in (8042,8044):
+    if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045') or port not in (8042,8044,8046):
         raise ValueError('Reviewed private rollout workers only')
+    if tbm_target not in (None,'http://127.0.0.1:8047'):
+        raise ValueError('Reviewed private TBM tracing worker only')
     @asynccontextmanager
     async def lifespan(app):
         async with httpx.AsyncClient(trust_env=False,timeout=460,transport=transport,follow_redirects=False) as client:
@@ -21,7 +23,7 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
     @app.get('/team-continuity-health')
     async def health(request:Request):
         if request.headers.get('host')!=f'127.0.0.1:{port}':return Response(status_code=404)
-        for url in (old,new):
+        for url in ((old,new,tbm_target) if tbm_target else (old,new)):
             try:
                 reply=await app.state.client.get(url+'/tbm/api/status',timeout=5)
                 if reply.status_code!=200 or reply.json().get('database')!='mysql':raise ValueError('not ready')
@@ -33,13 +35,16 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
         # existing workers; do not forge a Tailscale identity or project key.
         target=api_target if path.startswith('api/') or path in ('ready','health','service-release') else new
         if path.startswith('tbm/api/'):
-            target=new
+            target=tbm_target or new
             token=request.headers.get('x-tbm-token','')
             if token:
                 try:
-                    status=await app.state.client.get(old+'/tbm/api/status',timeout=5)
-                    previous=status.json().get('token','') if status.status_code==200 else ''
-                    if previous and secrets.compare_digest(token,previous):target=old
+                    for previous_worker in ((old,new) if tbm_target else (old,)):
+                        status=await app.state.client.get(previous_worker+'/tbm/api/status',timeout=5)
+                        previous=status.json().get('token','') if status.status_code==200 else ''
+                        if previous and secrets.compare_digest(token,previous):
+                            target=previous_worker
+                            break
                 except (httpx.HTTPError,ValueError):pass
         size=0;parts=[]
         async for part in request.stream():

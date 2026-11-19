@@ -11,6 +11,8 @@ from functools import wraps
 import inspect
 import math
 import os
+import json
+from pathlib import Path
 import re
 from queue import Queue, Full, Empty
 from threading import Thread, Event, Lock
@@ -98,6 +100,7 @@ class TraceEvent:
 class LangSmithTransport:
     def __init__(self, settings, *, transport=None):
         self.settings = settings
+        self.receipt_file = os.environ.get('SAFEMATE_LANGSMITH_RECEIPT_FILE') or None
         headers = {'x-api-key': settings.api_key}
         if settings.workspace:
             headers['x-tenant-id'] = settings.workspace
@@ -113,6 +116,17 @@ class LangSmithTransport:
         with self.client.stream(method, self.settings.endpoint + path, json=data) as response:
             if not 200 <= response.status_code < 300:
                 raise RuntimeError('Trace delivery failed.')
+        # Local delivery receipts contain the same closed-schema timing data,
+        # never request bodies, headers, credentials, or remote response text.
+        if self.receipt_file:
+            try:
+                with Path(self.receipt_file).open('a', encoding='utf-8') as receipt:
+                    receipt.write(json.dumps({'phase': event.phase, 'span_id': event.span_id,
+                        'trace_id': event.trace_id, 'parent_id': event.parent_id, 'stage': event.stage,
+                        'timestamp': event.timestamp.isoformat(), 'duration_ms': round(event.duration_ms, 3),
+                        'outcome': event.outcome, 'accepted': True}) + '\n')
+            except OSError:
+                pass  # A local receipt failure cannot break successful tracing.
 
     def close(self):
         self.client.close()
@@ -193,7 +207,13 @@ def configure_from_env():
             _configuration = 'disabled'
             return
         try:
-            settings = Settings(api_key=os.environ.get('LANGSMITH_API_KEY', ''),
+            key = os.environ.get('LANGSMITH_API_KEY', '')
+            if not key and os.environ.get('SAFEMATE_LANGSMITH_KEY_FILE'):
+                file = Path(os.environ['SAFEMATE_LANGSMITH_KEY_FILE'])
+                if not file.is_absolute() or file.stat().st_size > 1024:
+                    raise ValueError('Use a bounded absolute private key file.')
+                key = file.read_text(encoding='utf-8-sig').strip()
+            settings = Settings(api_key=key,
                                 endpoint=os.environ.get('LANGSMITH_ENDPOINT', 'https://api.smith.langchain.com'),
                                 workspace=os.environ.get('LANGSMITH_WORKSPACE_ID') or None)
             _recorder = Recorder(LangSmithTransport(settings))
