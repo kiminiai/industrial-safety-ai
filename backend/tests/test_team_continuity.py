@@ -1,4 +1,7 @@
 import httpx
+import asyncio
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
 from app.team_continuity import create_router
 
@@ -19,3 +22,19 @@ def test_team_access_rejection_is_preserved():
     def upstream(r):return httpx.Response(403,stream=httpx.ByteStream(b'{"error":{"code":"TEAM_ACCESS_DENIED"}}'),headers={'Content-Type':'application/json'})
     with TestClient(create_router(transport=httpx.MockTransport(upstream))) as c:
         r=c.get('/api/v1/assessments');assert r.status_code==403 and r.json()['error']['code']=='TEAM_ACCESS_DENIED'
+
+def test_inflight_old_tbm_request_finishes_while_new_intake_is_available():
+    started=threading.Event();finish=threading.Event()
+    async def upstream(r):
+        if r.url.path=='/tbm/api/status':return httpx.Response(200,json={'token':'old-token','database':'mysql'})
+        if r.url.path=='/tbm/api/preview':
+            started.set()
+            while not finish.is_set():await asyncio.sleep(.005)
+        return httpx.Response(200,stream=httpx.ByteStream(str(r.url.port).encode()))
+    with TestClient(create_router(transport=httpx.MockTransport(upstream))) as c,ThreadPoolExecutor() as pool:
+        pending=pool.submit(c.post,'/tbm/api/preview',headers={'X-TBM-Token':'old-token'})
+        try:
+            assert started.wait(2)
+            assert c.post('/tbm/api/intake',headers={'X-TBM-Token':'new-token'}).text=='8041'
+        finally:finish.set()
+        assert pending.result(timeout=2).text=='8040'
