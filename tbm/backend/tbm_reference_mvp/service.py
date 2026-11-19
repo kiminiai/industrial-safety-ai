@@ -370,6 +370,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         return None
 
     @api.post('/api/documents')
+    @trace_stage("tbm.reference.save")
     def save(data: Save):
         payload_hash = save_fingerprint(data)
         with engine.connect() as conn:
