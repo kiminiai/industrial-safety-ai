@@ -1558,3 +1558,226 @@
     color: #168052;
     background: #e8f7ef;
 }
+
+/* ================================
+   AI 제안 · 참고 근거
+================================ */
+
+.draft-section[aria-label="AI 제안·참고 근거"] {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 20px;
+    padding: 22px;
+    border: 1px solid #dce5f2;
+    border-radius: 14px;
+    background: #f8faff;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: #172f55;
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] > h3::before {
+    content: "AI";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+    background: #e3edff;
+    color: #2859a5;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] > p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.65;
+}
+
+/* 적용 대상 안내 */
+
+.draft-section[aria-label="AI 제안·참고 근거"] .ai-adoption-target {
+    padding: 13px 15px;
+    border: 1px solid #d5e3fa;
+    border-left: 4px solid #3569b7;
+    border-radius: 9px;
+    background: #eef4ff;
+    color: #475d7c;
+}
+
+.ai-adoption-target strong {
+    color: #234f91;
+    font-weight: 750;
+}
+
+/* AI 제안 목록 */
+
+.draft-section[aria-label="AI 제안·참고 근거"] ul {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] ul li {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+    padding: 17px;
+    border: 1px solid #e0e7f1;
+    border-radius: 11px;
+    background: #fff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] ul li:hover {
+    border-color: #b9cce8;
+    box-shadow: 0 3px 12px rgba(35, 79, 145, 0.06);
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] ul li p {
+    margin: 0;
+    color: #334155;
+    font-size: 14px;
+    line-height: 1.75;
+}
+
+/* AI 제안 추가 버튼 */
+
+.draft-section[aria-label="AI 제안·참고 근거"] ul li button {
+    align-self: flex-start;
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid #315fa7;
+    border-radius: 7px;
+    background: #315fa7;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] ul li button:hover:not(:disabled) {
+    border-color: #20477f;
+    background: #20477f;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] ul li button:disabled {
+    border-color: #dce3ed;
+    background: #edf1f6;
+    color: #8995a6;
+    cursor: not-allowed;
+}
+
+/* 제안이 없을 때 */
+
+.draft-section[aria-label="AI 제안·참고 근거"] > p:last-child {
+    color: #8491a3;
+}
+
+/* 참고자료 및 관련 근거 */
+
+.draft-section[aria-label="AI 제안·참고 근거"] details {
+    overflow: hidden;
+    border: 1px solid #dfe6f0;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    color: #344966;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    list-style: none;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details summary::-webkit-details-marker {
+    display: none;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details summary::after {
+    content: "+";
+    color: #5276a8;
+    font-size: 19px;
+    font-weight: 400;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details[open] summary::after {
+    content: "−";
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details[open] summary {
+    border-bottom: 1px solid #e8edf4;
+    background: #f8faff;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details > p {
+    margin: 12px 16px;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+/* 관련 근거 개별 항목 */
+
+.draft-section[aria-label="AI 제안·참고 근거"] details article {
+    margin: 12px;
+    padding: 14px;
+    border: 1px solid #e5eaf2;
+    border-radius: 8px;
+    background: #fafbfd;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details article strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #294c7b;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.draft-section[aria-label="AI 제안·참고 근거"] details article p {
+    margin: 6px 0 0;
+    color: #58677b;
+    font-size: 12px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+}
+
+/* 모바일 */
+
+@media (max-width: 640px) {
+    .draft-section[aria-label="AI 제안·참고 근거"] {
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .draft-section[aria-label="AI 제안·참고 근거"] ul li {
+        padding: 14px;
+    }
+
+    .draft-section[aria-label="AI 제안·참고 근거"] ul li button {
+        width: 100%;
+        justify-content: center;
+    }
+}
