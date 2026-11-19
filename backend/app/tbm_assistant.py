@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """Classify TBM input; normalize only an explicitly quoted full calendar date."""
 import asyncio
 from datetime import date
@@ -69,6 +70,7 @@ class Suggestions(StrictModel):
 
 def install_assistant(api, provider, semaphore, *, enabled, timeout_seconds=30):
     @api.post('/tbm/assistant')
+    @trace_stage("tbm.input")
     async def assist(data: Message, response: Response):
         response.headers['Cache-Control'] = 'no-store'
         if not enabled:

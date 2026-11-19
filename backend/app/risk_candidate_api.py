@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """E5 hazard groups with separate representative/supporting provenance."""
 import copy
 from fastapi import Response
@@ -30,6 +31,7 @@ class RiskCandidateRequest(BaseModel):
         if not value.strip() or '\x00' in value:raise ValueError('Nonblank work query required')
         value.encode('utf-8');return value
 
+@trace_stage("assessment.search")
 def risk_candidates(repo,search,request):
     if not isinstance(search,AnalysisE5Search):
         raise DomainError('E5_SEARCH_NOT_CONFIGURED','분석팀 E5 위험요인 후보 검색이 연결되지 않았습니다.',503)

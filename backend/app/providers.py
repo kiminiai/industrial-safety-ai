@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """Opt-in local integrations. Nothing downloads weights or calls an external LLM."""
 import ipaddress
 import json
@@ -58,6 +59,7 @@ class LocalChatProvider:
             raise DomainError('INVALID_MODEL_OUTPUT','모델이 추가 대책 항목을 명시하지 않았습니다. 누락된 항목을 빈 배열로 보정하지 않습니다.',502) from exc
         return raw
 
+    @trace_stage("model.chat")
     async def json_chat(self, system, user_data, schema):
         fmt={'type':'json_schema','json_schema':{'name':'result','schema':schema}} if self.structured_schema else {'type':'json_object'}
         payload={'model':self.model,'temperature':0,'max_tokens':self.max_tokens,

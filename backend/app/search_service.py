@@ -1,8 +1,10 @@
+from .private_tracing import trace_stage
 """Shared GET/POST search response builder. The analyst owns ranking."""
 from .analysis_search import AnalysisBM25Search
 from .errors import DomainError
 
 
+@trace_stage("retrieval.search")
 def retrieve(repo, search, query: str, limit: int) -> dict:
     if not isinstance(query, str) or not query.strip() or len(query) > 10000:
         raise DomainError('EMPTY_QUERY', '작업 내용을 입력하세요.', 422)

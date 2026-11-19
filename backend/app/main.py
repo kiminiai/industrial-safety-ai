@@ -1,3 +1,4 @@
+from . import private_tracing
 from .service_permissions import assessment_export as can_export_assessment
 '''MySQL-backed single-team development API. No unapproved data transmission.'''
 import os
@@ -125,6 +126,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     async def lifespan(app):
         nonlocal search, observations_enabled
         try:
+            private_tracing.configure_from_env()
             if access_store is not None:access_store.check_ready()
             if db.is_test: db.initialize()
             else: db.check_ready(deep=True)
@@ -136,6 +138,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             app.state.search_provider=search
             yield
         finally:
+            private_tracing.shutdown()
             if owns_db: db.close()
             if owns_access:access_store.engine.dispose()
     app=FastAPI(title='위험성평가 작성 지원 API',version='0.8.0',lifespan=lifespan,

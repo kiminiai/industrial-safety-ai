@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """Local LLM education proposals; explicit preview, review and existing versioned save."""
 import hashlib
 from fastapi import Response
@@ -53,6 +54,7 @@ def available(provider):
 
 def install_generation(api, tbm, provider, semaphore, *, enabled):
     @api.post('/tbm/preparations/{tbm_id}/education/generate-preview')
+    @trace_stage("tbm.generate")
     async def preview(tbm_id: str, data: GenerationRequest, response: Response):
         response.headers['Cache-Control'] = 'no-store'
         if not enabled:
