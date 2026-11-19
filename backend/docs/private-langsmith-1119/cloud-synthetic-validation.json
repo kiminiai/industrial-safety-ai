@@ -1,0 +1,36 @@
+{
+  "mode": "synthetic_cloud",
+  "project": "safemate-private-dev",
+  "completed": true,
+  "sent": 4,
+  "failed": 0,
+  "dropped": 0,
+  "content_exported": false,
+  "operations": [
+    {
+      "method": "POST",
+      "path": "/runs",
+      "status_code": 202
+    },
+    {
+      "method": "POST",
+      "path": "/runs",
+      "status_code": 202
+    },
+    {
+      "method": "PATCH",
+      "path": "/runs/0c476de3-16e5-4535-92ff-2f43c8254673",
+      "status_code": 202
+    },
+    {
+      "method": "PATCH",
+      "path": "/runs/f7b5dada-21b2-4861-9f62-131a802ad5aa",
+      "status_code": 202
+    }
+  ],
+  "production_modified": false,
+  "dashboard_project_visible": true,
+  "dashboard_trace_count": 1,
+  "dashboard_confirmation_basis": "user-provided screenshot, 2026-11-19",
+  "detail_panel_verified": false
+}
