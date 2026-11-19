@@ -1,3 +1,4 @@
+from .service_permissions import service_admin
 """Human-reported corrective actions; reporting never implies confirmation."""
 import json
 from typing import Annotated,Literal
@@ -53,7 +54,7 @@ def install_routes(api,available,actor,admin):
     @api.get('/corrective-actions')
     def listing(response:Response,user=Depends(actor),limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0,le=100000)):
         q=select(work_items.c.payload_json).where(work_items.c.kind==KIND)
-        if user['role']!='admin':q=q.where(work_items.c.assignee_user_id==user['user_id'])
+        if not service_admin(user):q=q.where(work_items.c.assignee_user_id==user['user_id'])
         with available().engine.connect() as c:
             rows=c.execute(q.order_by(work_items.c.updated_at.desc(),work_items.c.work_id).limit(limit+1).offset(offset)).all()
         response.headers['Cache-Control']='no-store'

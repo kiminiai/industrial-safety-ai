@@ -34,6 +34,7 @@ def start(runtime, *, rebuild=False):
     if team['api_origin'] != cfg.url('api') or Path(team['frontend_dist']).resolve() != cfg.frontend/'dist':
         raise ValueError('The gateway does not point at this installation.')
     env = {**os.environ, **cfg.api_env}
+    env['WORKER_SERVICE_ACCESS_ENABLED'] = '1' if paths.get('worker_service_access_enabled') else '0'
     env['TBM_LLM_EDUCATION_ENABLED'] = '1' if paths.get('tbm_llm_education_enabled') else '0'
     env['TBM_LLM_MODEL'] = paths.get('tbm_llm_model', '')
     env['TBM_INPUT_MODEL'] = paths.get('tbm_input_model', '')

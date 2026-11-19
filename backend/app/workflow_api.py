@@ -1,3 +1,4 @@
+from .service_permissions import service_admin
 """Explicit human document workflow; original assessment revisions stay immutable."""
 import hashlib
 import json
@@ -43,11 +44,11 @@ def canonical(value):
 
 
 def require_admin(user):
-    if user['role']!='admin':raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
+    if not service_admin(user):raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
 
 
 def authorized(document,user):
-    if user['role']!='admin' and document['assignee_user_id']!=user['user_id']:
+    if not service_admin(user) and document['assignee_user_id']!=user['user_id']:
         raise DomainError('FORBIDDEN','배정된 업무만 조회할 수 있습니다.',403)
 
 
@@ -128,7 +129,7 @@ def install_routes(api,available,actor,admin,repo):
                 state:Literal['requested','submitted','changes_requested','approved','cancelled']|None=None,
                 limit:int=Query(50,ge=1,le=100),offset:int=Query(0,ge=0,le=100000)):
         query=select(work_items).where(work_items.c.kind=='assessment_request')
-        if user['role']!='admin':query=query.where(work_items.c.assignee_user_id==user['user_id'])
+        if not service_admin(user):query=query.where(work_items.c.assignee_user_id==user['user_id'])
         if state is not None:query=query.where(work_items.c.state==state)
         with available().engine.connect() as c:
             rows=c.execute(query.order_by(work_items.c.updated_at.desc(),work_items.c.work_id).limit(limit+1).offset(offset)).mappings().all()
