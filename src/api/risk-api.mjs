@@ -172,8 +172,14 @@ export function createRiskApi({
                 data = await response.json();
             } catch (e) {
                 if (controller.signal.aborted) throw e;
-                throw new RiskApiError('API가 JSON 응답을 반환하지 않았습니다.', {
-                    code: 'INVALID_RESPONSE',
+                const status = response.status;
+                const message = [502,503,504].includes(status)
+                    ? `연결 서버가 일시적으로 응답하지 않습니다 (HTTP ${status}). 입력과 선택은 유지됩니다. 잠시 후 다시 시도해 주세요.`
+                    : status === 401 ? '체험 연결이 만료됐습니다. 현재 입력을 보관한 뒤 다시 접속해 주세요.'
+                    : status === 403 ? '요청 권한 또는 체험 연결을 확인할 수 없습니다 (HTTP 403). 입력과 선택은 유지됩니다.'
+                    : `서버 응답을 확인할 수 없습니다 (HTTP ${status}). 입력과 선택은 유지됩니다.`;
+                throw new RiskApiError(message, {
+                    code: [502,503,504].includes(status) ? 'UPSTREAM_UNAVAILABLE' : 'INVALID_RESPONSE',
                     status: response.status,
                     requestId
                 });
