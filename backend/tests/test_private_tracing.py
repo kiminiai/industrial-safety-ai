@@ -1,7 +1,7 @@
 import asyncio
 from datetime import datetime, timezone
 import json
-from threading import Event
+from threading import Event, Timer
 from time import perf_counter
 from uuid import UUID, uuid4
 
@@ -169,6 +169,54 @@ def test_queue_is_bounded_and_slow_transport_never_blocks_application(monkeypatc
 
 def test_non_allowlisted_stage_is_rejected():
     with pytest.raises(ValueError): tracing.trace_stage(SECRET)
+
+
+def test_shutdown_drains_completed_span_before_closing_transport(monkeypatch):
+    entered, release = Event(), Event()
+    def slow(request):
+        entered.set()
+        assert release.wait(2)
+        return httpx.Response(200)
+    recorder, requests = capture(monkeypatch, slow)
+    @tracing.trace_stage('assessment.generate')
+    def call(): return SECRET
+    assert call() == SECRET
+    assert entered.wait(1)
+    timer = Timer(.05, release.set)
+    timer.start()
+    try:
+        recorder.close()
+    finally:
+        release.set()
+        timer.join()
+    assert [r.method for r in requests] == ['POST', 'PATCH']
+    assert recorder.dropped == 0 and recorder.sent == 2
+    assert not recorder.worker.is_alive()
+    assert SECRET not in json.dumps(bodies(requests))
+
+
+def test_shutdown_timeout_is_bounded_and_drops_unsent_queue(monkeypatch):
+    entered, release = Event(), Event()
+    def stalled(request):
+        entered.set()
+        release.wait(5)
+        return httpx.Response(200)
+    recorder, requests = capture(monkeypatch, stalled)
+    @tracing.trace_stage('assessment.generate')
+    def call(): return SECRET
+    assert call() == SECRET and entered.wait(1)
+    start = perf_counter()
+    try:
+        recorder.close()
+        assert perf_counter() - start < 2.8
+        assert recorder.dropped == 1 and recorder.queue.empty()
+        assert call() == SECRET
+        assert recorder.queue.empty()
+    finally:
+        release.set()
+        recorder.worker.join(2)
+    assert not recorder.worker.is_alive()
+    assert [r.method for r in requests] == ['POST']
 
 
 def test_real_search_api_failure_is_traced_without_query_or_http_identity(client, monkeypatch):

@@ -123,17 +123,20 @@ class Recorder:
         self.transport = transport
         self.queue = Queue(maxsize=capacity)
         self.stop = Event()
+        self.closing = Event()
+        self.admission_lock = Lock()
         self.dropped = self.failed = self.sent = 0
         self.worker = Thread(target=self._work, name='private-trace-export', daemon=True)
         self.worker.start()
 
     def submit(self, event):
-        try:
-            if self.stop.is_set():
-                return
-            self.queue.put_nowait(event)
-        except Full:
-            self.dropped += 1
+        with self.admission_lock:
+            try:
+                if self.closing.is_set() or self.stop.is_set():
+                    return
+                self.queue.put_nowait(event)
+            except Full:
+                self.dropped += 1
 
     def _work(self):
         try:
@@ -163,6 +166,12 @@ class Recorder:
         return not self.queue.unfinished_tasks
 
     def close(self):
+        # Stop accepting work, but let already-completed spans reach LangSmith.
+        # The bounded drain must never make API shutdown wait on a slow service
+        # indefinitely. The production HTTP transport has its own 1s timeout.
+        with self.admission_lock:
+            self.closing.set()
+        self.flush(timeout=1)
         self.stop.set()
         while True:
             try:
@@ -171,7 +180,7 @@ class Recorder:
                 self.dropped += 1
             except Empty:
                 break
-        self.worker.join(timeout=2)
+        self.worker.join(timeout=1)
 
 
 def configure_from_env():
