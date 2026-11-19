@@ -51,7 +51,8 @@ def compose_service(main_app, tbm_app, *, react_tbm=False):
     @asynccontextmanager
     async def lifespan(app):
         async with main_app.router.lifespan_context(main_app):
-            yield
+            async with tbm_app.router.lifespan_context(tbm_app):
+                yield
 
     async def tbm_redirect(request):
         return RedirectResponse('/tbm/' + ('?' + request.url.query if request.url.query else ''), 307)
