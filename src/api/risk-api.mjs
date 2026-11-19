@@ -115,6 +115,10 @@ export function createRiskApi({
     if (typeof fetchImpl !== 'function' || (!sameOriginProxy && typeof getProjectKey !== 'function')) throw new TypeError('fetch and temporary key provider required.');
 
     async function request(method, path, {query, body, requestKey, signal, authenticated = true, binary = false} = {}) {
+        // Model execution allows 180s; the gateway allows 190s. Keep this
+        // request alive until either layer can return its structured error.
+        const requestTimeoutMs = method === 'POST' && path === '/api/v1/drafts'
+            ? 200000 : timeoutMs;
         const url = new URL(path, base);
         for (const [k, v] of Object.entries(query ?? {})) if (v !== null && v !== undefined) url.searchParams.set(k, String(v));
         const headers = {Accept: binary ? binary.mimeType : 'application/json'};
@@ -142,7 +146,7 @@ export function createRiskApi({
         const timer = setTimeout(() => {
             timedOut = true;
             controller.abort();
-        }, timeoutMs);
+        }, requestTimeoutMs);
         try {
             const response = await fetchImpl(url.toString(), {
                 method,
