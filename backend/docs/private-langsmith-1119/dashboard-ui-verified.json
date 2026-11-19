@@ -1,0 +1,43 @@
+{
+  "method": "direct_authenticated_Chrome_UI_read",
+  "assessment": {
+    "stage": "assessment.generate",
+    "ui_duration": "0.10s",
+    "metadata_duration_ms": 100.383,
+    "empty_inputs": true,
+    "empty_outputs": true
+  },
+  "assessment_tree": [
+    "968 button (단추) assessment.synthetic_flow 5:24 PM 5 child runs 0.12s ID: run-tree-node-fa0231bc-80e6-45e7-ab3e-8023519b3a67",
+    "971 button (단추) retrieval.search 0.00s ID: run-tree-node-b95d1d94-f940-44d6-9951-d4a788b16dfe",
+    "973 button (단추) assessment.generate 0.10s Collapse ID: run-tree-node-46a01fa0-fd5a-44be-b483-757384d212a5",
+    "976 button (단추) model.chat 0.09s ID: run-tree-node-8d1d3d10-9743-4b2e-9828-0fc77330898b",
+    "978 button (단추) assessment.preview 0.00s ID: run-tree-node-02363d23-0e83-4f02-9e26-2cc39b1ecae4",
+    "980 button (단추) assessment.save 0.01s ID: run-tree-node-7bb0c788-50a3-45d9-8b7b-28ffab28cefc",
+    "1000 text (텍스트) No inputs",
+    "1001 text (텍스트) No outputs",
+    "950 text (텍스트) duration_ms",
+    "952 text (텍스트) 119.824",
+    "duration_ms",
+    "119.824"
+  ],
+  "tbm": {
+    "stage": "tbm.reference.preview",
+    "ui_duration": "0.28s",
+    "metadata_duration_ms": 279.565,
+    "empty_inputs": true,
+    "empty_outputs": true,
+    "metadata_value_present": true
+  },
+  "tbm_tree": [
+    "725 button (단추) tbm.reference.synthetic_flow 5:24 PM 6 child runs 0.34s ID: run-tree-node-ad84b04c-35cf-4c79-bb0e-1b48efaa5164",
+    "728 button (단추) tbm.reference.search 0.00s ID: run-tree-node-49b45af3-d176-412c-891e-afbbb58ac360",
+    "730 button (단추) tbm.reference.preview 0.28s 3 child runs Collapse ID: run-tree-node-b5ebb00a-aacc-4b26-9948-3baf8b705429",
+    "734 button (단추) tbm.reference.model 0.09s ID: run-tree-node-2c38adf8-c19a-40bd-b441-39b20868bad8",
+    "736 button (단추) tbm.reference.model 0.09s ID: run-tree-node-006f9f5f-5705-4e6b-9d38-af0b7d2dba5e",
+    "738 button (단추) tbm.reference.model 0.09s ID: run-tree-node-08821673-ba6a-4afa-94e3-e805c171a661",
+    "740 button (단추) tbm.reference.save 0.01s ID: run-tree-node-05210a7a-b4f1-4b06-96a3-f4346b18f4e2",
+    "680 text (텍스트) No inputs",
+    "687 text (텍스트) No outputs"
+  ]
+}

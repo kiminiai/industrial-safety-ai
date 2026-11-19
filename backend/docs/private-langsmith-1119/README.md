@@ -70,7 +70,7 @@ python scripts/check_private_tracing.py
 python scripts/check_private_tracing.py --send-synthetic
 ```
 
-두 번째 명령은 기업 자료·실제 계정 없이 합성 단계만 보낸다. 키가 없으면 외부 요청 없이 `not_configured`로 끝난다. 연결 성공 여부를 확인하려면 LangSmith의 `safemate-private-dev` 프로젝트에서 해당 합성 단계 두 개(상위 생성/하위 모델)와 빈 입출력을 직접 확인해야 한다. 2026-11-19 합성 연결 검증은 완료했다. API 응답뿐 아니라 사용자가 전달한 대시보드 화면에서 프로젝트와 `1 trace` 표시를 확인했다. 다만 개별 단계 상세 화면의 빈 입출력 표시는 아직 직접 확인하지 않았다.
+두 번째 명령은 기업 자료·실제 계정 없이 합성 단계만 보낸다. 키가 없으면 외부 요청 없이 `not_configured`로 끝난다. 연결 성공 여부를 확인하려면 LangSmith의 `safemate-private-dev` 프로젝트에서 해당 합성 단계 두 개(상위 생성/하위 모델)와 빈 입출력을 직접 확인해야 한다. 2026-11-19 합성 연결 검증은 완료했다. API 응답뿐 아니라 사용자가 전달한 대시보드 화면에서 프로젝트와 `1 trace` 표시를 확인했다. 이후 두 합성 생성 흐름도 실행했으며, 종료 갱신 식별자 누락을 수정한 뒤 로그인된 Chrome에서 Duration과 빈 입출력 표시를 직접 확인했다. 상세 경위와 최종 trace ID는 생성 흐름 검증 보고서에 기록했다.
 
 개발 API를 실행하면 lifespan에서 명시 설정을 읽고 종료 시 추적 작업을 닫는다. `app.private_tracing.status()`는 비밀값 없이 enabled/sent/failed/dropped 상태만 반환한다. 새로운 공개 상태 API나 계정 권한을 만들지 않았다.
 

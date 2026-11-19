@@ -85,8 +85,11 @@ class TraceEvent:
             if self.parent_id:
                 data['parent_run_id'] = self.parent_id
             return 'POST', '/runs', data
-        data = {'end_time': self.timestamp.isoformat(), 'outputs': {},
+        data = {'trace_id': self.trace_id, 'dotted_order': self.order,
+                'end_time': self.timestamp.isoformat(), 'outputs': {},
                 'extra': {'metadata': {'duration_ms': round(self.duration_ms, 3), 'outcome': self.outcome}}}
+        if self.parent_id:
+            data['parent_run_id'] = self.parent_id
         if self.outcome != 'ok':
             data['error'] = 'operation_cancelled' if self.outcome == 'cancelled' else 'operation_failed'
         return 'PATCH', '/runs/' + self.span_id, data

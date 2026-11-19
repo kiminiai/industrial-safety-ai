@@ -86,6 +86,14 @@ def test_nested_sync_spans_send_no_input_output_account_or_exception_text(monkey
     starts = [b for b in payload if 'start_time' in b]
     assert starts[1]['parent_run_id'] == starts[0]['id']
     assert starts[1]['trace_id'] == starts[0]['trace_id']
+    by_id = {b['id']:b for b in starts}
+    for request in requests:
+        if request.method == 'PATCH':
+            end = json.loads(request.content)
+            start = by_id[request.url.path.rsplit('/',1)[-1]]
+            assert end['trace_id'] == start['trace_id']
+            assert end['dotted_order'] == start['dotted_order']
+            assert end.get('parent_run_id') == start.get('parent_run_id')
     assert all(b.get('inputs', {}) == {} and b.get('outputs', {}) == {} for b in payload)
     assert all(b.get('error') in (None, 'operation_failed') for b in payload)
     assert all(r.headers['x-api-key'] == KEY and r.url.host == 'api.smith.langchain.com' for r in requests)
