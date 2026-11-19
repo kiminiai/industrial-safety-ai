@@ -1,7 +1,7 @@
 from .private_tracing import trace_stage
 """E5 hazard groups with separate representative/supporting provenance."""
 import copy
-from fastapi import Response
+from fastapi import Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from .candidate_api import digest
 from .e5_search import AnalysisE5Search
@@ -11,6 +11,7 @@ from .retrieval_evidence import build_evidence,ANALYST_COMMIT,EVIDENCE_BLOB
 from .search_quality import candidate_trace,evidence_guidance
 from .external_references import find_external_references
 from .public_media_links import discover as discover_public_media
+from .search_evidence import capture as capture_search_evidence
 
 CONTRACT_VERSION='risk-candidates-v1'
 class RiskCandidateRequest(BaseModel):
@@ -101,6 +102,10 @@ def risk_candidates(repo,search,request):
 
 def install_risk_candidate_routes(api,repo,get_search):
     @api.post('/search/risk-candidates')
-    def grouped_candidates(data:RiskCandidateRequest,response:Response):
+    def grouped_candidates(data:RiskCandidateRequest,response:Response,request:Request):
         response.headers['Cache-Control']='no-store'
-        return risk_candidates(repo,get_search(),data)
+        result = risk_candidates(repo,get_search(),data)
+        status = capture_search_evidence(result, getattr(request.state, 'request_id', None))
+        if status != 'disabled':
+            response.headers['X-Search-Evidence-Status'] = status
+        return result
