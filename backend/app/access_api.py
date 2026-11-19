@@ -14,6 +14,7 @@ from .models import StrictModel
 from .errors import DomainError
 from . import tables as business
 from .access_store import users,sessions,notifications,requests
+from .service_permissions import service_admin, assessment_export
 
 
 class Login(StrictModel):
@@ -53,7 +54,7 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
         return resolve_actor(request,available(),team_identity_secret,password_login_enabled,password_login_required)
 
     def admin(user=Depends(actor)):
-        if user['role']!='admin':raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
+        if not service_admin(user):raise DomainError('FORBIDDEN','관리자 권한이 필요합니다.',403)
         return user
 
     def developer(user=Depends(actor)):
@@ -108,14 +109,14 @@ def install_access_routes(api,repo,store,*,team_identity_secret=None,password_lo
         """Role-aware entry contract; authorization remains on every protected route."""
         private(response)
         return {'contract':'workspace-v1','user':user,
-                'permissions':{'assessment_export':not enforce_user_auth or user['role'] in ('admin','developer'),
-                    'admin_overview':user['role']=='admin','manage_users':user['role']=='admin',
-                    'send_reminders':user['role']=='admin','telemetry_export':user['role']=='developer',
+                'permissions':{'assessment_export':not enforce_user_auth or assessment_export(user),
+                    'admin_overview':service_admin(user),'manage_users':service_admin(user),
+                    'send_reminders':service_admin(user),'telemetry_export':user['role']=='developer',
                     'measurement_tools':user['role']=='developer'},
                 'permissions_scope':'role_authorization_only_check_capabilities_for_features',
-                'administrator':{'available':user['role']=='admin','overview_url':'/api/v1/admin/overview' if user['role']=='admin' else None},
+                'administrator':{'available':service_admin(user),'overview_url':'/api/v1/admin/overview' if service_admin(user) else None},
                 'notifications':{'inbox_url':'/api/v1/notifications','events_url':'/api/v1/notifications/events',
-                                 'recipient_directory_url':'/api/v1/admin/users?role=all' if user['role']=='admin' else None,
+                                 'recipient_directory_url':'/api/v1/admin/users?role=all' if service_admin(user) else None,
                                  'delivery':'in_app_and_sse','external_push':False}}
 
     @api.get('/admin/overview')
