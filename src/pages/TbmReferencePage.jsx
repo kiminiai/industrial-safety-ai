@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {mountTbmReference} from '../tbm/reference-controller.mjs';
 import '../styles/tbm-reference.css';
@@ -7,6 +7,7 @@ import '../styles/tbm-reference.css';
 export default function TbmReferencePage() {
     const root = useRef(null);
     const navigate = useNavigate();
+    const [isPreviewReady, setIsPreviewReady] = useState(false);
 
     const stepInfo = [
         {title: '작업조건 확인', number: 1},
@@ -80,24 +81,50 @@ export default function TbmReferencePage() {
         if (!element) return;
 
         if (nextStep === 2 && !validateStep1()) return;
-
         if (!stepInfo[nextStep - 1]) return;
+
+        // 숨겨질 패널 안에 포커스가 남아 있다면 먼저 제거
+        const activeElement = document.activeElement;
+        const activePanel = activeElement?.closest('[data-step-panel]');
+
+        if (
+            activePanel &&
+            Number(activePanel.dataset.stepPanel) !== nextStep
+        ) {
+            activeElement.blur();
+        }
 
         element.dataset.step = String(nextStep);
 
-// 단계 표시 업데이트
+        // 단계 표시 업데이트
         element.querySelectorAll('[data-step-indicator]').forEach((step) => {
-            const isActive = Number(step.dataset.stepIndicator) === nextStep;
+            const isActive =
+                Number(step.dataset.stepIndicator) === nextStep;
+
             step.classList.toggle('active', isActive);
         });
 
+        // 패널 표시 업데이트
         element.querySelectorAll('[data-step-panel]').forEach((panel) => {
-            panel.setAttribute(
-                'aria-hidden',
-                String(Number(panel.dataset.stepPanel) !== nextStep)
-            );
+            const isActive =
+                Number(panel.dataset.stepPanel) === nextStep;
+
+            panel.setAttribute('aria-hidden', String(!isActive));
         });
 
+        // 새 단계 제목으로 포커스 이동
+        const nextPanel = element.querySelector(
+            `[data-step-panel="${nextStep}"]`
+        );
+
+        const heading = nextPanel?.querySelector('h2');
+
+        if (heading) {
+            heading.setAttribute('tabindex', '-1');
+            heading.focus({preventScroll: true});
+        }
+
+        // 콘텐츠 스크롤 초기화
         element.querySelector('.tbm-content')?.scrollTo({
             top: 0,
             behavior: 'smooth',
@@ -108,7 +135,10 @@ export default function TbmReferencePage() {
         const element = root.current;
         if (!element) return;
 
-        const handlePreviewReady = () => goStep(3);
+        const handlePreviewReady = () => {
+            setIsPreviewReady(true);
+            goStep(3);
+        };
 
         const handleFieldChange = (event) => {
             const field = event.target;
@@ -453,6 +483,7 @@ export default function TbmReferencePage() {
                         <button
                             type="button"
                             className="tbm-button tbm-button-primary"
+                            disabled={!isPreviewReady}
                             onClick={() => goStep(3)}
                         >
                             다음 단계 <span>→</span>
