@@ -29,6 +29,14 @@ SAFEMATE_SEARCH_EVIDENCE_DIR=<미리 생성한 로컬 비공개 폴더 절대경
 
 ## 검증
 
+### 읽기 전용 분석 인계
+
+백엔드 디렉터리에서 `python -m scripts.export_search_evidence --telemetry <report.json> --snapshot <원본.json> --output <새 비공개 폴더>`로 실행한다. `--snapshot`은 최대 100개까지 반복 지정한다. 전체 폴더를 임의 검색하거나 최신 결과로 대체하지 않는다. 출력은 기존 비공개 인계 형식을 재사용한 `quality-evidence.json`과 `sha256.json`이며 `private-search-handoff-v1` 계약을 가진다. Git 체크아웃 안에는 출력할 수 없고 기존 출력 폴더를 덮어쓰지 않는다. 네트워크 호출·로그인·DB 쓰기·모델 실행은 없다.
+
+선택한 각 파일의 응답 SHA 및 기존 snapshot_id를 다시 계산해 검증한다. 동일 요청 ID 원본 중복과 잘린/변조된 파일을 거절한다. 선택한 이벤트의 가명 계정·흐름·UI 버전과 수신 시간 범위를 확인한 뒤 정확히 같은 request_id를 대조한다. 한 시도에만 연결되면 `single_event_attempt`, 없으면 `unlinked`, 여러 시도면 `ambiguous`로 표시한다. 후자의 두 상태에는 시도를 임의 지정하지 않는다. 해시 일치는 파일 원저자의 진위·참가자 본인·업무 사실을 증명하지 않아 `snapshot_authenticity_verified=false`와 `participant_identity_verified=false`를 유지한다.
+
+이 인계 추가 후 관련 보존·선택·해시·기간·모호한 연결·기존 내보내기 시험 42개 통과/생략0/실패0. 로컬 JUnit: `output/search-evidence-handoff-1119-tests.xml`. 아래 기존 29/142개와 겹치는 시험이 있으므로 합산하지 않는다. 모두 합성 자료 시험이며 실제 참가자 원본의 수집·채점 완료가 아니다.
+
 신규 보존/기존 입력 검수 시험 29개 통과. E5·후보·근거·권한·공공 링크 회귀 142개 통과/1개 기존 생략/실패0. 두 실행은 겹치는 시험을 포함하므로 합산하지 않는다. E5 실제 그룹 일치에 필요한 별도 분석 환경 조건을 갖추지 않은 1건은 성공으로 계산하지 않는다.
 
 원본 응답/해시/요청 연결 보존·재호출 시 기존 파일 보존·비활성 시 파일 없음·Git/동기화/미설정 경로 거절·기록 실패 시 검색 응답 불변을 합성 자료로 검증한다. 관련 JUnit은 로컬 `output/search-evidence-1119-tests.xml`, 검색 회귀는 `output/search-evidence-1119-regression.xml`에 보관한다. 이전 LangSmith 전체 시험 결과를 이 코드 추가 후 전체 시험 결과로 재사용하지 않는다.
