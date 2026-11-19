@@ -847,235 +847,250 @@ export function mountTbmReference(root) {
                 showCoverageQuestion(data);
             }
 
-            for (const row of [
+            const searchResults = [
                 ...data.results,
                 ...data.general_guides
-            ]) {
-                const card = document.createElement('article');
-                card.className = 'card';
+            ].filter(row => {
+                const title = (row.title || '')
+                    .replace(/\s+/g, '')
+                    .replace(/[·.ㆍ|()[\]-]/g, '');
 
-                const label = document.createElement('label');
-                label.className = 'check';
+                // TBM 교육시간 인정 안내 자료 제외
+                const isTbmEducationTimeGuide =
+                    title.includes('TBM') &&
+                    title.includes('교육시간인정안내');
 
-                const check = document.createElement('input');
-                check.type = 'checkbox';
-                check.className = 'reference';
-                check.value = row.id;
-                check.disabled = !row.selectable;
-
-                check.onchange = () => {
-                    $('preview-help').textContent =
-                        '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
-
-                    stateCounter++;
-                    prepared = false;
-                    previewId = '';
-
-                    $('save').disabled = true;
-
-                    $('preview').disabled =
-                        !root.querySelector('.reference:checked');
-
-                    $('download').classList.add('hidden');
-                };
-
-                label.append(
-                    check,
-                    document.createTextNode(
-                        row.tag + ' · ' + row.kind + ' | ' + row.title
-                    )
-                );
-
-                const meta = document.createElement('p');
-                meta.className = 'meta';
-
-                meta.textContent =
-                    row.publisher +
-                    ' | ' +
-                    (row.published || '발행일 확인 필요') +
-                    ' | PDF ' +
-                    row.page +
-                    '쪽 | ' +
-                    row.license +
-                    '\n' +
-                    row.limitation;
-
-                const link = document.createElement('a');
-                link.href = row.source_url;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                link.textContent = '공식 원문 열기';
-
-                // 공식 원문 내용 접기 / 펼치기
-                const excerptDetails =
-                    document.createElement('details');
-
-                excerptDetails.className = 'tbm-reference-details';
-
-                const excerptSummary =
-                    document.createElement('summary');
-
-                excerptSummary.textContent = '점검표 내용 확인하기';
-
-                const excerpt = document.createElement('pre');
-                excerpt.className = 'tbm-reference-excerpt';
-                excerpt.textContent = row.text;
-
-                excerptDetails.append(excerptSummary, excerpt);
-
-                card.append(
-                    label,
-                    meta,
-                    link,
-                    excerptDetails
-                );
-
-                $('results').append(card);
-            }
-
-            $('preview').disabled = true;
-
-            $('search-feedback').textContent = '';
-
-            $('preview-help').textContent = data.insufficient
-                ? '공통 TBM 자료는 열람용입니다. 교육자료 생성은 위 선택지로 작업방식을 확인해 직접 근거를 찾은 뒤 진행합니다.'
-                : '원문 선택 → 제목·날짜 확인 → 교육자료 생성 → 내용 검토·저장 순서입니다.';
-
-            $('results').scrollIntoView({
-                block: 'start',
-                behavior: 'smooth'
-            });
-        });
-
-    $('preview').onclick = () =>
-        busy($('preview'), async () => {
-            if (!$('date').value) {
-                throw fieldError(
-                    'date',
-                    '교육자료에 표시할 작업 날짜를 입력해 주세요.'
-                );
-            }
-
-            if (!$('title').value.trim()) {
-                throw fieldError(
-                    'title',
-                    '교육자료 제목을 입력해 주세요.'
-                );
-            }
-
-            const stamp = stateCounter;
-
-            feedback(
-                ''
-            );
-
-            const data = await call('preview', payload());
-
-            if (stamp !== stateCounter) {
-                throw Error(
-                    ''
-                );
-            }
-
-            showSourceReview(data);
-
-            previewId = data.preview_id;
-            prepared = data.education_ready === true;
-
-            $('save').disabled = !prepared;
-
-            requestId = crypto.randomUUID();
-
-            feedback(data.notice);
-
-            root.dispatchEvent(
-                new CustomEvent('tbm:preview-ready')
-            );
-            measurement.review();
-        });
-
-    $('save').onclick = () =>
-        busy($('save'), async () => {
-            if (!prepared) {
-                throw Error('먼저 초안을 준비해 주세요.');
-            }
-
-            const data = await call('documents', {
-                ...payload(),
-                preview_id: previewId,
-                reviewed: false,
-                review_text: '',
-                expected_version: version,
-                document_id: documentId,
-                request_id: requestId,
-                measurement_context: measurement.context()
+                return !isTbmEducationTimeGuide;
             });
 
-            measurement.saved();
+                for (const row of searchResults) {
+                    const card = document.createElement('article');
+                    card.className = 'card';
 
-            documentId = data.tbm_id;
-            version = data.version;
+                    const label = document.createElement('label');
+                    label.className = 'check';
 
-            $('saved').textContent =
-                '저장 완료 · 버전 ' +
-                version +
-                ' · ' +
-                documentId;
+                    const check = document.createElement('input');
+                    check.type = 'checkbox';
+                    check.className = 'reference';
+                    check.value = row.id;
+                    check.disabled = !row.selectable;
 
-            $('download').href =
-                apiUrl(
-                    'documents/' +
-                    documentId +
-                    '/export.pptx?version=' +
-                    version
-                );
+                    check.onchange = () => {
+                        $('preview-help').textContent =
+                            '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
 
-            $('download').classList.remove('hidden');
+                        stateCounter++;
+                        prepared = false;
+                        previewId = '';
 
-            requestId = crypto.randomUUID();
+                        $('save').disabled = true;
 
-            feedback(
-                'MySQL 저장 완료. 저장된 버전의 PPTX를 다운로드할 수 있습니다.'
-            );
-        });
+                        $('preview').disabled =
+                            !root.querySelector('.reference:checked');
 
-    call('status')
-        .then(data => {
-            token = data.token;
+                        $('download').classList.add('hidden');
+                    };
 
-            $('status').textContent =
-                '연결됨 · ' +
-                data.database +
-                ' · 공식 문서 ' +
-                data.documents +
-                '건 / 발췌 ' +
-                data.passages +
-                '건 · ' +
-                data.model +
-                ' · ' +
-                (data.intake_prompt_version || data.prompt_version);
-        })
-        .catch(error => feedback(error.message));
+                    label.append(
+                        check,
+                        document.createTextNode(
+                            row.tag + ' · ' + row.kind + ' | ' + row.title
+                        )
+                    );
 
-    return () => {
-        measurement.leave();
-        active = false;
+                    const meta = document.createElement('p');
+                    meta.className = 'meta';
 
-        for (const controller of controllers) {
-            controller.abort();
+                    meta.textContent =
+                        row.publisher +
+                        ' | ' +
+                        (row.published || '발행일 확인 필요') +
+                        ' | PDF ' +
+                        row.page +
+                        '쪽 | ' +
+                        row.license +
+                        '\n' +
+                        row.limitation;
+
+                    const link = document.createElement('a');
+                    link.href = row.source_url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = '공식 원문 열기';
+
+                    // 공식 원문 내용 접기 / 펼치기
+                    const excerptDetails =
+                        document.createElement('details');
+
+                    excerptDetails.className = 'tbm-reference-details';
+
+                    const excerptSummary =
+                        document.createElement('summary');
+
+                    excerptSummary.textContent = '점검표 내용 확인하기';
+
+                    const excerpt = document.createElement('pre');
+                    excerpt.className = 'tbm-reference-excerpt';
+                    excerpt.textContent = row.text;
+
+                    excerptDetails.append(excerptSummary, excerpt);
+
+                    card.append(
+                        label,
+                        meta,
+                        link,
+                        excerptDetails
+                    );
+
+                    $('results').append(card);
+                }
+
+                $('preview').disabled = true;
+
+                $('search-feedback').textContent = '';
+
+                $('preview-help').textContent = data.insufficient
+                    ? '공통 TBM 자료는 열람용입니다. 교육자료 생성은 위 선택지로 작업방식을 확인해 직접 근거를 찾은 뒤 진행합니다.'
+                    : '원문 선택 → 제목·날짜 확인 → 교육자료 생성 → 내용 검토·저장 순서입니다.';
+
+                $('results').scrollIntoView({
+                    block: 'start',
+                    behavior: 'smooth'
+                });
+            }
+        )
+            ;
+
+            $('preview').onclick = () =>
+                busy($('preview'), async () => {
+                    if (!$('date').value) {
+                        throw fieldError(
+                            'date',
+                            '교육자료에 표시할 작업 날짜를 입력해 주세요.'
+                        );
+                    }
+
+                    if (!$('title').value.trim()) {
+                        throw fieldError(
+                            'title',
+                            '교육자료 제목을 입력해 주세요.'
+                        );
+                    }
+
+                    const stamp = stateCounter;
+
+                    feedback(
+                        ''
+                    );
+
+                    const data = await call('preview', payload());
+
+                    if (stamp !== stateCounter) {
+                        throw Error(
+                            ''
+                        );
+                    }
+
+                    showSourceReview(data);
+
+                    previewId = data.preview_id;
+                    prepared = data.education_ready === true;
+
+                    $('save').disabled = !prepared;
+
+                    requestId = crypto.randomUUID();
+
+                    feedback(data.notice);
+
+                    root.dispatchEvent(
+                        new CustomEvent('tbm:preview-ready')
+                    );
+                    measurement.review();
+                });
+
+            $('save').onclick = () =>
+                busy($('save'), async () => {
+                    if (!prepared) {
+                        throw Error('먼저 초안을 준비해 주세요.');
+                    }
+
+                    const data = await call('documents', {
+                        ...payload(),
+                        preview_id: previewId,
+                        reviewed: false,
+                        review_text: '',
+                        expected_version: version,
+                        document_id: documentId,
+                        request_id: requestId,
+                        measurement_context: measurement.context()
+                    });
+
+                    measurement.saved();
+
+                    documentId = data.tbm_id;
+                    version = data.version;
+
+                    $('saved').textContent =
+                        '저장 완료 · 버전 ' +
+                        version +
+                        ' · ' +
+                        documentId;
+
+                    $('download').href =
+                        apiUrl(
+                            'documents/' +
+                            documentId +
+                            '/export.pptx?version=' +
+                            version
+                        );
+
+                    $('download').classList.remove('hidden');
+
+                    requestId = crypto.randomUUID();
+
+                    feedback(
+                        'MySQL 저장 완료. 저장된 버전의 PPTX를 다운로드할 수 있습니다.'
+                    );
+                });
+
+            call('status')
+                .then(data => {
+                    token = data.token;
+
+                    $('status').textContent =
+                        '연결됨 · ' +
+                        data.database +
+                        ' · 공식 문서 ' +
+                        data.documents +
+                        '건 / 발췌 ' +
+                        data.passages +
+                        '건 · ' +
+                        data.model +
+                        ' · ' +
+                        (data.intake_prompt_version || data.prompt_version);
+                })
+                .catch(error => feedback(error.message));
+
+            return () => {
+                measurement.leave();
+                active = false;
+
+                for (const controller of controllers) {
+                    controller.abort();
+                }
+
+                for (const id of intervals) {
+                    clearInterval(id);
+                }
+
+                for (const remove of listeners) {
+                    remove();
+                }
+
+                for (const node of root.querySelectorAll('*')) {
+                    node.onclick = null;
+                    node.onchange = null;
+                }
+            };
         }
-
-        for (const id of intervals) {
-            clearInterval(id);
-        }
-
-        for (const remove of listeners) {
-            remove();
-        }
-
-        for (const node of root.querySelectorAll('*')) {
-            node.onclick = null;
-            node.onchange = null;
-        }
-    };
-}
