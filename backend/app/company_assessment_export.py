@@ -11,7 +11,7 @@ import unicodedata
 import zipfile
 from xml.etree import ElementTree as ET
 
-from .assessment_export import NS, REL_NS, _column, _text, _xml
+from .assessment_export import NS, REL_NS, _column, _text, _xml, _write_package_part
 from .measure_tracking import measure_text
 
 TEMPLATE_PATH = Path(__file__).with_name('templates') / 'assessment-company-form-v1.xlsx'
@@ -221,5 +221,5 @@ def add_company_form(document, review_bytes):
     output = io.BytesIO()
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as result:
         for name, content in parts.items():
-            result.writestr(name, content)
+            _write_package_part(result, name, content)
     return output.getvalue()

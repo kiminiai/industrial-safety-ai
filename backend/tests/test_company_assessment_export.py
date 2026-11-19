@@ -153,3 +153,25 @@ def test_chunk_boundaries_preserve_explicit_and_soft_wraps():
         pieces = _chunks(text, 10)
         assert ''.join(part for part, _ in pieces) == text
         assert max(lines for _, lines in pieces) <= 22
+
+
+def test_saved_version_export_is_identical_across_download_dates(client, assessment_payload, monkeypatch):
+    doc = save(client, assessment_payload)
+    before = copy.deepcopy(doc)
+    monkeypatch.setattr('zipfile.time.localtime', lambda: (2026, 11, 18, 12, 0, 0, 2, 322, -1))
+    first = build_assessment_xlsx(doc)
+    monkeypatch.setattr('zipfile.time.localtime', lambda: (2027, 1, 1, 23, 59, 58, 4, 1, -1))
+    second = build_assessment_xlsx(doc)
+    assert first == second
+    assert doc == before
+    with zipfile.ZipFile(io.BytesIO(second)) as package:
+        assert all(part.date_time == (1980, 1, 1, 0, 0, 0) for part in package.infolist())
+    book = openpyxl.load_workbook(io.BytesIO(second))
+    try:
+        assert book[FORM_SHEET]['B7'].value == doc['tasks'][0]['risk_items'][0]['hazard']
+    finally:
+        book.close()
+    changed = copy.deepcopy(doc)
+    changed['version'] += 1
+    changed['tasks'][0]['risk_items'][0]['hazard'] = '수정된 합성 위험'
+    assert build_assessment_xlsx(changed) != first

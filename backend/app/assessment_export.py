@@ -110,6 +110,15 @@ def build_assessment_xlsx(document: dict) -> bytes:
     return add_company_form(document, _build_review_xlsx(document))
 
 
+def _write_package_part(archive, name, content):
+    """Keep packaging metadata independent of the download time and host OS."""
+    info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.create_system = 0
+    info.external_attr = 0o600 << 16
+    archive.writestr(info, content)
+
+
 def _build_review_xlsx(document: dict) -> bytes:
     """Export one already-read saved snapshot without reads, writes or inference."""
     if document.get('document_state') != 'saved':
@@ -161,5 +170,5 @@ def _build_review_xlsx(document: dict) -> bytes:
             'xl/worksheets/sheet1.xml': _sheet(rows, [22, 34, 26, 34, 34, 16, 38, 18, 15, 18, 15, 20, 28], 6, ('B1:M1', 'A4:M4', 'D5:M5')),
             'xl/worksheets/sheet2.xml': _sheet(check_rows, [34, 50, 80, 10], 3, ('B2:D2',)),
         }.items():
-            z.writestr(name, data)
+            _write_package_part(z, name, data)
     return output.getvalue()
