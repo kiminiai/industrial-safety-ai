@@ -2,6 +2,7 @@
 import asyncio
 import hashlib
 import gzip
+import logging
 from functools import lru_cache
 import json
 import os
@@ -153,6 +154,17 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
             result = await next_call(request)
         except Exception:
             result = JSONResponse({'error': {'code': 'DEMO_ERROR', 'message': '체험 처리에 실패했습니다. 입력을 유지하고 다시 시도해 주세요.'}}, status_code=500)
+        if result.status_code >= 400:
+            request_id = secrets.token_hex(12)
+            logging.getLogger(__name__).warning('public_api_error request_id=%s method=%s path=%s status=%s',
+                request_id, request.method, request.url.path, result.status_code)
+            if 'application/json' not in result.headers.get('content-type', ''):
+                message = {401:'체험 연결이 만료됐습니다. 입력을 보관한 뒤 다시 접속해 주세요.',
+                    403:'체험 연결 또는 요청 권한을 확인할 수 없습니다.',
+                    404:'요청한 체험 자료 또는 API를 찾을 수 없습니다.',
+                    413:'입력 내용이 허용 크기를 초과했습니다.'}.get(result.status_code, '체험 요청을 처리하지 못했습니다.')
+                result = JSONResponse({'error':{'code':f'DEMO_HTTP_{result.status_code}', 'message':message}},status_code=result.status_code)
+            result.headers['X-Request-ID'] = request_id
         if 'Cache-Control' not in result.headers:
             result.headers['Cache-Control'] = 'no-store'
         result.headers.update({'X-Content-Type-Options': 'nosniff',
@@ -260,7 +272,7 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
         permitted = (
             request.method == 'GET' and re.fullmatch(r'(capabilities|search|sites|sites/[A-Za-z0-9_-]+|sources/chunks/[A-Za-z0-9_-]+|assessments|drafts/[A-Za-z0-9_-]+(?:/(?:source-measures|review))?|assessments/[A-Za-z0-9_-]+(?:/(?:export\.(?:xlsx|csv)|checks|revisions(?:/[0-9]+)?|history|measure-review))?)', path)
             or request.method == 'POST' and (path in ('sites', 'drafts', 'assessments', 'assessment-checks', 'search/clarify', 'search/refine', 'search/candidates') or re.fullmatch(r'drafts/[A-Za-z0-9_-]+/assessment-preview', path))
-            or request.method == 'PUT' and re.fullmatch(r'assessments/[A-Za-z0-9_-]+', path))
+            or request.method == 'PUT' and re.fullmatch(r'(?:assessments|sites)/[A-Za-z0-9_-]+', path))
         if not permitted:
             return Response(status_code=404)
         return await dispatch(request, '/api/v1/'+path, 'core')

@@ -107,6 +107,20 @@ def test_existing_ui_bootstrap_and_token_redaction(demo):
     assert 'private-tbm-token' not in status.text
 
 
+def test_site_edit_and_json_errors_match_existing_frontend(demo):
+    headers = enter(demo)
+    site = demo.post('/api/v1/sites', json={'name':'체험 현장'}, headers=headers).json()
+    payload = {'name':'변경한 체험 현장','location':None,'expected_name':site['name'],'expected_location':site['location']}
+    changed = demo.put('/api/v1/sites/'+site['site_id'], json=payload, headers=headers)
+    assert changed.status_code == 200 and changed.json()['name'] == payload['name']
+    bad = demo.post('/api/v1/sites', json={'name':'x'})
+    assert bad.status_code == 403 and bad.json()['error']['code'] == 'DEMO_HTTP_403'
+    assert bad.headers['X-Request-ID']
+    demo.cookies.clear()
+    enter(demo)
+    assert demo.put('/api/v1/sites/'+site['site_id'], json=payload, headers=enter(demo)).status_code == 404
+
+
 def test_original_spa_assets_and_deep_links(tmp_path, monkeypatch):
     for key in ('TEAM_IDENTITY_ENABLED', 'TBM_PREPARATION_ENABLED', 'AUTH_API_ENABLED'):
         monkeypatch.delenv(key, raising=False)
