@@ -22,6 +22,26 @@ def headers(**changes):
     return {'Host':'test-device.test-tailnet.ts.net','Tailscale-User-Login':'member@example.test',**changes}
 
 
+def test_disconnected_upload_never_forwards_partial_mutation(tmp_path, monkeypatch):
+    from starlette.requests import Request, ClientDisconnect
+
+    async def interrupted(self):
+        yield b'{"partial":'
+        raise ClientDisconnect()
+
+    def no_upstream(request):
+        pytest.fail('A disconnected partial body reached the backend')
+
+    app = gateway.make_gateway(settings(tmp_path), transport=httpx.MockTransport(no_upstream))
+    monkeypatch.setattr(Request, 'stream', interrupted)
+    with TestClient(app, client=('127.0.0.1', 1234)) as client:
+        response = client.post('/api/v1/drafts', headers=headers(Origin=PUBLIC), content=b'{}')
+    assert response.status_code == 499
+    assert response.json()['error']['code'] == 'CLIENT_DISCONNECTED'
+    assert response.headers['x-team-request-id']
+    assert KEY not in response.text
+
+
 @pytest.mark.parametrize('changes',[
     {'public_origin':'http://test-device.test-tailnet.ts.net'},
     {'public_origin':'https://external.example'}, {'public_origin':PUBLIC+'/'},

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.requests import ClientDisconnect
 from .release import running_commit
 
 logger = logging.getLogger("safemate.team_gateway")
@@ -166,11 +167,16 @@ def make_gateway(cfg: GatewaySettings, *, transport=None):
     @app.api_route('/health', methods=['GET','HEAD'])
     async def proxy(request: Request, path: str = ''):
         chunks, size = [], 0
-        async for chunk in request.stream():
-            size += len(chunk)
-            if size > MAX_REQUEST:
-                return JSONResponse({'error':{'code':'REQUEST_TOO_LARGE'}},status_code=413)
-            chunks.append(chunk)
+        try:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_REQUEST:
+                    return JSONResponse({'error':{'code':'REQUEST_TOO_LARGE'}},status_code=413)
+                chunks.append(chunk)
+        except ClientDisconnect:
+            # No complete body exists: never forward a partial mutation upstream.
+            return JSONResponse({'error':{'code':'CLIENT_DISCONNECTED',
+                'message':'요청 전송 중 연결이 종료됐습니다. 입력과 요청 키를 유지하세요.'}},status_code=499)
         headers = {'X-Project-Key':cfg.project_key}
         for name in ('content-type','idempotency-key','authorization','last-event-id'):
             if name in request.headers: headers[name] = request.headers[name]
