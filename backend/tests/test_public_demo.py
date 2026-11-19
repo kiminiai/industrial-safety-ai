@@ -49,6 +49,7 @@ def save(client, headers):
 def test_anonymous_entry_no_login_and_sample_search_save_download(demo):
     assert demo.get('/').status_code == 200
     assert demo.get('/health').json()['login_required'] is False
+    assert demo.get('/health',headers={'Host':'127.0.0.1:8093'}).status_code == 200
     headers = enter(demo)
     search = demo.get('/api/v1/search', params={'q': '지게차 화물 운반', 'limit': 5})
     assert search.status_code == 200 and search.json()['items']

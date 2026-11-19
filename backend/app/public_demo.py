@@ -136,7 +136,7 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
 
     @app.middleware('http')
     async def boundary(request, next_call):
-        if request.headers.get('host') not in (parsed.netloc, '127.0.0.1:8090', 'localhost:8090'):
+        if request.headers.get('host') not in {parsed.netloc, *(f'{host}:{port}' for host in ('127.0.0.1','localhost') for port in range(8090,8099))}:
             return Response('Unknown demo host', status_code=403)
         if request.method not in ('GET', 'POST', 'PUT'):
             return Response(status_code=405)

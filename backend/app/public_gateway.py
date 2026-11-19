@@ -54,7 +54,7 @@ def create_gateway(registry, transport=None):
         if request.headers.get('host') not in ('127.0.0.1:8099', urlsplit(config['origin']).netloc):
             return Response(status_code=403)
         try:
-            result = await app.state.client.get(config['releases'][config['active']]['url']+'/health', timeout=4)
+            result = await app.state.client.get(config['releases'][config['active']]['url']+'/health',headers={'Host':urlsplit(config['origin']).netloc}, timeout=4)
             ready = result.status_code == 200 and result.json().get('environment') == 'isolated-public-demo'
         except (httpx.HTTPError, ValueError):
             ready = False
