@@ -302,6 +302,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             'review_text':proposal_text,'notice':'작업별 교육 근거가 부족합니다. 장비·작업 단계에 대한 추가 질문에 답하거나 검증된 작업자료를 보완해 주세요.' if not lesson['ready'] else '사고 상황·확인사항·작업방법·질문을 근거에 연결했습니다. 현장 담당자가 적용성을 검토한 뒤 사용하세요.'}
 
     @api.post('/api/documents')
+    @trace_stage("tbm.reference.save")
     def save(data: Save):
         with engine.connect() as conn:
             raw_prepared=conn.execute(select(prepared_table.c.snapshot).where(prepared_table.c.id==data.preview_id)).scalar_one_or_none()
