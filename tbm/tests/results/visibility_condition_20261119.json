@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "isolated_mysql": true,
+  "production_business_writes": false,
+  "production_deployed": false,
+  "selected_reported_action": "156775997-p4-action10",
+  "controlled_action_selection": true,
+  "real_model_calls": 3,
+  "automatic_audit_supported": true,
+  "source_instruction_preserved": true,
+  "saved_revision_readback": true,
+  "save_retry_identical": true,
+  "pptx_slides": 5,
+  "pptx_images": 1,
+  "pptx_text_matches_saved": true,
+  "source_condition_action_ids": [
+    "156775997-p4-action10"
+  ],
+  "lesson_version": "tbm-rag-composition-v15-source-conditions",
+  "reviewed": false,
+  "meeting_completed": false,
+  "test_database_removed": true,
+  "test_user_removed": true
+}

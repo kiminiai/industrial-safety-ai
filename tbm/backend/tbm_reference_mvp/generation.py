@@ -5,7 +5,7 @@ from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from .intake import equipment_tags
 from .retrieval import tokens
 
-VERSION='tbm-rag-composition-v14-source-coverage'
+VERSION='tbm-rag-composition-v15-source-conditions'
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid')
 def prose_pattern(minimum,maximum):
     # llama.cpp's schema grammar uses pattern instead of min/maxLength: bound both.
@@ -142,6 +142,21 @@ def scenario_sentence(condition,consequence):
     if re.search(r'(?:다|요)$',consequence):consequence+='.'
     return condition+', '+consequence
 
+
+def source_condition_candidates(action):
+    """Hypothetical violations directly derived from explicit source instructions.
+
+    Never convert an arbitrary model noun into a claim about the actual site.
+    For this compound loading instruction, let the model select one explicit
+    condition; the consequence still goes through validation and model audit.
+    """
+    if re.search(r'시야를\s*가리지',action):
+        choices=['적재물이 운전자의 시야를 가리는 경우']
+        if re.search(r'한쪽으로\s*치우치지|편중되지',action):
+            choices.append('화물을 한쪽으로 치우쳐 적재한 경우')
+        return choices
+    return []
+
 def onsite_question(target):
     target=target.strip().rstrip('.?')
     if re.search(r'[?!]|(?:니다|나요|세요|경우|때)$',target):raise ValueError('check_target은 질문이나 조건절이 아닌 구체적인 확인 대상 명사구여야 합니다.')
@@ -179,7 +194,7 @@ def validate(comp,work,refs):
                 or re.search(r'안전.{0,20}(?:위협|저해|확보되지)',c.scenario)
                 or re.search(r'신체\s*상태가\s*악화|허용\s*하중.{0,12}(?:넘|초과)',c.scenario)
                 or (re.search(r'면|경우|때',c.scenario)
-                    and re.search(r'수\s*없|(?:안전|확인|준수|알).{0,30}(?:없|못|어렵)',c.scenario))
+                    and re.search(r'수\s*없|(?:안전|확인|준수|알).{0,30}(?:없|못|어렵|어려(?:워|운|움|울))',c.scenario))
                 or (ref.get('tag')=='배터리충전' and re.search(r'면|경우|때',c.scenario)
                     and re.search(r'안전.{0,24}어려',c.scenario))
                 or (re.search(r'최대\s*적재\s*하중|허용하중|정격하중',ref['text'])
@@ -262,6 +277,8 @@ async def compose_one(provider,work,action_id,action,ref):
     schema['properties']['check_target']['enum']=source_check_targets(action['text'])
     consequences=bounded_consequences(action['text'])
     if consequences:schema['properties']['consequence']['enum']=consequences
+    conditions=source_condition_candidates(action['text'])
+    if conditions:schema['properties']['unsafe_condition']['enum']=conditions
     # Decoder character masks corrupted Korean subwords. Enforce these rules
     # after parsing while retaining native JSON types and field requirements.
     for definition in schema['properties'].values():
@@ -278,6 +295,7 @@ async def compose_one(provider,work,action_id,action,ref):
                 '조건절만 쓰거나 있음, 없음, 않음 같은 명사형으로 끝내지 마세요. '
                 '예방행동을 하지 않는 조건을 위험과 연결하고, 예방행동 자체를 위험 원인으로 뒤집지 마세요. '
                 'source_risk_scope에 명시한 설명 범위를 지키세요. consequence_candidates가 있으면 consequence는 그 후보 중 하나를 그대로 선택하세요. '
+                'unsafe_condition_candidates가 있으면 unsafe_condition은 그 조건절 후보 하나를 그대로 선택하세요. 명사구로 줄이거나 부정을 뒤집지 마세요. '
                 '원문의 조건과 직접 연결되는 위험만 설명하고 원문에 없는 기계 파손이나 사고 메커니즘을 만들지 마세요. '
                 '일반적인 신체 부담 수칙에서 골절·마비·디스크·척추 손상 같은 진단이나 중상을 추측하지 마세요. '
                 'check_target은 주어진 후보 중 오늘 작업에서 확인할 대상 하나를 선택하세요. 원문 수칙에서 도출한 검토 대상입니다. '
@@ -286,6 +304,7 @@ async def compose_one(provider,work,action_id,action,ref):
                 {'task':'draft_work_briefing_card','confirmed_work':focused_work,'selected_actions':selected,
                  'check_target_candidates':source_check_targets(action['text']),'source_risk_scope':source_risk_scope(action['text']),
                  'consequence_candidates':consequences,
+                 'unsafe_condition_candidates':conditions,
                  'previous_errors':errors,'previous_attempt':previous},schema)
             candidate=json.loads(raw)
             for key in ('stage','unsafe_condition','consequence','check_target'):
@@ -294,6 +313,8 @@ async def compose_one(provider,work,action_id,action,ref):
             if any(isinstance(v,str) and any(c.isdecimal() for c in v) for v in generated):
                 raise ValueError('수치 기준을 새로 만들지 마세요. 수치 대신 확인할 항목만 작성하세요.')
             proposal=ProseCard.model_validate(candidate)
+            if conditions and proposal.unsafe_condition not in conditions:
+                raise ValueError('원문에서 도출한 조건절 후보를 그대로 선택하세요. 명사구나 새로운 현장 조건으로 바꾸지 마세요.')
             if consequences and proposal.consequence not in consequences:raise ValueError('원문에서 도출한 결과 설명 후보를 선택하세요. 새 사고유형을 만들지 마세요.')
             comp=assemble_source_bound(ProseComposition(cards=[proposal],missing_information=[]),selected)
             validate(comp,work,[ref])
@@ -355,11 +376,13 @@ async def compose_lesson(provider,work,references):
         card,check,used=await compose_one(provider,work,action_id,action,catalog[action['reference_id']])
         check['card_index']=len(cards);cards.append(card);checks.append(check);attempts.append(used)
     bounded_ids=[key for key in selection.action_ids if bounded_consequences(actions[key]['text'])]
+    condition_ids=[key for key in selection.action_ids if source_condition_candidates(actions[key]['text'])]
     return {'version':VERSION,'ready':True,'cards':cards,'sections':sections(cards),
         'generation':'llm_grounded_composition','model':provider.model,'missing_information':[],
         'method_origin':'LLM selects source action IDs; server attaches exact instructions',
         'prose_action_ids':selection.action_ids,'generated_fields':['stage','scenario'],
         'selected_fields':['source_actions','question_topic']+(['bounded_consequence'] if bounded_ids else []),
         'bounded_consequence_action_ids':bounded_ids,
-        'field_origins':{'stage':'model','scenario':'model_condition_and_source_bounded_or_model_consequence','consequence':'source_derived_candidate_selection_for_bounded_action_ids_else_model','question':'model_selected_source_check_target_with_service_grammar'},
+        'source_condition_action_ids':condition_ids,
+        'field_origins':{'stage':'model','scenario':'model_condition_and_source_bounded_or_model_consequence','unsafe_condition':'source_derived_candidate_selection_for_listed_action_ids_else_model','consequence':'source_derived_candidate_selection_for_bounded_action_ids_else_model','question':'model_selected_source_check_target_with_service_grammar'},
         'automatic_audit':{'checks':checks},'expert_validated':False,'attempts':max(attempts),'card_attempts':attempts}
