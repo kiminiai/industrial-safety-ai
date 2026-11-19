@@ -1,3 +1,5 @@
+from .private_tracing import trace_stage, configure_from_env, shutdown
+from contextlib import asynccontextmanager
 """Small independent TBM API with immutable reviewed revisions and local-only model."""
 import hashlib
 import io
@@ -101,7 +103,14 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         if hashlib.sha256(row['text'].encode()).hexdigest() != row['text_sha256']:
             raise ValueError('Source text hash mismatch')
     provider = provider or configured_model()
-    api = FastAPI(title='TBM 공식자료 검토 MVP', version='0.1.0')
+    @asynccontextmanager
+    async def lifespan(api):
+        configure_from_env()
+        try:
+            yield
+        finally:
+            shutdown()
+    api = FastAPI(title='TBM 공식자료 검토 MVP', version='0.1.0', lifespan=lifespan)
     runtime_code_sha256=hashlib.sha256(b''.join(Path(__file__).with_name(name).read_bytes() for name in ('service.py','intake.py','lesson.py','ppt_layout.py','visuals.py','generation.py','retrieval.py','model.py'))).hexdigest()
     token = secrets.token_urlsafe(32)
     team_host=(team_host or os.environ.get('TBM_TEAM_HOST','')).strip().lower()
@@ -191,6 +200,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             generation_mode='공식 원문 + 근거 연결 LLM 제안 + 사용자 편집', meeting_completed=False)
 
     @api.post('/api/conditions')
+    @trace_stage("tbm.reference.input")
     async def conditions(data: Conditions):
         try:
             raw = await provider.json_chat(PROMPT, {'message': data.message, 'field_labels': LABELS}, Suggestions.model_json_schema())
@@ -203,6 +213,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         return dict(proposals=valid, model=provider.model, prompt_version=PROMPT_VERSION, requires_confirmation=True)
 
     @api.post('/api/intake')
+    @trace_stage("tbm.reference.input")
     async def intake(data:IntakeRequest):
         ask_equipment_name=False
         if data.message is not None:
@@ -249,6 +260,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         return {**value,'turn_id':turn_id}
 
     @api.post('/api/search')
+    @trace_stage("tbm.reference.search")
     def search(data: Search):
         rows=retrieve(data.work_text,sources)
         specific=bool(rows)
@@ -266,6 +278,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
                 'resources':resource_catalog(),'notice':'원문 링크와 생성 허용 본문을 구분합니다. 링크만 있는 자료는 생성 근거로 자동 사용하지 않습니다.'}
 
     @api.post('/api/preview')
+    @trace_stage("tbm.reference.preview")
     async def preview(data: Preview):
         content=draft(data)
         general_only=all(r['kind']=='진행기준' for r in content['references'])

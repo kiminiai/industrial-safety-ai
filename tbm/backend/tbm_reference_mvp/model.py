@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """Isolated authenticated loopback llama.cpp client; never uses analyst prompts."""
 import json
 import os
@@ -23,6 +24,7 @@ class TBMModel:
         parts=urlsplit(self.endpoint)
         if parts.scheme!='http' or parts.hostname!='127.0.0.1' or parts.port not in (8052,8054) or parts.path!='/v1/chat/completions' or parts.query or parts.fragment or parts.username or parts.password:
             raise ValueError('Only the dedicated local TBM model ports are allowed')
+    @trace_stage("tbm.reference.model")
     async def json_chat(self, system, context, schema):
         key=Path(os.environ['TBM_MVP_MODEL_KEY_FILE']).read_text(encoding='utf-8').strip()
         async with httpx.AsyncClient(timeout=300,trust_env=False,follow_redirects=False) as client:
@@ -45,6 +47,7 @@ class LocalOllamaModel:
         if (parts.scheme!='http' or parts.hostname!='127.0.0.1' or parts.port not in (18001,11434)
             or parts.path!='/api/chat' or parts.query or parts.fragment or parts.username or parts.password):
             raise ValueError('Dedicated local Ollama endpoint required')
+    @trace_stage("tbm.reference.model")
     async def json_chat(self,system,context,schema):
         async with httpx.AsyncClient(timeout=240,trust_env=False,follow_redirects=False) as client:
             result=await client.post(self.endpoint,json={'model':self.model,'stream':False,'format':schema,
