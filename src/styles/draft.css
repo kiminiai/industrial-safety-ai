@@ -2271,3 +2271,45 @@
     line-height: 1.7;
     overflow-wrap: anywhere;
 }
+
+.risk-substep-actions {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+/* 버튼 영역의 정중앙에 고정 */
+.risk-substep-indicator {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.risk-substep-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.risk-substep-dots span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #d1d5db;
+    transition: all 0.2s ease;
+}
+
+.risk-substep-dots span.active {
+    width: 8px;
+    height: 8px;
+    background: #47505a;
+}

@@ -362,12 +362,10 @@ export default function AssessmentDraftPage() {
     return (
         <div className="assessment-input-page">
 
-            {/* 페이지 제목 */}
             <div className="draft-heading">
                 <h2>안전조치 및 위험 수준 설정</h2>
             </div>
 
-            {/* 전체 2단계 진행 표시 */}
             <div className="assessment-step-indicator">
 
                 <div className={`assessment-step ${
@@ -623,19 +621,6 @@ export default function AssessmentDraftPage() {
 
                                                 {/* 위험요인별 내부 단계 표시 */}
 
-                                                {/* 위험요인별 내부 단계 표시 */}
-                                                <div className="risk-substep-indicator">
-
-                                                    <div className="risk-substep-progress">
-                                                        <span className={riskStep >= 1 ? 'active' : ''}/>
-                                                        <span className={riskStep >= 2 ? 'active' : ''}/>
-                                                    </div>
-
-                                                    <div className="risk-substep-info">
-                                                    </div>
-
-                                                </div>
-
                                                 {/* 위험요인별 1단계 */}
                                                 {riskStep === 1 && (
                                                     <>
@@ -826,8 +811,6 @@ export default function AssessmentDraftPage() {
                                                 )}
 
                                                 {/* 위험요인 내부 단계 이동 */}
-
-                                                {/* 위험요인 내부 단계 이동 */}
                                                 <div className="risk-substep-actions">
 
                                                     <button
@@ -838,6 +821,14 @@ export default function AssessmentDraftPage() {
                                                     >
                                                         이전 단계
                                                     </button>
+
+                                                    <div className="risk-substep-indicator">
+                                                    <div className="risk-substep-dots">
+                                                        <span className={riskStep === 1 ? 'active' : ''}/>
+                                                        <span className={riskStep === 2 ? 'active' : ''}/>
+                                                    </div>
+                                                </div>
+
 
                                                     <button
                                                         type="button"
