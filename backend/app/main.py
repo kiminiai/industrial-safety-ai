@@ -1,3 +1,4 @@
+from . import private_tracing
 from .service_permissions import assessment_export as can_export_assessment
 '''MySQL-backed single-team development API. No unapproved data transmission.'''
 import os
@@ -125,6 +126,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
     async def lifespan(app):
         nonlocal search, observations_enabled
         try:
+            private_tracing.configure_from_env()
             if access_store is not None:access_store.check_ready()
             if db.is_test: db.initialize()
             else: db.check_ready(deep=True)
@@ -136,6 +138,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
             app.state.search_provider=search
             yield
         finally:
+            private_tracing.shutdown()
             if owns_db: db.close()
             if owns_access:access_store.engine.dispose()
     app=FastAPI(title='위험성평가 작성 지원 API',version='0.8.0',lifespan=lifespan,
@@ -356,6 +359,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return Response(payload,media_type='text/csv',headers={
             'Cache-Control':'no-store','Content-Disposition':'attachment; filename="draft-quality-review.csv"'})
     @api.post('/drafts/{run_id}/assessment-preview',response_model=AssessmentPreview)
+    @private_tracing.trace_stage("assessment.preview")
     def assessment_preview(run_id:str,data:PreviewRequest,response:Response):
         run = repo.draft_run(run_id)
         repo.require_site(data.site_id)
@@ -367,6 +371,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return check_assessment(data)
 
     @api.post('/assessments',status_code=201)
+    @private_tracing.trace_stage("assessment.save")
     def create_assessment(data:AssessmentInput,response:Response,key:str=Depends(idempotency)):
         result = repo.save(data,key)
         attach_check_headers(response,result)

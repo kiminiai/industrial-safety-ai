@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """Read-only, verbatim input proposals for the assessment's site and task fields."""
 import asyncio
 import hashlib
@@ -71,6 +72,7 @@ def available(provider):
 
 def install_work_input(api, provider, semaphore, *, enabled, timeout_seconds):
     @api.post('/work-input/preview')
+    @trace_stage("work.input")
     async def preview(data: InputRequest, response: Response):
         response.headers['Cache-Control'] = 'no-store'
         if not enabled:

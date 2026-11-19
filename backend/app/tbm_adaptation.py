@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """Interpret a format request locally. Render site facts only from the saved TBM revision."""
 from typing import Literal
 
@@ -104,6 +105,7 @@ def render_sections(doc, actions):
 
 def install_adaptation(api, tbm, provider, semaphore, *, enabled):
     @api.post('/tbm/preparations/{tbm_id}/education/adapt-preview')
+    @trace_stage("tbm.adapt")
     async def preview(tbm_id: str, data: AdaptRequest, response: Response):
         response.headers['Cache-Control'] = 'no-store'
         if not enabled:

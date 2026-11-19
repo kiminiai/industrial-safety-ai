@@ -1,3 +1,4 @@
+from .private_tracing import trace_stage
 """Grounded draft orchestration, durable request deduplication and fail-closed egress."""
 import asyncio
 import hashlib
@@ -80,6 +81,7 @@ class DraftService:
             c.execute(update(t.ai_runs).where(t.ai_runs.c.run_id==run_id,t.ai_runs.c.status=='running')
                 .values(status='failed',error_code=code,elapsed_ms=(time.perf_counter()-start)*1000))
 
+    @trace_stage("assessment.generate")
     async def generate(self,request,request_key=None):
         digest=hashlib.sha256(dump(request.model_dump(mode='json')).encode()).hexdigest()
         previous=await self._io(self._lookup_request,request_key,digest)
