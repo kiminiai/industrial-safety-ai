@@ -73,9 +73,12 @@ class Guest:
     lock: object = field(default_factory=asyncio.Lock)
 
 
-def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=time.time, max_sessions=30):
+def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=time.time, max_sessions=30, frontend_dir=None):
     root = Path(root).resolve()
     root.mkdir(parents=True, exist_ok=True)
+    frontend = Path(frontend_dir).resolve(strict=True) if frontend_dir else ASSETS
+    if not (frontend/'index.html').is_file():
+        raise ValueError('Built SafeMate frontend index required')
     parsed = urlsplit(origin)
     if parsed.scheme != 'https' or not parsed.hostname or parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
         raise ValueError('Explicit credential-free HTTPS demo origin required')
@@ -124,18 +127,19 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
             result = JSONResponse({'error': {'code': 'DEMO_ERROR', 'message': '체험 처리에 실패했습니다. 입력을 유지하고 다시 시도해 주세요.'}}, status_code=500)
         result.headers.update({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
             'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer',
-            'Content-Security-Policy': "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"})
+            'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"})
         return result
 
     @app.get('/')
     async def index():
-        return FileResponse(ASSETS/'index.html')
+        return FileResponse(frontend/'index.html')
 
-    @app.get('/assets/{name}')
+    @app.get('/assets/{name:path}')
     async def asset(name: str):
-        if name not in ('demo.js', 'demo.css'):
+        path = (frontend/'assets'/name).resolve() if frontend_dir else (ASSETS/name).resolve()
+        if not path.is_relative_to(frontend) or not path.is_file() or path.suffix not in ('.js','.css','.png','.svg','.jpg','.webp','.woff2'):
             return Response(status_code=404)
-        return FileResponse(ASSETS/name)
+        return FileResponse(path)
 
     @app.get('/health')
     async def health():
@@ -187,7 +191,7 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
         if request.method != 'GET' and not secrets.compare_digest(request.headers.get('x-demo-token', ''), guest.csrf):
             return Response(status_code=403)
         guest.calls += 1
-        if guest.calls > 250:
+        if guest.calls > 1500:
             return JSONResponse({'error': {'message': '체험 요청 한도에 도달했습니다.'}}, status_code=429)
         size = 0
         parts = []
@@ -207,6 +211,10 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
             app = guest.core if target == 'core' else guest.tbm
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://127.0.0.1', timeout=420) as client:
                 reply = await client.request(request.method, path, params=request.query_params, headers=headers, content=b''.join(parts))
+            if target == 'tbm' and path == '/api/status' and reply.status_code == 200:
+                status = reply.json()
+                status['token'] = guest.csrf
+                return JSONResponse(status)
             return Response(reply.content, status_code=reply.status_code,
                 headers={k: v for k, v in reply.headers.items() if k.lower() in ('content-type', 'content-disposition', 'retry-after')})
         async with guest.lock:
@@ -221,9 +229,14 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
 
     @app.api_route('/api/v1/{path:path}', methods=['GET', 'POST', 'PUT'])
     async def core_proxy(path: str, request: Request):
+        if path == 'notifications' and request.method == 'GET':
+            guest = sessions.get(request.cookies.get(COOKIE))
+            if not guest or clock()-guest.created >= TTL:
+                return Response(status_code=401)
+            return JSONResponse({'items': [], 'total': 0, 'offset': 0, 'unread_count': 0})
         permitted = (
-            request.method == 'GET' and re.fullmatch(r'(search|sites|assessments|drafts/[A-Za-z0-9_-]+|assessments/[A-Za-z0-9_-]+(?:/export\.(?:xlsx|csv))?)', path)
-            or request.method == 'POST' and path in ('sites', 'drafts', 'assessments')
+            request.method == 'GET' and re.fullmatch(r'(capabilities|search|sites|sites/[A-Za-z0-9_-]+|sources/chunks/[A-Za-z0-9_-]+|assessments|drafts/[A-Za-z0-9_-]+(?:/(?:source-measures|review))?|assessments/[A-Za-z0-9_-]+(?:/(?:export\.(?:xlsx|csv)|checks|revisions(?:/[0-9]+)?|history|measure-review))?)', path)
+            or request.method == 'POST' and (path in ('sites', 'drafts', 'assessments', 'assessment-checks', 'search/clarify', 'search/refine', 'search/candidates') or re.fullmatch(r'drafts/[A-Za-z0-9_-]+/assessment-preview', path))
             or request.method == 'PUT' and re.fullmatch(r'assessments/[A-Za-z0-9_-]+', path))
         if not permitted:
             return Response(status_code=404)
@@ -231,10 +244,21 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
 
     @app.api_route('/tbm/api/{path:path}', methods=['GET', 'POST'])
     async def tbm_proxy(path: str, request: Request):
-        permitted = (request.method == 'POST' and path in ('search', 'preview', 'documents')
-            or request.method == 'GET' and re.fullmatch(r'(documents/[A-Za-z0-9_-]+(?:/export\.pptx)?|visuals/[a-z_]+\.png)', path))
+        permitted = (request.method == 'POST' and (path in ('search', 'preview', 'documents', 'intake', 'conditions') or re.fullmatch(r'documents/[A-Za-z0-9_-]+/(?:archive|restore)', path))
+            or request.method == 'GET' and re.fullmatch(r'(status|source-catalog|documents|documents/[A-Za-z0-9_-]+(?:/(?:export\.pptx|measurement-context))?|visuals/[a-z_]+\.png)', path))
         if not permitted:
             return Response(status_code=404)
         return await dispatch(request, '/api/'+path, 'tbm')
+
+    @app.get('/ready')
+    async def ready():
+        return {'status': 'ready'}
+
+    # Explicit SPA routes only: unknown /api and private service paths stay 404.
+    @app.get('/{path:path}')
+    async def spa(path: str):
+        if frontend_dir and (path in ('homepage','assessment/new','assessment/draft','assessment/confirm','assessments','tbm','tbm-management') or re.fullmatch(r'assessments/[A-Za-z0-9_-]+/(?:history|reviews/[0-9]+)', path)):
+            return FileResponse(frontend/'index.html')
+        return Response(status_code=404)
 
     return app

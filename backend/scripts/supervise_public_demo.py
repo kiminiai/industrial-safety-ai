@@ -19,6 +19,10 @@ def read_config(path):
         raise ValueError('Unexpected demo origin')
     for key in ('python', 'backend', 'tbm', 'tbm_key_file', 'tailscale', 'storage', 'output'):
         data[key] = Path(data[key]).resolve()
+    if data.get('frontend'):
+        data['frontend'] = Path(data['frontend']).resolve(strict=True)
+        if not (data['frontend']/'index.html').is_file():
+            raise ValueError('Built existing frontend required')
     if (not data['python'].is_file() or not data['tailscale'].is_file()
             or not data['tbm_key_file'].is_file()
             or not (data['backend']/'scripts/start_public_demo.py').is_file()
@@ -90,6 +94,8 @@ def start_child(config):
     args = [str(config['python']), '-X', 'utf8', '-m', 'scripts.start_public_demo',
         '--root', str(config['storage']), '--origin', config['origin'],
         '--tbm-checkout', str(config['tbm']), '--tbm-key-file', str(config['tbm_key_file'])]
+    if config.get('frontend'):
+        args += ['--frontend-dir', str(config['frontend'])]
     with (config['output']/'autostart-server.log').open('ab') as log:
         child = subprocess.Popen(args, cwd=config['backend'], env={**os.environ, 'PYTHONUTF8': '1'},
             stdin=subprocess.DEVNULL, stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)

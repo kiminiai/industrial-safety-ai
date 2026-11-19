@@ -78,8 +78,8 @@ def test_production_identity_environment_is_refused(tmp_path, monkeypatch):
         create_demo(root=tmp_path, origin=ORIGIN)
 
 
-@pytest.mark.parametrize('path', ['/api/v1/admin/users', '/api/v1/auth/login', '/api/v1/notifications',
-    '/api/v1/telemetry/events', '/docs', '/tbm/api/status', '/tbm/api/source-catalog', '/service-release'])
+@pytest.mark.parametrize('path', ['/api/v1/admin/users', '/api/v1/auth/login',
+    '/api/v1/telemetry/events', '/docs', '/service-release'])
 def test_management_and_internal_routes_not_public(demo, path):
     enter(demo)
     assert demo.get(path).status_code == 404
@@ -92,6 +92,35 @@ def test_csrf_host_and_session_checks(demo):
     assert demo.post('/api/v1/sites', json={'name': 'x'}).status_code == 403
     assert demo.get('/health', headers={'Host': 'evil.example'}).status_code == 403
     assert demo.post('/api/v1/sites', headers=headers, json={'name': '합성'}).status_code == 201
+
+
+def test_existing_ui_bootstrap_and_token_redaction(demo):
+    assert demo.get('/api/v1/capabilities').status_code == 401
+    assert demo.get('/api/v1/notifications').status_code == 401
+    headers = enter(demo)
+    assert demo.get('/ready').json()['status'] == 'ready'
+    assert demo.get('/api/v1/capabilities').json()['model_connected'] is True
+    assert demo.get('/api/v1/notifications').json()['items'] == []
+    status = demo.get('/tbm/api/status')
+    assert status.status_code == 200
+    assert status.json()['token'] == headers['X-Demo-Token']
+    assert 'private-tbm-token' not in status.text
+
+
+def test_original_spa_assets_and_deep_links(tmp_path, monkeypatch):
+    for key in ('TEAM_IDENTITY_ENABLED', 'TBM_PREPARATION_ENABLED', 'AUTH_API_ENABLED'):
+        monkeypatch.delenv(key, raising=False)
+    ui = tmp_path/'dist'
+    (ui/'assets').mkdir(parents=True)
+    (ui/'index.html').write_text('<title>SafeMate</title><div id="root"></div>')
+    (ui/'assets'/'index-abc.js').write_text('console.log("existing React app")')
+    app = create_demo(root=tmp_path/'data', origin=ORIGIN, frontend_dir=ui)
+    with TestClient(app, base_url=ORIGIN) as client:
+        for route in ('/', '/homepage', '/assessment/new', '/tbm', '/tbm-management', '/assessments'):
+            assert client.get(route).text == (ui/'index.html').read_text()
+        assert client.get('/assets/index-abc.js').status_code == 200
+        for route in ('/private-config.json','/api/not-public','/assets/../index.html'):
+            assert client.get(route).status_code == 404
 
 
 def test_capacity_and_expiry_are_enforced(tmp_path):

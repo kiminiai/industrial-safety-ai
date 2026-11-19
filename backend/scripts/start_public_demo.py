@@ -17,6 +17,7 @@ def main():
     p.add_argument('--origin', required=True)
     p.add_argument('--tbm-checkout', type=Path, required=True)
     p.add_argument('--tbm-key-file', type=Path, required=True)
+    p.add_argument('--frontend-dir', type=Path)
     args = p.parse_args()
     tbm = args.tbm_checkout.resolve(strict=True)
     if not (tbm/'backend/tbm_reference_mvp/service.py').is_file() or not args.tbm_key_file.is_file():
@@ -34,7 +35,7 @@ def main():
         model = c.get('http://127.0.0.1:8062/v1/models').json()['data'][0]['id']
     provider = LocalChatProvider(base_url='http://127.0.0.1:8062/v1', model=model,
         egress_reviewed=True, timeout=180, max_tokens=1600, structured_schema=True)
-    app = create_demo(root=args.root, origin=args.origin, draft_provider=provider)
+    app = create_demo(root=args.root, origin=args.origin, draft_provider=provider, frontend_dir=args.frontend_dir)
     uvicorn.run(app, host='127.0.0.1', port=8090, access_log=False)
 
 
