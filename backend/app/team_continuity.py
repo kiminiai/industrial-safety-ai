@@ -1,0 +1,58 @@
+"""Private team handover. Existing API and TBM requests are never restarted."""
+from contextlib import asynccontextmanager
+import secrets
+import httpx
+from fastapi import FastAPI,Request
+from fastapi.responses import Response,JSONResponse
+
+HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','upgrade','content-length'}
+
+def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None):
+    if old!='http://127.0.0.1:8040' or new!='http://127.0.0.1:8041':raise ValueError('Private team workers only')
+    @asynccontextmanager
+    async def lifespan(app):
+        async with httpx.AsyncClient(trust_env=False,timeout=460,transport=transport,follow_redirects=False) as client:
+            app.state.client=client
+            yield
+    app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
+    @app.get('/team-continuity-health')
+    async def health(request:Request):
+        if request.headers.get('host')!='127.0.0.1:8042':return Response(status_code=404)
+        for url in (old,new):
+            try:
+                reply=await app.state.client.get(url+'/tbm/api/status',timeout=5)
+                if reply.status_code!=200 or reply.json().get('database')!='mysql':raise ValueError('not ready')
+            except (httpx.HTTPError,ValueError):return JSONResponse({'status':'not_ready'},status_code=503)
+        return {'status':'ready','environment':'private-team-continuity'}
+    @app.api_route('/{path:path}',methods=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'])
+    async def proxy(path:str,request:Request):
+        # Keep identity, origin and password authentication enforcement in the
+        # existing workers; do not forge a Tailscale identity or project key.
+        target=old if path.startswith('api/') or path in ('ready','health') else new
+        if path.startswith('tbm/api/'):
+            target=new
+            token=request.headers.get('x-tbm-token','')
+            if token:
+                try:
+                    status=await app.state.client.get(old+'/tbm/api/status',timeout=5)
+                    previous=status.json().get('token','') if status.status_code==200 else ''
+                    if previous and secrets.compare_digest(token,previous):target=old
+                except (httpx.HTTPError,ValueError):pass
+        size=0;parts=[]
+        async for part in request.stream():
+            size+=len(part)
+            if size>1024*1024:return JSONResponse({'error':{'message':'요청이 너무 큽니다.'}},status_code=413)
+            parts.append(part)
+        headers={k:v for k,v in request.headers.items() if k.lower() not in HOP}
+        headers['Host']=request.headers.get('host','')
+        url=target+'/'+path+('?'+request.url.query if request.url.query else '')
+        try:
+            async with app.state.client.stream(request.method,url,headers=headers,content=b''.join(parts)) as reply:
+                content=b''.join([part async for part in reply.aiter_raw()])
+            response=Response(content,status_code=reply.status_code)
+            response.raw_headers=[(k.encode('latin-1'),v.encode('latin-1')) for k,v in reply.headers.multi_items() if k.lower() not in HOP]
+            response.headers['Content-Length']=str(len(content))
+            return response
+        except httpx.HTTPError:
+            return JSONResponse({'error':{'code':'TEAM_UPSTREAM_UNAVAILABLE','message':'연결 서버를 확인하고 있습니다. 입력은 유지됩니다.'}},status_code=503)
+    return app

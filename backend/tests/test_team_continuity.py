@@ -1,0 +1,21 @@
+import httpx
+from fastapi.testclient import TestClient
+from app.team_continuity import create_router
+
+def test_api_identity_and_tbm_token_stay_with_original_worker():
+    calls=[]
+    def upstream(r):
+        calls.append(r)
+        if r.url.path=='/tbm/api/status':return httpx.Response(200,json={'token':'old-token','database':'mysql'})
+        return httpx.Response(200,stream=httpx.ByteStream(str(r.url.port).encode()))
+    with TestClient(create_router(transport=httpx.MockTransport(upstream)),base_url='https://team.ts.net') as c:
+        assert c.get('/api/v1/assessments',headers={'Authorization':'Bearer private','Tailscale-User-Login':'member'}).text=='8040'
+        assert calls[-1].headers['authorization']=='Bearer private' and calls[-1].headers['tailscale-user-login']=='member'
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'old-token'}).text=='8040'
+        assert c.post('/tbm/api/intake',headers={'X-TBM-Token':'new-token'}).text=='8041'
+        assert c.get('/assets/app.js').text=='8041'
+
+def test_team_access_rejection_is_preserved():
+    def upstream(r):return httpx.Response(403,stream=httpx.ByteStream(b'{"error":{"code":"TEAM_ACCESS_DENIED"}}'),headers={'Content-Type':'application/json'})
+    with TestClient(create_router(transport=httpx.MockTransport(upstream))) as c:
+        r=c.get('/api/v1/assessments');assert r.status_code==403 and r.json()['error']['code']=='TEAM_ACCESS_DENIED'
