@@ -29,6 +29,8 @@ SAFEMATE_SEARCH_EVIDENCE_DIR=<미리 생성한 로컬 비공개 폴더 절대경
 
 ## 검증
 
+읽기 인계까지 포함한 `386662e` 백엔드 전체 회귀는 1,681개 통과/26개 생략/실패0(377.22초). 로컬 JUnit은 `output/wbs-search-handoff-1119-full.xml`이다. 아래 관련 시험 결과와 중복 합산하지 않는다. 운영 또는 실제 참가자 검증은 아니다.
+
 ### 읽기 전용 분석 인계
 
 백엔드 디렉터리에서 `python -m scripts.export_search_evidence --telemetry <report.json> --snapshot <원본.json> --output <새 비공개 폴더>`로 실행한다. `--snapshot`은 최대 100개까지 반복 지정한다. 전체 폴더를 임의 검색하거나 최신 결과로 대체하지 않는다. 출력은 기존 비공개 인계 형식을 재사용한 `quality-evidence.json`과 `sha256.json`이며 `private-search-handoff-v1` 계약을 가진다. Git 체크아웃 안에는 출력할 수 없고 기존 출력 폴더를 덮어쓰지 않는다. 네트워크 호출·로그인·DB 쓰기·모델 실행은 없다.
