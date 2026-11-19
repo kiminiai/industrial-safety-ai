@@ -15,6 +15,7 @@
   "checks": [
     "no default work facts; empty task cannot execute",
     "selection and preview make zero search / model requests",
+    "one input panel at a time; previous/next preserve task and conditions",
     "risk API receives selected facts in existing query contract",
     "search failure preserves guided input and retry succeeds",
     "free entry works and mode switch preserves guided values",
@@ -30,9 +31,17 @@
     "before-tbm-1280.png",
     "before-risk-390.png",
     "before-tbm-390.png",
+    "after-risk-step1-1280.png",
+    "after-risk-step2-1280.png",
     "after-risk-1280.png",
+    "after-tbm-step1-1280.png",
+    "after-tbm-step2-1280.png",
     "after-tbm-1280.png",
+    "after-risk-step1-390.png",
+    "after-risk-step2-390.png",
     "after-risk-390.png",
+    "after-tbm-step1-390.png",
+    "after-tbm-step2-390.png",
     "after-tbm-390.png"
   ],
   "success": true

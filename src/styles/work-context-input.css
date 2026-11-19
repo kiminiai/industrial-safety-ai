@@ -11,3 +11,5 @@
 .work-context-custom>button{min-height:36px;font-size:13px;padding:5px 9px;background:#f7faff;border-style:dashed}.work-context-input [hidden]{display:none!important}
 
 .chat-page.guided-work-page{overflow-y:auto}.guided-work-page>.chat-messages{flex:0 0 auto;overflow:visible}.guided-work-page>div,.guided-work-page>p{flex-shrink:0}
+
+.work-context-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:18px 0 14px}.work-context-input .work-context-steps button{font-size:12px;padding:8px 4px;line-height:1.5}.work-context-steps button span{display:block;font-weight:700}.work-context-input .work-context-steps button[aria-current=step]{background:#e7f0ff;border:2px solid #2455a6;font-weight:700}.work-context-step-heading{font-size:16px;margin:12px 0;outline:none}.work-context-navigation,.work-context-edit{display:flex;gap:8px;justify-content:space-between;margin-top:14px}.work-context-navigation button{flex:1}.work-context-navigation button:last-child{background:#234b91;color:white}.work-context-edit{margin-bottom:12px}.work-context-edit button{font-size:13px;flex:1}
