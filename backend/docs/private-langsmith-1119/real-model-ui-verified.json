@@ -1,0 +1,29 @@
+{
+  "assessment": {
+    "method": "direct_Chrome_UI",
+    "rows": [
+      "1516 button (단추) assessment.synthetic_flow 5:43 PM 5 child runs 70.42s ID: run-tree-node-56bf5a05-c42d-4052-b58a-79f722602795",
+      "1519 button (단추) retrieval.search 0.00s ID: run-tree-node-d17b0e69-271f-49e4-8fde-f35fa5aff0d7",
+      "1521 button (단추) assessment.generate 70.39s Collapse ID: run-tree-node-202e968f-08e6-41cf-94d1-6e2b8336e059",
+      "1524 button (단추) model.chat 70.38s ID: run-tree-node-c9263fc9-9792-453f-92c4-85536385aad6",
+      "1526 button (단추) assessment.preview 0.00s ID: run-tree-node-cb07a13a-6bf8-40e5-b3f2-15b86439acb7",
+      "1528 button (단추) assessment.save 0.01s ID: run-tree-node-547fcad5-c030-48af-a799-2b4d0afc1b49",
+      "1552 text (텍스트) No inputs",
+      "1559 text (텍스트) No outputs"
+    ]
+  },
+  "tbm": {
+    "method": "direct_Chrome_UI",
+    "rows": [
+      "1781 button (단추) tbm.reference.synthetic_flow 5:45 PM 6 child runs 2.45m ID: run-tree-node-993ea846-473a-41a5-8c89-b445cac0fc5e",
+      "1784 button (단추) tbm.reference.search 0.00s ID: run-tree-node-b36912ac-83b1-4b60-b702-0843e469c3d7",
+      "1786 button (단추) tbm.reference.preview 146.78s 3 child runs Collapse ID: run-tree-node-ea389599-367d-421b-8320-80c58bac6933",
+      "1790 button (단추) model.chat 14.40s ID: run-tree-node-2903c8c6-73bf-4480-8152-1abd0586dc89",
+      "1792 button (단추) model.chat 89.76s ID: run-tree-node-ec7ae064-b0d1-43b8-84c5-164c6730ea1f",
+      "1794 button (단추) model.chat 42.62s ID: run-tree-node-77669e20-a59d-40a2-9c43-4db6fa5e23f7",
+      "1796 button (단추) tbm.reference.save 0.01s ID: run-tree-node-bfd6b61f-38e5-4d77-a171-dea644248984",
+      "1748 text (텍스트) No inputs",
+      "1755 text (텍스트) No outputs"
+    ]
+  }
+}

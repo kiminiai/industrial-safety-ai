@@ -1,4 +1,4 @@
-"""Real API/store flow with synthetic corpus and simulated model, offline by default.
+"""Real API/store flow with synthetic corpus; simulated model by default, isolated real model opt-in.
 
 Only --send reads the explicitly chosen local key file and exports content-free
 timing. Never loads an operating server configuration, corpus, DB or model.
@@ -62,7 +62,7 @@ def attach_capture(live):
     return recorder, wire, statuses
 
 
-def summarize(name, recorder, wire, statuses, api_steps):
+def summarize(name, recorder, wire, statuses, api_steps, *, simulated=True):
     if not recorder.flush(timeout=30) or recorder.failed or recorder.dropped:
         raise AssertionError('Not all content-free timing events were delivered.')
     starts = {r['data']['id']:r['data'] for r in wire if r['method'] == 'POST'}
@@ -93,7 +93,7 @@ def summarize(name, recorder, wire, statuses, api_steps):
             if datetime.fromisoformat(span['start_time']) < datetime.fromisoformat(parent['start_time']) or datetime.fromisoformat(span['end_time']) > datetime.fromisoformat(parent['end_time']):
                 raise AssertionError('Child span lies outside its parent timing interval.')
     model_spans = [x for x in spans if x['stage'] in ('model.chat','tbm.reference.model')]
-    if not model_spans or any(x['duration_ms'] < MODEL_DELAY*1000-2 for x in model_spans):
+    if not model_spans or (simulated and any(x['duration_ms'] < MODEL_DELAY*1000-2 for x in model_spans)):
         raise AssertionError('Controlled simulated-model latency is not reflected in spans.')
     if len(statuses) != 2*len(spans) or any(not 200 <= status < 300 for status in statuses):
         raise AssertionError('Ingestion did not accept all span events.')
@@ -102,7 +102,7 @@ def summarize(name, recorder, wire, statuses, api_steps):
             'privacy_audit_passed':True,'timestamp_duration_match_within_ms':5}
 
 
-def assessment_flow(directory, live):
+def assessment_flow(directory, live, real_provider=None):
     db = Database.for_test(directory/'assessment.sqlite3')
     async def model(request):
         await asyncio.sleep(MODEL_DELAY)
@@ -111,16 +111,16 @@ def assessment_flow(directory, live):
         content = {'candidates':[{'hazard':'합성 접촉 위험', 'suggested_current_measures':None,
                    'proposed_reduction_measures':['합성 검토 대책'], 'citation_chunk_ids':[chunk]}]}
         return httpx.Response(200,json={'choices':[{'finish_reason':'stop','message':{'content':json.dumps(content)}}]})
-    provider = LocalChatProvider(base_url='http://127.0.0.1:12345/v1',model='synthetic-not-real-inference',
+    provider = real_provider or LocalChatProvider(base_url='http://127.0.0.1:12345/v1',model='synthetic-not-real-inference',
                                  egress_reviewed=True,transport=httpx.MockTransport(model))
     class Search:
         chunk_ids = []
         def search(self, query, limit): return [{'chunk_id':x} for x in self.chunk_ids[:limit]]
     search = Search()
     try:
-        with TestClient(create_app(database=db,api_key=API_KEY,search_provider=search,draft_provider=provider),
+        with TestClient(create_app(database=db,api_key=API_KEY,search_provider=search,draft_provider=provider,model_timeout_seconds=600 if real_provider else 30),
                         headers={'X-Project-Key':API_KEY}) as client:
-            rows=[dict(zip(HEADERS,['SYNTHETIC-001','가상 이동작업','가상 접촉 위험','가상 유형',None,'가상 대책','미평가','가상 기준']))]
+            rows=[dict(zip(HEADERS,['SYNTHETIC-001','합성 지게차 운반','지게차와 보행자가 같은 통로를 사용하다 접촉할 위험','합성 접촉',None,'운반 전 주변을 확인하고 이동 통로를 구분한다.','미평가','합성 시험자료']))]
             ingest(db,{'source_name':'synthetic-trace-fixture.xlsx','sheet_name':'synthetic',
                        'sha256':hashlib.sha256(json.dumps(rows).encode()).hexdigest(),'headers':HEADERS,'records':rows})
             search.chunk_ids=[x['chunk_id'] for x in checked(client.get('/api/v1/hazards'))['items']]
@@ -130,7 +130,7 @@ def assessment_flow(directory, live):
             @tracing.trace_stage('assessment.synthetic_flow')
             def run():
                 hits=checked(client.get('/api/v1/search',params={'q':CANARY,'limit':1}));steps.append('search_200')
-                run=checked(client.post('/api/v1/drafts',json={'work_text':CANARY,
+                run=checked(client.post('/api/v1/drafts',json={'work_text':'합성 창고에서 지게차로 상자를 운반하며 보행자와 이동 동선이 겹칩니다. '+CANARY,
                     'chunk_ids':[x['evidence']['chunk_id'] for x in hits['items']]},
                     headers={'Idempotency-Key':'synthetic-trace-draft-0001'}));steps.append('generate_200')
                 packet=checked(client.post('/api/v1/drafts/'+run['run_id']+'/assessment-preview',json={
@@ -141,12 +141,12 @@ def assessment_flow(directory, live):
                     headers={'Idempotency-Key':'synthetic-trace-assessment-save-0001'}),201);steps.append('save_201')
                 checked(client.get('/api/v1/assessments/'+saved['assessment_id']));steps.append('readback_200')
             run()
-            return summarize('assessment',recorder,wire,statuses,steps)
+            return summarize('assessment',recorder,wire,statuses,steps,simulated=real_provider is None)
     finally:
         db.close()
 
 
-def tbm_flow(directory, checkout, live):
+def tbm_flow(directory, checkout, live, real_provider=None):
     sys.path.insert(0,str(checkout/'tbm/backend'))
     sys.path.insert(0,str(checkout/'tbm/tests'))
     from tbm_reference_mvp.service import create_app as tbm_app
@@ -156,13 +156,13 @@ def tbm_flow(directory, checkout, live):
         async def json_chat(self,*args):
             await asyncio.sleep(MODEL_DELAY)
             return await super().json_chat(*args)
-    text='1. 지게차 운전 자격을 확인했습니까?'
+    text='1. 지게차 운전 자격을 확인했습니까?' if real_provider is None else '1. 지게차로 화물을 운반하기 전에 운반 통로의 장애물을 확인한다.'
     source={'id':'synthetic-p4','document_id':'synthetic-doc','title':'합성 점검표','publisher':'합성 시험기관',
             'page':4,'tag':'지게차','kind':'자율점검','text':text,'raw_page':CANARY,
             'text_sha256':hashlib.sha256(text.encode()).hexdigest(),'pdf_sha256':'a'*64,
             'source_url':'https://example.invalid/synthetic','license':'synthetic','limitation':'합성 시험 전용'}
     corpus=directory/'synthetic-tbm-corpus.json';corpus.write_text(json.dumps([source]),encoding='utf-8')
-    app=tbm_app(db_url='sqlite:///'+str(directory/'tbm.sqlite3'),corpus_path=corpus,provider=Model(),testing=True)
+    app=tbm_app(db_url='sqlite:///'+str(directory/'tbm.sqlite3'),corpus_path=corpus,provider=real_provider or Model(),testing=True)
     try:
         with TestClient(app) as client:
             token=checked(client.get('/api/status'))['token']
@@ -184,7 +184,7 @@ def tbm_flow(directory, checkout, live):
                     raise AssertionError('Synthetic PPTX export failed.')
                 steps.append('pptx_export_200')
             run()
-            return summarize('tbm',recorder,wire,statuses,steps)
+            return summarize('tbm',recorder,wire,statuses,steps,simulated=real_provider is None)
     finally:
         app.state.engine.dispose()
 
@@ -195,6 +195,7 @@ def main():
     parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--send',action='store_true')
     parser.add_argument('--key-file',type=Path)
+    parser.add_argument('--real-model-url',help='Explicit reviewed numeric-loopback development model /v1 URL')
     args=parser.parse_args()
     os.environ['SAFEMATE_LANGSMITH_ENABLED']='1' if args.send else '0'
     os.environ['LANGSMITH_ENDPOINT']='https://api.smith.langchain.com'
@@ -206,9 +207,18 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix='safemate-synthetic-traces-') as temp:
             directory=Path(temp)
-            flows=[assessment_flow(directory,args.send),tbm_flow(directory,args.tbm_checkout.resolve(),args.send)]
+            provider = LocalChatProvider(base_url=args.real_model_url,model='safemate-dev-qwen7b',
+                egress_reviewed=True,timeout=600,max_tokens=1800,structured_schema=True) if args.real_model_url else None
+            flows=[]
+            for name, execute in [('assessment',lambda:assessment_flow(directory,args.send,provider)),
+                                  ('tbm',lambda:tbm_flow(directory,args.tbm_checkout.resolve(),args.send,provider))]:
+                print(json.dumps({'flow_started':name,'real_model':provider is not None}),flush=True)
+                result=execute();flows.append(result)
+                print(json.dumps({'flow_completed':name,'spans':len(result['spans'])}),flush=True)
+                args.output.with_suffix('.partial.json').write_text(json.dumps({'flows':flows},indent=2),encoding='utf-8')
         report={'mode':'synthetic_cloud' if args.send else 'offline_mock','project':tracing.PROJECT,
-                'model_mode':'controlled_synthetic_response_NOT_real_LLM','simulated_model_delay_ms':MODEL_DELAY*1000,
+                'model_mode':'actual_local_Qwen2.5_7B_Instruct_Q4_K_M' if args.real_model_url else 'controlled_synthetic_response_NOT_real_LLM',
+                'simulated_model_delay_ms':None if args.real_model_url else MODEL_DELAY*1000,
                 'production_modified':False,'enterprise_data_used':False,'inputs_outputs_exported':False,
                 'dashboard_detail_verified':False,'flows':flows}
         args.output.write_text(json.dumps(report,indent=2),encoding='utf-8')
