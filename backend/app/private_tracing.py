@@ -20,7 +20,9 @@ from uuid import UUID, uuid4
 import httpx
 
 STAGES = frozenset({
-    'assessment.generate', 'assessment.search', 'retrieval.search', 'model.chat',
+    'assessment.generate', 'assessment.search', 'assessment.preview', 'assessment.save',
+    'assessment.synthetic_flow', 'tbm.reference.synthetic_flow', 'tbm.reference.save',
+    'retrieval.search', 'model.chat',
     'work.input', 'tbm.input', 'tbm.generate', 'tbm.adapt',
     'tbm.reference.input', 'tbm.reference.search', 'tbm.reference.preview',
     'tbm.reference.model',

@@ -359,6 +359,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return Response(payload,media_type='text/csv',headers={
             'Cache-Control':'no-store','Content-Disposition':'attachment; filename="draft-quality-review.csv"'})
     @api.post('/drafts/{run_id}/assessment-preview',response_model=AssessmentPreview)
+    @private_tracing.trace_stage("assessment.preview")
     def assessment_preview(run_id:str,data:PreviewRequest,response:Response):
         run = repo.draft_run(run_id)
         repo.require_site(data.site_id)
@@ -370,6 +371,7 @@ def create_app(*, database=None, database_url=None, api_key=None, search_provide
         return check_assessment(data)
 
     @api.post('/assessments',status_code=201)
+    @private_tracing.trace_stage("assessment.save")
     def create_assessment(data:AssessmentInput,response:Response,key:str=Depends(idempotency)):
         result = repo.save(data,key)
         attach_check_headers(response,result)

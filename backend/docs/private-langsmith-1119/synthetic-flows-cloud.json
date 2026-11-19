@@ -1,0 +1,218 @@
+{
+  "mode": "synthetic_cloud",
+  "project": "safemate-private-dev",
+  "model_mode": "controlled_synthetic_response_NOT_real_LLM",
+  "simulated_model_delay_ms": 80.0,
+  "production_modified": false,
+  "enterprise_data_used": false,
+  "inputs_outputs_exported": false,
+  "dashboard_detail_verified": false,
+  "flows": [
+    {
+      "flow": "assessment",
+      "api_steps": [
+        "search_200",
+        "generate_200",
+        "preview_200",
+        "save_201",
+        "readback_200"
+      ],
+      "spans": [
+        {
+          "id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "trace_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "parent_id": null,
+          "stage": "assessment.synthetic_flow",
+          "start_time": "2026-11-19T08:15:53.351753+00:00",
+          "end_time": "2026-11-19T08:15:53.471778+00:00",
+          "duration_ms": 119.879,
+          "timestamp_duration_ms": 120.025,
+          "outcome": "ok"
+        },
+        {
+          "id": "7635a859-980f-430d-9d3f-8b89b0fe1da2",
+          "trace_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "parent_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "stage": "retrieval.search",
+          "start_time": "2026-11-19T08:15:53.353754+00:00",
+          "end_time": "2026-11-19T08:15:53.354754+00:00",
+          "duration_ms": 1.288,
+          "timestamp_duration_ms": 1.0,
+          "outcome": "ok"
+        },
+        {
+          "id": "3a6e9f95-81c0-480a-8ad9-c7bc8d817768",
+          "trace_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "parent_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "stage": "assessment.generate",
+          "start_time": "2026-11-19T08:15:53.355754+00:00",
+          "end_time": "2026-11-19T08:15:53.456774+00:00",
+          "duration_ms": 100.751,
+          "timestamp_duration_ms": 101.02,
+          "outcome": "ok"
+        },
+        {
+          "id": "cd9e49bf-cbf6-4d13-bc79-aa7c1931b453",
+          "trace_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "parent_id": "3a6e9f95-81c0-480a-8ad9-c7bc8d817768",
+          "stage": "model.chat",
+          "start_time": "2026-11-19T08:15:53.363758+00:00",
+          "end_time": "2026-11-19T08:15:53.452772+00:00",
+          "duration_ms": 88.738,
+          "timestamp_duration_ms": 89.014,
+          "outcome": "ok"
+        },
+        {
+          "id": "261b9a25-6211-409d-89a2-3a3d3d69fe40",
+          "trace_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "parent_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "stage": "assessment.preview",
+          "start_time": "2026-11-19T08:15:53.457774+00:00",
+          "end_time": "2026-11-19T08:15:53.459777+00:00",
+          "duration_ms": 2.253,
+          "timestamp_duration_ms": 2.003,
+          "outcome": "ok"
+        },
+        {
+          "id": "997f0205-e8f6-4289-ac31-e2d24c4643eb",
+          "trace_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "parent_id": "3802e50b-41ec-464d-8781-f3edf84468d8",
+          "stage": "assessment.save",
+          "start_time": "2026-11-19T08:15:53.461778+00:00",
+          "end_time": "2026-11-19T08:15:53.469776+00:00",
+          "duration_ms": 7.966,
+          "timestamp_duration_ms": 7.998,
+          "outcome": "ok"
+        }
+      ],
+      "ingestion_statuses": [
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202
+      ],
+      "sent": 12,
+      "failed": 0,
+      "dropped": 0,
+      "privacy_audit_passed": true,
+      "timestamp_duration_match_within_ms": 5
+    },
+    {
+      "flow": "tbm",
+      "api_steps": [
+        "search_200",
+        "generate_preview_200",
+        "save_200",
+        "pptx_export_200"
+      ],
+      "spans": [
+        {
+          "id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "trace_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "parent_id": null,
+          "stage": "tbm.reference.synthetic_flow",
+          "start_time": "2026-11-19T08:15:56.595786+00:00",
+          "end_time": "2026-11-19T08:15:56.932959+00:00",
+          "duration_ms": 336.216,
+          "timestamp_duration_ms": 337.173,
+          "outcome": "ok"
+        },
+        {
+          "id": "46c53cb3-f5ee-4623-b320-3ca036b27dc5",
+          "trace_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "parent_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "stage": "tbm.reference.search",
+          "start_time": "2026-11-19T08:15:56.597787+00:00",
+          "end_time": "2026-11-19T08:15:56.598788+00:00",
+          "duration_ms": 1.535,
+          "timestamp_duration_ms": 1.001,
+          "outcome": "ok"
+        },
+        {
+          "id": "b44e1d88-305c-4e30-b370-9e82b69608db",
+          "trace_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "parent_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "stage": "tbm.reference.preview",
+          "start_time": "2026-11-19T08:15:56.600787+00:00",
+          "end_time": "2026-11-19T08:15:56.880528+00:00",
+          "duration_ms": 279.393,
+          "timestamp_duration_ms": 279.741,
+          "outcome": "ok"
+        },
+        {
+          "id": "03fb380a-be06-49ee-a473-7c12e4ac325f",
+          "trace_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "parent_id": "b44e1d88-305c-4e30-b370-9e82b69608db",
+          "stage": "tbm.reference.model",
+          "start_time": "2026-11-19T08:15:56.601788+00:00",
+          "end_time": "2026-11-19T08:15:56.695389+00:00",
+          "duration_ms": 93.32,
+          "timestamp_duration_ms": 93.601,
+          "outcome": "ok"
+        },
+        {
+          "id": "f9176a2a-c19b-429f-98a7-a44314427815",
+          "trace_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "parent_id": "b44e1d88-305c-4e30-b370-9e82b69608db",
+          "stage": "tbm.reference.model",
+          "start_time": "2026-11-19T08:15:56.695389+00:00",
+          "end_time": "2026-11-19T08:15:56.786018+00:00",
+          "duration_ms": 90.185,
+          "timestamp_duration_ms": 90.629,
+          "outcome": "ok"
+        },
+        {
+          "id": "30ed90da-9a2a-444c-85f6-3f0043fc2ffa",
+          "trace_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "parent_id": "b44e1d88-305c-4e30-b370-9e82b69608db",
+          "stage": "tbm.reference.model",
+          "start_time": "2026-11-19T08:15:56.788019+00:00",
+          "end_time": "2026-11-19T08:15:56.876526+00:00",
+          "duration_ms": 88.607,
+          "timestamp_duration_ms": 88.507,
+          "outcome": "ok"
+        },
+        {
+          "id": "7ac5744d-448b-4f9e-8b16-209107b929b5",
+          "trace_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "parent_id": "812afea0-4fe0-4fde-aa03-fdc41bc113fa",
+          "stage": "tbm.reference.save",
+          "start_time": "2026-11-19T08:15:56.882526+00:00",
+          "end_time": "2026-11-19T08:15:56.886527+00:00",
+          "duration_ms": 4.185,
+          "timestamp_duration_ms": 4.001,
+          "outcome": "ok"
+        }
+      ],
+      "ingestion_statuses": [
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202,
+        202
+      ],
+      "sent": 14,
+      "failed": 0,
+      "dropped": 0,
+      "privacy_audit_passed": true,
+      "timestamp_duration_match_within_ms": 5
+    }
+  ]
+}
