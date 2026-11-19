@@ -29,6 +29,8 @@ def launch(config,args,cwd,name):
 
 def step(config,state):
     registry=read_registry(config['registry'])
+    gateway_port=config.get('gateway_port',8099)
+    if gateway_port not in (8099,8100):raise ValueError('Invalid gateway port')
     for name,release in registry['releases'].items():
         if healthy(release['url']):continue
         port=int(release['url'].rsplit(':',1)[1])
@@ -38,13 +40,13 @@ def step(config,state):
             '--tbm-checkout',release['tbm'],'--tbm-key-file',config['tbm_key_file'],'--frontend-dir',release['frontend']]
         if port!=8090:args+=['--port',str(port)]
         state[name]=launch(config,args,release['backend'],name)
-    if not healthy('http://127.0.0.1:8099','/gateway-health'):
+    if not healthy(f'http://127.0.0.1:{gateway_port}','/gateway-health'):
         child=state.get('gateway')
-        if not listening(8099) and (child is None or child.poll() is not None):
-            state['gateway']=launch(config,['-m','scripts.start_public_gateway','--registry',config['registry']],config['backend'],'gateway')
+        if not listening(gateway_port) and (child is None or child.poll() is not None):
+            state['gateway']=launch(config,['-m','scripts.start_public_gateway','--registry',config['registry'],'--port',str(gateway_port)],config['backend'],'gateway')
         return 'starting'
     if not state.get('public_enabled'):
-        result=subprocess.run([config['tailscale'],'funnel','--bg','--https=10000','http://127.0.0.1:8099'],
+        result=subprocess.run([config['tailscale'],'funnel','--bg','--https=10000',f'http://127.0.0.1:{gateway_port}'],
             capture_output=True,timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
         state['public_enabled']=result.returncode==0
     return 'serving' if state.get('public_enabled') else 'waiting_public_proxy'

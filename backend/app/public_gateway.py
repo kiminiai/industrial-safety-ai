@@ -51,7 +51,7 @@ def create_gateway(registry, transport=None):
     @app.get('/gateway-health')
     async def health(request: Request):
         config = read_registry(registry)
-        if request.headers.get('host') not in ('127.0.0.1:8099', urlsplit(config['origin']).netloc):
+        if request.headers.get('host') not in ('127.0.0.1:8099','127.0.0.1:8100', urlsplit(config['origin']).netloc):
             return Response(status_code=403)
         try:
             result = await app.state.client.get(config['releases'][config['active']]['url']+'/health',headers={'Host':urlsplit(config['origin']).netloc}, timeout=4)
@@ -63,12 +63,11 @@ def create_gateway(registry, transport=None):
     @app.api_route('/{path:path}',methods=['GET','POST','PUT','HEAD','OPTIONS','DELETE'])
     async def proxy(path: str, request: Request):
         config = read_registry(registry)
-        if request.headers.get('host') not in ('127.0.0.1:8099',urlsplit(config['origin']).netloc):
+        if request.headers.get('host') not in ('127.0.0.1:8099','127.0.0.1:8100',urlsplit(config['origin']).netloc):
             return JSONResponse({'error':{'message':'Unknown public host'}},status_code=403)
         pin = request.cookies.get(PIN)
-        fresh_entry = request.method == 'GET' and path == '' and (pin != config['active'])
         # Existing guest cookies must keep reaching the worker that owns them.
-        release_id = config['active'] if fresh_entry else pin if pin in config['releases'] else config['legacy'] if request.cookies.get('safemate_judge') else config['active']
+        release_id = pin if pin in config['releases'] else config['legacy'] if request.cookies.get('safemate_judge') else config['active']
         target = config['releases'][release_id]['url']+'/'+path
         if request.url.query:
             target += '?'+request.url.query
@@ -90,9 +89,6 @@ def create_gateway(registry, transport=None):
             response.raw_headers = [(k.encode('latin-1'),v.encode('latin-1')) for k,v in reply.headers.multi_items()
                 if k.lower() not in HOP]
             response.headers['Content-Length'] = str(len(content))
-            if fresh_entry:
-                response.delete_cookie('safemate_judge',secure=True,httponly=True,samesite='lax')
-                response.delete_cookie(PIN,secure=True,httponly=True,samesite='lax')
             if path == 'demo/session' and reply.status_code == 200:
                 response.set_cookie(PIN,release_id,max_age=4*3600,secure=True,httponly=True,samesite='lax')
             return response
