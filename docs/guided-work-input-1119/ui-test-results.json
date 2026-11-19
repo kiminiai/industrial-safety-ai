@@ -1,0 +1,39 @@
+{
+  "baseline": "9a78aac",
+  "production_calls": 0,
+  "blocked_external_origins": [
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com"
+  ],
+  "actual_llm_calls": 0,
+  "checks": [
+    "no default work facts; empty task cannot execute",
+    "selection and preview make zero search / model requests",
+    "risk API receives selected facts in existing query contract",
+    "search failure preserves guided input and retry succeeds",
+    "free entry works and mode switch preserves guided values",
+    "TBM explicit reuse maps both fields and clears previous confirmation without AI call",
+    "TBM action in progress locks guided input; applying changes invalidates previous intake",
+    "TBM existing stage and search receive exact reviewed work_text",
+    "no browser runtime errors",
+    "390px mobile input has no horizontal overflow; keyboard selects chips",
+    "custom task / equipment / location and multiline notes survive unchanged"
+  ],
+  "screenshots": [
+    "before-risk-1280.png",
+    "before-tbm-1280.png",
+    "before-risk-390.png",
+    "before-tbm-390.png",
+    "after-risk-1280.png",
+    "after-tbm-1280.png",
+    "after-risk-390.png",
+    "after-tbm-390.png"
+  ],
+  "success": true
+}

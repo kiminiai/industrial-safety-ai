@@ -2,12 +2,44 @@ import React, {useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {mountTbmReference} from '../tbm/reference-controller.mjs';
 import '../styles/tbm-reference.css';
+import WorkContextInput from '../components/WorkContextInput';
 
 
 export default function TbmReferencePage() {
     const root = useRef(null);
     const navigate = useNavigate();
+    const guidedApplied = useRef(false);
     const [isPreviewReady, setIsPreviewReady] = useState(false);
+    const [inputBusy, setInputBusy] = useState(false);
+
+    const invalidateGuidedWork = () => {
+        if (!guidedApplied.current || !root.current) return;
+        guidedApplied.current = false;
+        // Do not leave an earlier guided snapshot confirmed after its selections change.
+        for (const id of ['message', 'work']) {
+            const field = root.current.querySelector('#' + id);
+            field.value = '';
+            field.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        root.current.querySelector('#confirmed').checked = false;
+        setIsPreviewReady(false);
+    };
+
+    const applyWorkContext = (context) => {
+        const element = root.current;
+        if (!element) return;
+        // Dispatch the same events as a manual edit, invalidating old previews and confirmations.
+        for (const id of ['message', 'work']) {
+            const field = element.querySelector('#' + id);
+            field.value = context.contextText;
+            field.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        const confirmed = element.querySelector('#confirmed');
+        confirmed.checked = false;
+        confirmed.dispatchEvent(new Event('change', {bubbles:true}));
+        setIsPreviewReady(false);
+        guidedApplied.current = true;
+    };
 
     const stepInfo = [
         {title: '작업조건 확인', number: 1},
@@ -171,6 +203,10 @@ export default function TbmReferencePage() {
         element.addEventListener('input', handleFieldChange);
         element.addEventListener('change', handleFieldChange);
 
+        // Existing controller marks an active action with this exact label.
+        const watchBusy = () => setInputBusy([...element.querySelectorAll('#classify, #search, #preview, #save, #intake-send')].some(button => button.disabled && button.textContent === '처리 중…'));
+        const observer = new MutationObserver(watchBusy);
+        observer.observe(element, {subtree:true, attributes:true, attributeFilter:['disabled'], childList:true, characterData:true});
         const unmount = mountTbmReference(element);
 
         return () => {
@@ -180,6 +216,7 @@ export default function TbmReferencePage() {
             );
             element.removeEventListener('input', handleFieldChange);
             element.removeEventListener('change', handleFieldChange);
+            observer.disconnect();
             unmount?.();
         };
     }, []);
@@ -257,9 +294,11 @@ export default function TbmReferencePage() {
                         </div>
                     </div>
 
+                    <WorkContextInput purpose="tbm" busy={inputBusy} onSubmit={applyWorkContext} onEdit={invalidateGuidedWork}/>
+
                     <div className="tbm-card">
                         <div className="tbm-card-heading">
-                            <h3>작업 설명</h3>
+                            <h3>작업 설명 · 직접 수정 가능</h3>
                             <span className="tbm-required">*</span>
                         </div>
 
