@@ -1,4 +1,5 @@
 import {accessToken} from './api/session.mjs';
+import {publicDemo} from './api/public-demo.mjs';
 
 import {useEffect, useState} from 'react';
 import {Navigate, Route, Routes} from 'react-router-dom';
@@ -70,7 +71,7 @@ export default function App() {
 
     return (
         <Routes>
-            <Route path="/" element={<LoginPage/>}/>
+            <Route path="/" element={publicDemo ? <Navigate to="/homepage" replace/> : <LoginPage/>}/>
             <Route element={accessToken() ? <AppLayout/> : <Navigate to="/" replace/>}>
                 <Route path="/homepage" element={<HomePage/>}/>
                 <Route path="/assessment/new" element={<TaskInputPage/>}/>
