@@ -41,11 +41,13 @@ def supervise(config):
         time.sleep(5)
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--router',action='store_true');parser.add_argument('--config',type=Path);a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--router',action='store_true');parser.add_argument('--config',type=Path)
+    parser.add_argument('--api-target',choices=['http://127.0.0.1:8040','http://127.0.0.1:8043'],default='http://127.0.0.1:8040')
+    parser.add_argument('--port',type=int,choices=[8042,8044],default=8042);a=parser.parse_args()
     if a.router:
         import uvicorn
         from app.team_continuity import create_router
-        uvicorn.run(create_router(),host='127.0.0.1',port=8042,proxy_headers=False,access_log=False)
+        uvicorn.run(create_router(api_target=a.api_target,port=a.port),host='127.0.0.1',port=a.port,proxy_headers=False,access_log=False)
     elif a.config:supervise(json.loads(a.config.read_text(encoding='utf-8-sig')))
     else:parser.error('--router or --config required')
 

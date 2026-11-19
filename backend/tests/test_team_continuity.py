@@ -4,6 +4,24 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
 from app.team_continuity import create_router
+import pytest
+
+
+def test_backend_rollout_changes_only_api_target():
+    def upstream(r):
+        if r.url.path=='/tbm/api/status':return httpx.Response(200,json={'token':'old-token','database':'mysql'})
+        return httpx.Response(200,stream=httpx.ByteStream(str(r.url.port).encode()))
+    with TestClient(create_router(api_target='http://127.0.0.1:8043',port=8044,transport=httpx.MockTransport(upstream))) as c:
+        assert c.get('/api/v1/capabilities').text=='8043'
+        assert c.get('/service-release').text=='8043'
+        assert c.get('/assets/app.js').text=='8041'
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'old-token'}).text=='8040'
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'new-token'}).text=='8041'
+
+
+def test_unreviewed_backend_rollout_target_rejected():
+    with pytest.raises(ValueError):create_router(api_target='https://unreviewed.invalid')
+    with pytest.raises(ValueError):create_router(port=9999)
 
 def test_api_identity_and_tbm_token_stay_with_original_worker():
     calls=[]

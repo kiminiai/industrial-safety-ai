@@ -7,8 +7,11 @@ from fastapi.responses import Response,JSONResponse
 
 HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','upgrade','content-length'}
 
-def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None):
+def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042):
     if old!='http://127.0.0.1:8040' or new!='http://127.0.0.1:8041':raise ValueError('Private team workers only')
+    api_target = api_target or old
+    if api_target not in (old, 'http://127.0.0.1:8043') or port not in (8042,8044):
+        raise ValueError('Reviewed private rollout workers only')
     @asynccontextmanager
     async def lifespan(app):
         async with httpx.AsyncClient(trust_env=False,timeout=460,transport=transport,follow_redirects=False) as client:
@@ -17,7 +20,7 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
     app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,lifespan=lifespan)
     @app.get('/team-continuity-health')
     async def health(request:Request):
-        if request.headers.get('host')!='127.0.0.1:8042':return Response(status_code=404)
+        if request.headers.get('host')!=f'127.0.0.1:{port}':return Response(status_code=404)
         for url in (old,new):
             try:
                 reply=await app.state.client.get(url+'/tbm/api/status',timeout=5)
@@ -28,7 +31,7 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
     async def proxy(path:str,request:Request):
         # Keep identity, origin and password authentication enforcement in the
         # existing workers; do not forge a Tailscale identity or project key.
-        target=old if path.startswith('api/') or path in ('ready','health') else new
+        target=api_target if path.startswith('api/') or path in ('ready','health','service-release') else new
         if path.startswith('tbm/api/'):
             target=new
             token=request.headers.get('x-tbm-token','')
