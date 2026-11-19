@@ -376,7 +376,7 @@ export function mountTbmReference(root) {
 
         const timer = setTimeout(
             () => controller.abort(),
-            path === 'preview' ? 435000 : 320000
+            path === 'preview' ? 435000 : path === 'intake' ? 25000 : 320000
         );
 
         let response;
@@ -573,6 +573,10 @@ export function mountTbmReference(root) {
         } catch (error) {
             feedback(error.message);
             local.textContent = error.message;
+            if (button.id === 'classify') {
+                $('intake-question').textContent = '작업조건 확인을 완료하지 못했습니다. 입력은 유지됩니다. 다시 확인해 주세요.';
+                $('classification').textContent = error.message;
+            }
 
             if (button.id === 'search') {
                 resultMessage(error.message);
@@ -665,7 +669,7 @@ export function mountTbmReference(root) {
 
             $('intake-feedback').textContent =
                 data.question_origin === 'reviewed_question_fallback'
-                    ? 'AI 질문의 표현을 검증하지 못해 기본 확인 질문을 사용했습니다. 실제 조건에 답해 주세요.'
+                    ? 'AI 응답이 지연되거나 질문을 확인하지 못해 기본 확인 질문을 표시했습니다. 실제 조건에 답해 주세요.'
                     : data.question_origin === 'llm_hypothesis_confirmation'
                         ? 'AI가 추정한 후보입니다. 실제 장비가 맞는지 확인해 주세요.'
                         : '';
