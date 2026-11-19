@@ -25,9 +25,10 @@ class TBMModel:
             raise ValueError('Only the dedicated local TBM model ports are allowed')
     async def json_chat(self, system, context, schema):
         key=Path(os.environ['TBM_MVP_MODEL_KEY_FILE']).read_text(encoding='utf-8').strip()
+        short_question = set(schema.get('properties',{})) == {'question'}
         async with httpx.AsyncClient(timeout=300,trust_env=False,follow_redirects=False) as client:
             result=await client.post(self.endpoint,
-                headers={'Authorization':'Bearer '+key},json={'model':self.model,'temperature':0,'max_tokens':2400,
+                headers={'Authorization':'Bearer '+key},json={'model':self.model,'temperature':0,'max_tokens':192 if short_question else 2400,
                 'messages':[{'role':'system','content':system},{'role':'user','content':json.dumps(context,ensure_ascii=False)}],
                 'response_format':{'type':'json_schema','json_schema':{'name':'tbm_result','strict':True,'schema':schema}}})
         result.raise_for_status()
