@@ -1,0 +1,11 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SafeMate · 서비스 체험</title><link rel="stylesheet" href="/assets/demo.css"><script src="/assets/demo.js" defer></script></head>
+<body><header><a href="/" class="brand">🛡️ SafeMate</a><span>심사위원 체험</span></header><main>
+<section class="intro"><span class="eyebrow">산업 현장의 안전을 더 스마트하게</span><h1>안전관리 업무를 직접 체험해 보세요.</h1><p>설치나 로그인 없이 작업정보 입력부터 문서 출력까지 이용할 수 있습니다.</p><p class="notice">교육용 가상 사례와 공개 안전자료를 사용하는 별도 체험 공간입니다. 실제 현장 정보·개인정보는 입력하지 마세요. 생성 결과는 검토용 초안입니다.</p></section>
+<div id="status" role="status" aria-live="polite">체험 공간을 준비하고 있습니다…</div>
+<nav aria-label="체험 기능"><button id="tab-ra" aria-pressed="true">위험성평가표</button><button id="tab-tbm" aria-pressed="false">TBM 교육자료</button></nav>
+<section class="card"><div class="step">01 · 작업정보</div><h2>오늘 어떤 작업을 하나요?</h2><p>예시를 선택하거나 내용을 직접 작성해 주세요.</p><div class="samples"><button id="sample-move">지게차 화물 운반</button><button id="sample-load">화물 상하차·적재</button><button id="sample-direct">직접입력</button></div>
+<label for="work">작업 내용과 작업조건</label><textarea id="work" rows="5" maxlength="2000">물류창고 내부에서 지게차로 파렛트에 적재된 화물을 운반합니다. 작업자와 지게차가 같은 통로를 이용합니다. 작업 전 적재 균형과 운전자 시야를 확인하려고 합니다.</textarea>
+<label for="title">자료 제목</label><input id="title" maxlength="120" value="물류창고 화물 운반 작업"><label for="date">작업일</label><input type="date" id="date"><button class="primary" id="search">위험요인 검색</button></section>
+<section class="card" id="results-card" hidden><div class="step">02 · 근거 선택</div><h2 id="results-title">추천 결과를 확인하세요.</h2><p id="source-note"></p><div id="results"></div><button class="primary" id="generate" disabled>선택한 위험요인으로 AI 초안 만들기</button></section>
+<section class="card" id="draft-card" hidden><div class="step">03 · 검토·저장·출력</div><h2>내용을 검토해 주세요.</h2><p>현재 안전조치는 실제 시행 사실로 자동 확정하지 않습니다. 필요한 대책을 확인·수정한 뒤 저장해 주세요.</p><div id="draft"></div><button class="primary" id="save">검토한 초안 저장</button><button id="download" hidden>Excel 다운로드</button><p id="saved" role="status"></p></section>
+<footer>이 체험의 기록은 방문자별로 분리됩니다. 체험 결과는 실제 현장의 위험성평가나 TBM 실시 기록을 대신하지 않습니다.</footer></main></body></html>
