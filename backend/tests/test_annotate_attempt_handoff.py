@@ -4,6 +4,29 @@ import pytest
 from scripts.annotate_attempt_handoff import annotate, run
 
 
+def test_saved_resolution_requires_exact_database_and_immutable_version():
+    from scripts.annotate_attempt_handoff import reconcile_saved_results
+    attempt = {'status': 'completed', 'result_links': [{'assessment_id': 'doc', 'assessment_version': 1}]}
+    revisions = [dict(database='business', table='assessment_revisions', assessment_id='doc', version='1', document_state='draft'),
+                 dict(database='business', table='assessment_revisions', assessment_id='doc', version='2', document_state='saved'),
+                 dict(database='other', table='assessment_revisions', assessment_id='doc', version='1', document_state='saved')]
+    result = reconcile_saved_results([attempt], revisions, 'business')[0]
+    assert result['saved_result_status'] == 'draft'
+    assert attempt['status'] == result['status'] == 'completed'
+    assert 'saved_result_status' not in attempt
+    assert reconcile_saved_results([attempt], revisions, 'absent')[0]['saved_result_status'] == 'requires_review'
+    assert reconcile_saved_results([attempt], revisions + [revisions[0]], 'business')[0]['verified_result_links'][0]['snapshot_state'] == 'ambiguous'
+
+
+def test_missing_completion_event_does_not_hide_saved_version():
+    from scripts.annotate_attempt_handoff import reconcile_saved_results
+    attempt = {'status': 'open_or_unknown', 'result_links': [{'assessment_id': 'doc', 'assessment_version': 1}]}
+    revisions = [dict(database='business', table='assessment_revisions', assessment_id='doc', version='1', document_state='saved')]
+    result = reconcile_saved_results([attempt], revisions, 'business')[0]
+    assert result['saved_result_status'] == 'saved'
+    assert result['status'] == 'open_or_unknown'
+
+
 def event(db='a', category='unclassified'):
     return dict(database=db, actor_key='hashed', attempt_id='same', category=category)
 
