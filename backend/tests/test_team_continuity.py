@@ -7,6 +7,22 @@ from app.team_continuity import create_router
 import pytest
 
 
+def test_parallel_rollout_keeps_previous_active_tbm_token():
+    def upstream(r):
+        if r.url.path=='/tbm/api/status':
+            return httpx.Response(200,json={'database':'mysql','token':'worker-'+str(r.url.port)})
+        return httpx.Response(200,stream=httpx.ByteStream(str(r.url.port).encode()))
+    with TestClient(create_router(api_target='http://127.0.0.1:8043',port=8044,
+                    tbm_target='http://127.0.0.1:8048',frontend_from_api=True,
+                    transport=httpx.MockTransport(upstream))) as c:
+        for port in (8040,8041,8047):
+            assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'worker-'+str(port)}).text==str(port)
+        assert c.post('/tbm/api/intake',headers={'X-TBM-Token':'new-token'}).text=='8048'
+        assert c.get('/').text=='8043'
+    from scripts.team_continuity import router_arguments
+    assert 'http://127.0.0.1:8048' in router_arguments({'router_port':8044,'tbm_port':8048})
+
+
 def test_backend_rollout_changes_only_api_target():
     def upstream(r):
         if r.url.path=='/tbm/api/status':return httpx.Response(200,json={'token':'old-token','database':'mysql'})

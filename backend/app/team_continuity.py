@@ -13,7 +13,7 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
     api_target = api_target or old
     if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045') or port not in (8042,8044,8046):
         raise ValueError('Reviewed private rollout workers only')
-    if tbm_target not in (None,'http://127.0.0.1:8047'):
+    if tbm_target not in (None,'http://127.0.0.1:8047','http://127.0.0.1:8048'):
         raise ValueError('Reviewed private TBM tracing worker only')
     if not isinstance(frontend_from_api,bool):
         raise ValueError('Frontend routing must be an explicit boolean')
@@ -42,7 +42,8 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
             target=tbm_target or new
             token=request.headers.get('x-tbm-token','')
             if token:
-                for previous_worker in ((old,new) if tbm_target else (old,)):
+                previous_workers=(old,new,'http://127.0.0.1:8047') if tbm_target=='http://127.0.0.1:8048' else ((old,new) if tbm_target else (old,))
+                for previous_worker in previous_workers:
                     try:
                         status=await app.state.client.get(previous_worker+'/tbm/api/status',timeout=5)
                         payload=status.json() if status.status_code==200 else {}
