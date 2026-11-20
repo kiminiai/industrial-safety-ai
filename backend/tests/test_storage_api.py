@@ -57,6 +57,53 @@ def test_roundtrip_nulls_and_snapshots(client,assessment_payload):
     assert client.get(CREATE+'/'+aid+'/revisions/1').json()==result
     assert len(client.get(CREATE+'/'+aid+'/revisions').json()['items'])==1
 
+
+def test_multiple_risk_owners_and_dates_remain_independent_across_revisions(client, assessment_payload):
+    """One risk edit must not overwrite another risk's owner or planned date."""
+    template = copy.deepcopy(assessment_payload['tasks'][0])
+    base_risk = copy.deepcopy(template['risk_items'][0])
+    payload = copy.deepcopy(assessment_payload)
+    payload['tasks'] = []
+    expected = []
+    sequence = 0
+    for task_number, risk_count in enumerate((5, 2)):
+        task = copy.deepcopy(template)
+        task['name'] = f'synthetic-task-{task_number}'
+        task['risk_items'] = []
+        for _ in range(risk_count):
+            sequence += 1
+            risk = copy.deepcopy(base_risk)
+            risk.update(hazard=f'synthetic-hazard-{sequence}',
+                        assignee_name=f'synthetic-owner-{sequence}',
+                        assignee_department=f'synthetic-team-{task_number}',
+                        due_date=f'2026-11-{20+sequence:02d}', completed_date=None)
+            task['risk_items'].append(risk)
+            expected.append((risk['hazard'], risk['assignee_name'], risk['assignee_department'],
+                             risk['due_date'], risk['completed_date']))
+        payload['tasks'].append(task)
+    first = save(client, payload, key='seven-risk-owners-0001').json()
+    aid = first['assessment_id']
+    def values(document):
+        return [(r['hazard'], r['assignee_name'], r['assignee_department'], r['due_date'], r['completed_date'])
+                for task in document['tasks'] for r in task['risk_items']]
+    assert values(client.get(CREATE+'/'+aid).json()) == expected
+    changed = for_update(first)
+    changed['tasks'][0]['risk_items'][2].update(assignee_name='synthetic-reassigned-owner',
+                                              due_date='2026-12-01', completed_date='2026-11-30')
+    response = client.put(CREATE+'/'+aid, json=changed,
+                          headers={'Idempotency-Key':'seven-risk-owners-0002'})
+    assert response.status_code == 200, response.text
+    second = response.json()
+    expected_second = list(expected)
+    expected_second[2] = (expected[2][0], 'synthetic-reassigned-owner', expected[2][2], '2026-12-01', '2026-11-30')
+    assert values(second) == expected_second
+    assert values(client.get(CREATE+'/'+aid+'/revisions/1').json()) == expected
+    assert values(client.get(CREATE+'/'+aid+'/revisions/2').json()) == expected_second
+    fresh = create_app(database=Database.for_test(client.app.state.repository.db.path), api_key=KEY)
+    with TestClient(fresh, headers={'X-Project-Key':KEY}) as restarted:
+        assert values(restarted.get(CREATE+'/'+aid).json()) == expected_second
+        assert values(restarted.get(CREATE+'/'+aid+'/revisions/1').json()) == expected
+
 def test_idempotency(client,assessment_payload):
     a=save(client,assessment_payload); b=save(client,assessment_payload)
     assert a.json()==b.json()
