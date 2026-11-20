@@ -994,3 +994,69 @@
 .tbm-reference-page #source-review .tbm-reference-excerpt {
     font-size: 11px;
 }
+
+/* =================================
+   TBM 작업정보 선택 영역
+================================= */
+
+.tbm-reference-page .work-context-input {
+    box-sizing: border-box;
+    padding: 16px 18px;
+    margin: 0 0 14px;
+    border: 1px solid #e1e8f2;
+    border-radius: 13px;
+    background: #fff;
+    color: #263b59;
+    font-size: 12px;
+    box-shadow: 0 2px 8px rgba(31, 55, 90, 0.035);
+}
+
+/* 선택 버튼 배치 */
+.tbm-reference-page .work-context-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+}
+
+/* 선택 버튼 */
+.tbm-reference-page .work-context-chips button {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px;
+    border: 1px solid #e1e7f0;
+    border-radius: 8px;
+    background: #fafbfd;
+    color: #52647e;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: all 0.18s ease;
+}
+
+/* 선택된 버튼 */
+.tbm-reference-page .work-context-chips button[aria-pressed="true"] {
+    border: 1px solid #315fa8;
+    background: #e7f0ff;
+    color: #163f85;
+    font-weight: 700;
+}
+
+/* 모바일 */
+@media (max-width: 600px) {
+    .tbm-reference-page .work-context-chips {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+
+    .tbm-reference-page .work-context-chips button {
+        min-height: 40px;
+        padding: 8px 5px;
+        font-size: 12px;
+    }
+
+    .tbm-reference-page .work-context-chips[data-choice-group="tasks"],
+    .tbm-reference-page .work-context-chips[data-choice-group="equipment"] {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

@@ -19,7 +19,7 @@ export default function TbmReferencePage() {
         for (const id of ['message', 'work']) {
             const field = root.current.querySelector('#' + id);
             field.value = '';
-            field.dispatchEvent(new Event('input', {bubbles:true}));
+            field.dispatchEvent(new Event('input', {bubbles: true}));
         }
         root.current.querySelector('#confirmed').checked = false;
         setIsPreviewReady(false);
@@ -32,11 +32,11 @@ export default function TbmReferencePage() {
         for (const id of ['message', 'work']) {
             const field = element.querySelector('#' + id);
             field.value = context.contextText;
-            field.dispatchEvent(new Event('input', {bubbles:true}));
+            field.dispatchEvent(new Event('input', {bubbles: true}));
         }
         const confirmed = element.querySelector('#confirmed');
         confirmed.checked = false;
-        confirmed.dispatchEvent(new Event('change', {bubbles:true}));
+        confirmed.dispatchEvent(new Event('change', {bubbles: true}));
         setIsPreviewReady(false);
         guidedApplied.current = true;
     };
@@ -206,7 +206,13 @@ export default function TbmReferencePage() {
         // Existing controller marks an active action with this exact label.
         const watchBusy = () => setInputBusy([...element.querySelectorAll('#classify, #search, #preview, #save, #intake-send')].some(button => button.disabled && button.textContent === '처리 중…'));
         const observer = new MutationObserver(watchBusy);
-        observer.observe(element, {subtree:true, attributes:true, attributeFilter:['disabled'], childList:true, characterData:true});
+        observer.observe(element, {
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['disabled'],
+            childList: true,
+            characterData: true
+        });
         const unmount = mountTbmReference(element);
 
         return () => {
@@ -294,7 +300,8 @@ export default function TbmReferencePage() {
                         </div>
                     </div>
 
-                    <WorkContextInput purpose="tbm" busy={inputBusy} onSubmit={applyWorkContext} onEdit={invalidateGuidedWork}/>
+                    <WorkContextInput purpose="tbm" busy={inputBusy} onSubmit={applyWorkContext}
+                                      onEdit={invalidateGuidedWork}/>
 
                     <div className="tbm-card">
                         <div className="tbm-card-heading">

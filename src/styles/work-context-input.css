@@ -18,7 +18,7 @@
 
 .work-context-heading h3 {
     margin: 0 0 6px;
-    font-size: 19px
+    font-size: 17px
 }
 
 .work-context-heading p, .work-context-preview p {
@@ -1084,4 +1084,16 @@
         min-height: 31px;
         padding: 5px 9px;
     }
+}
+
+.work-context-input .work-load {
+    padding: 7px 12px;
+    border: 1px solid #d7e2f1;
+    border-radius: 8px;
+    background: #f5f8fd;
+    color: #315b96;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
 }
