@@ -61,3 +61,15 @@ DB 저장 지연이나 동일 요청의 무조건 중복 호출로 원인을 단
 runtime의 backend_path와 continuity의 backend가 동일하며 store API8002, root/team gateway API8002, router8044, TBM8048, QR gateway8099 및 실제 frontend 경로 존재를 읽기 전용으로 대조했다. 이전8041 복구 경로도 구성돼 있다.
 
 Main Server·Team Continuity에 이어 Public Gateway 예약 작업의 실행 폴더까지 최신 통합 백엔드로 백업·갱신하고 일치를 재조회했다. 세 작업은 활성 상태이며 시간제한은 PT0S다. 실행 중 QR 작업을 중지하거나 다시 실행하지 않았다. 실제 OS 재부팅은 별도 승인을 기다리는 상태로, 이 설정 대조를 재부팅 복구 성공으로 계산하지 않는다.
+
+## 실제 재부팅 시험·경로 오류 복구 (위 미실시 기록의 후속)
+
+사용자의 ‘작업 저장 완료, 지금 재부팅 시험 진행’ 승인 후 재부팅했다. 실제 부팅 시각은 **2026-11-20 17:15:50 KST**로 바뀌었다. 로그인 후 Main Server 자동 시작은 `The configured backend or frontend does not match this installation`로 실패했다.
+
+배포 시 runtime의 frontend_path를 새 프론트 체크아웃으로 바꾸고 root team/frontend_dist를 새 릴리스 디렉터리로 변경했으나, main bootstrap이 사용하는 store/frontend_path와의 일치 조건을 놓친 설정 오류였다. 기존 bootstrap8040과 별도의 최신 화면 gateway8043의 경로를 혼용한 것이며 DB 손상이나 사용자 권한 오류가 아니다.
+
+사용자의 ‘경로 2곳 수정·Main Server 복구 실행 승인’ 후 두 설정 파일을 백업하고, runtime/frontend_path와 root team/frontend_dist를 기존 store 프론트와 일치시켰다. 별도8043의 최신 프론트 릴리스 디렉터리는 유지했다. Main Server 작업을 한 번 수동 실행해 기존 DB·모델·API를 복구했다. 출력 폴더의 배포 스크립트도 두 프론트 경로를 구분하도록 수정했다.
+
+후속 읽기 검증에서 팀 최신 UI·QR 최신 UI, TBM MySQL/v16, 두 로컬 모델 health, 검증용 worker 로그인, 기존 saved 평가표와 불변 버전, Excel 셀 값, 기존 TBM PPT 본문 일치를 확인했다. 새 모델 생성·업무자료 수정은 하지 않았다. 증거는 비공개 `complete-release-20261120/reboot-repair-verification.json`이다.
+
+**이번 결과는 재부팅 자동 복구 실패 후 승인된 설정 수정·수동 복구 성공이다. 무인 자동 복구 성공이 아니다.** 재부팅 전 기준·실패 로그는 덮어쓰지 않았으며, 수정 후 설정의 실제 다음 재부팅 검증은 아직 남는다. 시험용 Reboot Verification1120 작업은 오래된 기준이 다음 로그인마다 실행되지 않도록 비활성화하고, 실제 서버 자동 시작 세 작업은 유지한다.
