@@ -73,3 +73,9 @@ Main Server·Team Continuity에 이어 Public Gateway 예약 작업의 실행 �
 후속 읽기 검증에서 팀 최신 UI·QR 최신 UI, TBM MySQL/v16, 두 로컬 모델 health, 검증용 worker 로그인, 기존 saved 평가표와 불변 버전, Excel 셀 값, 기존 TBM PPT 본문 일치를 확인했다. 새 모델 생성·업무자료 수정은 하지 않았다. 증거는 비공개 `complete-release-20261120/reboot-repair-verification.json`이다.
 
 **이번 결과는 재부팅 자동 복구 실패 후 승인된 설정 수정·수동 복구 성공이다. 무인 자동 복구 성공이 아니다.** 재부팅 전 기준·실패 로그는 덮어쓰지 않았으며, 수정 후 설정의 실제 다음 재부팅 검증은 아직 남는다. 시험용 Reboot Verification1120 작업은 오래된 기준이 다음 로그인마다 실행되지 않도록 비활성화하고, 실제 서버 자동 시작 세 작업은 유지한다.
+
+## 재발 방지 사전 점검
+
+`python -m scripts.check_startup_paths --runtime-dir <private-runtime>`는 파일을 읽기만 하며 bootstrap과 별도 release의 프론트 경로, API origin, backend/continuity 경로, 검토된 포트 조합과 실제 index 존재를 확인한다. 기존 시작 도구의 설치 경로 검사 함수를 공유하므로 검사를 느슨하게 바꾸지 않았다. 비밀번호·개인 경로를 결과에 출력하지 않으며 서비스 시작·설정 수정도 하지 않는다.
+
+경로 사전점검·기존 주 시작·이전 작업자 복구 관련35시험 통과. bootstrap과 release가 서로 다른 폴더인 정상 구성과 이번에 발생한 두 종류의 잘못된 경로를 함께 검사했다. 수정된 실제 운영 설정에서도 읽기 전용 점검 ready=true를 확인했다. 이 추가 점검을 실제 다음 재부팅 시험으로 대신하지 않는다.

@@ -10,6 +10,14 @@ import subprocess
 import traceback
 
 
+def validate_installation_paths(backend,frontend,paths,team,api_origin):
+    """Shared by startup and the read-only pre-deployment check."""
+    if frontend != Path(paths['frontend_path']).resolve() or backend != Path(paths['backend_path']).resolve():
+        raise ValueError('The configured backend or frontend does not match this installation.')
+    if team['api_origin'] != api_origin or Path(team['frontend_dist']).resolve() != frontend/'dist':
+        raise ValueError('The gateway does not point at this installation.')
+
+
 def start(runtime, *, rebuild=False):
     import httpx
     from app.release import checkout_commit
@@ -27,12 +35,9 @@ def start(runtime, *, rebuild=False):
     if not expected_commit:
         raise RuntimeError('Commit the reviewed backend changes before starting the team server.')
     gateway_port = team.get('gateway_port', 8040)
-    if cfg.frontend != Path(paths['frontend_path']).resolve() or backend != Path(paths['backend_path']).resolve():
-        raise ValueError('The configured backend or frontend does not match this installation.')
+    validate_installation_paths(backend,cfg.frontend,paths,team,cfg.url('api'))
     if type(gateway_port) is not int or gateway_port in cfg.ports.values() or not 1024 <= gateway_port <= 65535:
         raise ValueError('A separate gateway port is required.')
-    if team['api_origin'] != cfg.url('api') or Path(team['frontend_dist']).resolve() != cfg.frontend/'dist':
-        raise ValueError('The gateway does not point at this installation.')
     env = {**os.environ, **cfg.api_env}
     env.update(private_trace_env(paths))
     env['WORKER_SERVICE_ACCESS_ENABLED'] = '1' if paths.get('worker_service_access_enabled') else '0'
