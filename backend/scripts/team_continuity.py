@@ -25,6 +25,14 @@ def launch(config,name,args,cwd):
         return subprocess.Popen([config['python'],'-X','utf8',*args],cwd=cwd,
             env=environment,stdout=log,stderr=log,stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
 
+def router_arguments(config):
+    args=['-m','scripts.team_continuity','--router']
+    if config.get('router_port',8042)==8046:
+        args+=['--api-target','http://127.0.0.1:8045','--tbm-target','http://127.0.0.1:8047','--port','8046']
+    if config.get('frontend_from_api') is True:
+        args.append('--frontend-from-api')
+    return args
+
 def supervise(config):
     state={}
     tbm_port=config.get('tbm_port',8041);router_port=config.get('router_port',8042)
@@ -34,9 +42,7 @@ def supervise(config):
         try:
             if config.get('gateway_config') and not listening(8045):
                 state['traced-gateway']=launch(config,'traced-gateway',['-m','scripts.team_gateway','--config',config['gateway_config']],config['backend'])
-            router_args=['-m','scripts.team_continuity','--router']
-            if router_port==8046:
-                router_args+=['--api-target','http://127.0.0.1:8045','--tbm-target','http://127.0.0.1:8047','--port','8046']
+            router_args=router_arguments(config)
             for port,name,args,cwd,path in [
                 (tbm_port,'team-tbm-fixed',[str(Path(config['tbm'])/'run-integrated.py'),'--backend',config['backend'],
                     '--team-config',config['team_config'],'--private-config',config['private_config'],
@@ -57,12 +63,13 @@ def supervise(config):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--router',action='store_true');parser.add_argument('--config',type=Path)
     parser.add_argument('--api-target',choices=['http://127.0.0.1:8040','http://127.0.0.1:8043','http://127.0.0.1:8045'],default='http://127.0.0.1:8040')
+    parser.add_argument('--frontend-from-api',action='store_true',help='Serve HTML/assets and service-release from the same reviewed API gateway')
     parser.add_argument('--tbm-target',choices=['http://127.0.0.1:8047'])
     parser.add_argument('--port',type=int,choices=[8042,8044,8046],default=8042);a=parser.parse_args()
     if a.router:
         import uvicorn
         from app.team_continuity import create_router
-        uvicorn.run(create_router(api_target=a.api_target,port=a.port,tbm_target=a.tbm_target),host='127.0.0.1',port=a.port,proxy_headers=False,access_log=False)
+        uvicorn.run(create_router(api_target=a.api_target,port=a.port,tbm_target=a.tbm_target,frontend_from_api=a.frontend_from_api),host='127.0.0.1',port=a.port,proxy_headers=False,access_log=False)
     elif a.config:supervise(json.loads(a.config.read_text(encoding='utf-8-sig')))
     else:parser.error('--router or --config required')
 

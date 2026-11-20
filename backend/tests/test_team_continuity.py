@@ -56,3 +56,63 @@ def test_inflight_old_tbm_request_finishes_while_new_intake_is_available():
             assert c.post('/tbm/api/intake',headers={'X-TBM-Token':'new-token'}).text=='8041'
         finally:finish.set()
         assert pending.result(timeout=2).text=='8040'
+
+
+@pytest.mark.parametrize('path',['/','/assessment/new','/assessment/draft','/tbm','/tbm-management','/assets/app.js','/assets/app.css'])
+def test_opt_in_frontend_uses_same_worker_as_release(path):
+    # Distinct workers reproduce a green release endpoint serving stale HTML.
+    calls=[]
+    def upstream(r):
+        calls.append(r)
+        return httpx.Response(200,stream=httpx.ByteStream(str(r.url.port).encode()))
+    with TestClient(create_router(api_target='http://127.0.0.1:8045',port=8046,
+                    tbm_target='http://127.0.0.1:8047',frontend_from_api=True,
+                    transport=httpx.MockTransport(upstream)),base_url='https://team.ts.net') as c:
+        assert c.get('/service-release').text=='8045'
+        assert c.get(path+'?measurement=verification',headers={'Authorization':'Bearer test-session'}).text=='8045'
+        assert calls[-1].url.query==b'measurement=verification'
+        assert calls[-1].headers['host']=='team.ts.net'
+        assert calls[-1].headers['authorization']=='Bearer test-session'
+        assert c.post('/tbm/api/preview',json={'synthetic':True}).text=='8047'
+
+
+def test_opt_in_frontend_preserves_old_tbm_token_routing():
+    def upstream(r):
+        if r.url.path=='/tbm/api/status':
+            return httpx.Response(200,json={'database':'mysql','token':'legacy-'+str(r.url.port)})
+        return httpx.Response(200,stream=httpx.ByteStream(str(r.url.port).encode()))
+    with TestClient(create_router(api_target='http://127.0.0.1:8045',port=8046,
+                    tbm_target='http://127.0.0.1:8047',frontend_from_api=True,
+                    transport=httpx.MockTransport(upstream))) as c:
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'legacy-8040'}).text=='8040'
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'legacy-8041'}).text=='8041'
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'current'}).text=='8047'
+
+
+def test_frontend_opt_in_does_not_bypass_gateway_access_or_follow_redirects():
+    def upstream(r):
+        return httpx.Response(403,stream=httpx.ByteStream(b'gateway-access-denied'))
+    with TestClient(create_router(frontend_from_api=True,transport=httpx.MockTransport(upstream))) as c:
+        assert c.get('/assessment/new').status_code==403
+    with pytest.raises(ValueError):create_router(frontend_from_api='true')
+
+
+@pytest.mark.parametrize('enabled',[False,True])
+def test_supervisor_restart_retains_frontend_routing_choice(enabled):
+    from scripts.team_continuity import router_arguments
+    args=router_arguments({'router_port':8046,'frontend_from_api':enabled})
+    assert ('--frontend-from-api' in args)==enabled
+    assert args[args.index('--api-target')+1]=='http://127.0.0.1:8045'
+    assert args[args.index('--tbm-target')+1]=='http://127.0.0.1:8047'
+    assert '--frontend-from-api' not in router_arguments({})
+
+
+def test_frontend_route_returns_redirect_without_contacting_external_host():
+    calls=[]
+    def upstream(r):
+        calls.append(str(r.url))
+        return httpx.Response(302,headers={'Location':'https://external.invalid/'},stream=httpx.ByteStream(b''))
+    with TestClient(create_router(frontend_from_api=True,transport=httpx.MockTransport(upstream))) as c:
+        assert c.get('/',follow_redirects=False).status_code==302
+    assert calls==['http://127.0.0.1:8040/']
+

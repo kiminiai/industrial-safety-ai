@@ -7,13 +7,16 @@ from fastapi.responses import Response,JSONResponse
 
 HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','upgrade','content-length'}
 
-def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042,tbm_target=None):
+def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042,tbm_target=None,frontend_from_api=False):
     if old!='http://127.0.0.1:8040' or new!='http://127.0.0.1:8041':raise ValueError('Private team workers only')
     api_target = api_target or old
     if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045') or port not in (8042,8044,8046):
         raise ValueError('Reviewed private rollout workers only')
     if tbm_target not in (None,'http://127.0.0.1:8047'):
         raise ValueError('Reviewed private TBM tracing worker only')
+    if not isinstance(frontend_from_api,bool):
+        raise ValueError('Frontend routing must be an explicit boolean')
+    frontend_target=api_target if frontend_from_api else new
     @asynccontextmanager
     async def lifespan(app):
         async with httpx.AsyncClient(trust_env=False,timeout=460,transport=transport,follow_redirects=False) as client:
@@ -33,7 +36,7 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
     async def proxy(path:str,request:Request):
         # Keep identity, origin and password authentication enforcement in the
         # existing workers; do not forge a Tailscale identity or project key.
-        target=api_target if path.startswith('api/') or path in ('ready','health','service-release') else new
+        target=api_target if path.startswith('api/') or path in ('ready','health','service-release') else frontend_target
         if path.startswith('tbm/api/'):
             target=tbm_target or new
             token=request.headers.get('x-tbm-token','')
