@@ -5,7 +5,7 @@ from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from .intake import equipment_tags
 from .retrieval import tokens
 
-VERSION='tbm-rag-composition-v15-source-conditions'
+VERSION='tbm-rag-composition-v16-source-access-conditions'
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid')
 def prose_pattern(minimum,maximum):
     # llama.cpp's schema grammar uses pattern instead of min/maxLength: bound both.
@@ -150,6 +150,12 @@ def source_condition_candidates(action):
     For this compound loading instruction, let the model select one explicit
     condition; the consequence still goes through validation and model audit.
     """
+    if (re.search(r'지게차',action) and re.search(r'위험구간',action)
+            and re.search(r'관계자가\s*아닌\s*사람',action)
+            and re.search(r'출입을\s*금지',action)):
+        # The source forbids unauthorized access. Its hypothetical violation is
+        # access occurring, never the safe condition "does not enter".
+        return ['지게차의 부딪힘·끼임 위험구간에 관계자가 아닌 사람이 출입하는 경우']
     if re.search(r'시야를\s*가리지',action):
         choices=['적재물이 운전자의 시야를 가리는 경우']
         if re.search(r'한쪽으로\s*치우치지|편중되지',action):
