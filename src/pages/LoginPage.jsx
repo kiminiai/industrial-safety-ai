@@ -3,7 +3,7 @@ import {useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {User, LockKeyhole} from "lucide-react";
 import "../styles/loginpage.css";
-import logo from "../logo/logo.png"
+import logo from "../logo/safemate_logo.png"
 
 function LoginPage() {
     const [userId, setUserId] = useState("");
@@ -35,8 +35,6 @@ function LoginPage() {
                         <div className="login-logo-icon">
                             <img src={logo} alt="SafeMate 로고" className="login-logo-image"/>
                         </div>
-
-                        <h1>SafeMate</h1>
                         <p>
                             산업 현장의 안전을
                             <br/>

@@ -139,15 +139,29 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 55px;
+    height: 45px;
     border-radius: 8px;
     font-weight: 800;
+    margin-left: 3px;
+    margin-bottom: 2px;
 }
+
 
 .header-actions {
     display: flex;
     gap: 5px;
+}
+
+/* SafeMate 텍스트 이미지 */
+.header-logo-text {
+    width: 110px;
+    height: 25px;
+    object-fit: contain;
+    object-position: left center;
+    display: block;
+    margin-left: -5px;
+    margin-top: 3px;
 }
 
 .icon-button {

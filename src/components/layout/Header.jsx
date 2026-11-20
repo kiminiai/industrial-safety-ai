@@ -3,7 +3,8 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {Bell, UserRound, RotateCcw} from 'lucide-react';
 import {useNavigate} from 'react-router-dom';
 import Modal from '../common/Modal';
-import logo from '../../logo/logo.png';
+import logo from '../../logo/logo_icon.png';
+import logo_text from "../../logo/logo_text.png"
 
 function Header() {
     const [logoutError, setLogoutError] = useState('');
@@ -100,7 +101,13 @@ function Header() {
 
     return <>
         <header className="header">
-            <div className="header-title"><img src={logo} className="header-logo" alt="SafeMate"/><span>SafeMate</span>
+            <div className="header-title">
+                <img src={logo} className="header-logo" alt="SafeMate 아이콘"/>
+                <img
+                    src={logo_text}
+                    className="header-logo-text"
+                    alt="SafeMate"
+                />
             </div>
             <div className="header-actions">
                 <button className="icon-button" onClick={() => setIsModalOpen(true)} aria-label="알림">
