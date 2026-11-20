@@ -4,7 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const out = path.resolve(__dirname, '../../output/guided-work-input-1119');
+const out = path.resolve(__dirname, process.env.GUIDED_UI_OUTPUT || '../../output/guided-work-input-1119');
 const report = {baseline:'9a78aac', production_calls:0, blocked_external_origins:[], actual_llm_calls:0, checks:[], screenshots:[]};
 const servers=[];
 async function serve(root) {
@@ -65,7 +65,7 @@ async function shot(page,name,selector){
 function check(name){report.checks.push(name);console.log('PASS '+name);}
 (async()=>{
  await fs.mkdir(out,{recursive:true});
- const before=await serve(path.join(out,'before-dist')), after=await serve(path.resolve(__dirname,'../dist'));
+ const before=await serve(path.resolve(__dirname, process.env.GUIDED_UI_BASELINE || path.join(out,'before-dist'))), after=await serve(path.resolve(__dirname,'../dist'));
  const browser=await chromium.launch({channel:'chrome',headless:true});
  try {
   for(const width of [1280,390]){
@@ -158,7 +158,11 @@ function check(name){report.checks.push(name);console.log('PASS '+name);}
    await expect(form.getByRole('tab',{name:'현장조건',exact:true})).toHaveAttribute('aria-selected','true');
    await mobile.page.keyboard.press('ArrowLeft');
    await shot(mobile.page,`after-${route==='tbm'?'tbm':'risk'}-step1-390.png`);
-   await form.getByRole('tab',{name:'현장조건',exact:true}).click();
+   const widths=await form.locator('[data-choice-group=equipment] button').evaluateAll(items=>items.map(el=>el.getBoundingClientRect().width));assert.ok(Math.max(...widths)-Math.min(...widths)<1,'Equipment choices must align in equal-width columns');
+   await expect(form.getByRole('button',{name:'다음: 현장조건'})).toBeVisible();
+   await form.getByRole('button',{name:'다음: 현장조건'}).click();
+   await expect(form.getByRole('tab',{name:'현장조건',exact:true})).toHaveAttribute('aria-selected','true');
+   await expect(form.getByRole('group',{name:'작업조건과 추가 설명'}).getByLabel('추가 설명 · 선택')).toBeVisible();
    await shot(mobile.page,`after-${route==='tbm'?'tbm':'risk'}-step2-390.png`);
    await form.getByRole('tab',{name:'확인',exact:true}).click();
    await form.locator('.work-context-submit').scrollIntoViewIfNeeded();

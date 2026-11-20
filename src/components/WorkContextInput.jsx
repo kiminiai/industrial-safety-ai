@@ -16,7 +16,7 @@ export default function WorkContextInput({purpose, busy = false, onSubmit, onEdi
     onEdit?.();
   };
   const update = (key, value) => changeDraft(previous => ({...previous, [key]:value}));
-  const chips = (key, label) => <fieldset><legend>{label}</legend><div className="work-context-chips">{OPTIONS[key].map(option => <button key={option} type="button" disabled={busy} aria-pressed={key === 'location' ? draft.location === option : draft[key].includes(option)} onClick={() => {
+  const chips = (key, label) => <fieldset><legend>{label}</legend><div className="work-context-chips" data-choice-group={key}>{OPTIONS[key].map(option => <button key={option} type="button" disabled={busy} aria-pressed={key === 'location' ? draft.location === option : draft[key].includes(option)} onClick={() => {
     if (key === 'location') changeDraft(previous => ({...previous, location:previous.location === option ? '' : option, customLocation:''}));
     else changeDraft(previous => toggleChoice(previous, key, option));
   }}>{option}</button>)}</div></fieldset>;
@@ -44,8 +44,11 @@ export default function WorkContextInput({purpose, busy = false, onSubmit, onEdi
     <div role="tabpanel" id={`${id}-panel-2`} aria-labelledby={`${id}-tab-2`} hidden={step !== 2} data-work-input-step="2">
       {chips('location', '작업 장소 · 한 곳 선택 또는 직접 입력')}
       {text('customLocation', '다른 장소 직접 입력', 80)}
+      <div className="work-context-condition-group" role="group" aria-label="작업조건과 추가 설명">
       {chips('conditions', '오늘 해당하는 작업조건 · 여러 개 선택 가능')}
+      <p className="work-context-condition-help">해당하는 조건을 선택하고, 선택지에 없는 상황은 아래에 추가해 주세요.</p>
       <label className="work-context-field" htmlFor={`${id}-notes`}><span>추가 설명 · 선택</span><textarea id={`${id}-notes`} rows={2} maxLength={800} disabled={busy} value={draft.notes} onChange={event => update('notes', event.target.value)} placeholder="예: 박스 크기와 무게가 일정하지 않습니다."/></label>
+      </div>
     </div>
     <div role="tabpanel" id={`${id}-panel-3`} aria-labelledby={`${id}-tab-3`} hidden={step !== 3} data-work-input-step="3">
     <div className="work-context-preview"><strong>{purpose === 'tbm' ? 'TBM에 반영할 작업정보' : 'AI에 전달할 작업정보'}</strong><pre>{result.title ? result.contextText : '작업을 선택하거나 직접 입력하면 전달할 내용이 표시됩니다.'}</pre><p>이전 단계로 돌아가 내용을 수정할 수 있습니다. 안전조치 시행 여부는 자동으로 채우지 않습니다.</p></div>

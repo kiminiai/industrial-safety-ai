@@ -16,5 +16,24 @@
 
 .work-context-input .work-context-steps button[aria-selected=true]{background:#e7f0ff;border:2px solid #2455a6;font-weight:700}
 @media(max-width:600px){
-.work-context-input{padding:12px;margin:8px 0;border-radius:12px}.work-context-heading{align-items:center;flex-wrap:nowrap;gap:6px}.work-context-heading h3{font-size:15px;margin:0;white-space:nowrap}.work-context-heading>button{width:auto;font-size:11px;padding:4px 7px;min-height:36px}.work-context-steps{gap:0;margin:10px 0 12px;border-bottom:1px solid #cbd8ec}.work-context-input .work-context-steps button{border:0;border-radius:0;min-height:44px;font-size:13px;background:transparent}.work-context-input .work-context-steps button[aria-selected=true]{border:0;border-bottom:3px solid #2455a6;background:#f0f5ff}.work-context-input fieldset{margin:10px 0 7px}.work-context-input legend{font-size:12px;margin-bottom:6px}.work-context-chips{gap:6px}.work-context-chips button{font-size:12px;padding:7px 8px}.work-context-chips button[aria-pressed=true]{padding:6px 7px}.work-context-custom>button{min-height:36px;font-size:12px}.work-context-navigation,.work-context-edit{display:none}.work-context-preview{margin-top:0;padding:10px}.work-context-preview p{font-size:11px;margin-bottom:0}.work-context-preview pre{font-size:13px}.work-context-notice:empty{display:none}.work-context-input .work-context-submit{margin-top:10px}.guided-work-page .chat-header,.guided-work-page .work-context-intro{display:none}.guided-work-page .chat-messages:has(>.work-context-intro:only-child){display:none}.guided-work-page .work-input-mode{margin:6px 0;gap:5px}.guided-work-page .work-input-mode button{font-size:12px;min-height:36px;padding:5px 9px}
+.work-context-input{padding:12px;margin:8px 0;border-radius:12px}.work-context-heading{align-items:center;flex-wrap:nowrap;gap:6px}.work-context-heading h3{font-size:15px;margin:0;white-space:nowrap}.work-context-heading>button{width:auto;font-size:11px;padding:4px 7px;min-height:36px}.work-context-steps{gap:0;margin:10px 0 12px;border-bottom:1px solid #cbd8ec}.work-context-input .work-context-steps button{border:0;border-radius:0;min-height:44px;font-size:13px;background:transparent}.work-context-input .work-context-steps button[aria-selected=true]{border:0;border-bottom:3px solid #2455a6;background:#f0f5ff}.work-context-input fieldset{margin:10px 0 7px}.work-context-input legend{font-size:12px;margin-bottom:6px}.work-context-chips{gap:6px}.work-context-chips button{font-size:12px;padding:7px 8px}.work-context-chips button[aria-pressed=true]{padding:6px 7px}.work-context-custom>button{min-height:36px;font-size:12px}.work-context-edit{display:flex}.work-context-navigation{display:flex}.work-context-preview{margin-top:0;padding:10px}.work-context-preview p{font-size:11px;margin-bottom:0}.work-context-preview pre{font-size:13px}.work-context-notice:empty{display:none}.work-context-input .work-context-submit{margin-top:10px}.guided-work-page .chat-header,.guided-work-page .work-context-intro{display:none}.guided-work-page .chat-messages:has(>.work-context-intro:only-child){display:none}.guided-work-page .work-input-mode{margin:6px 0;gap:5px}.guided-work-page .work-input-mode button{font-size:12px;min-height:36px;padding:5px 9px}
 }
+
+/* Consistent choice grid and visible sequential navigation on every screen. */
+.work-context-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.work-context-chips button{width:100%;box-sizing:border-box;min-height:48px;line-height:1.45;overflow-wrap:anywhere}
+.work-context-custom>button{width:100%;margin-top:4px;text-align:center}
+.work-context-condition-group{margin-top:18px;padding:12px;border:1px solid #d6e1f4;border-radius:10px;background:#f7faff}
+.work-context-input .work-context-condition-group fieldset{margin-top:0}
+.work-context-condition-help{margin:8px 0;color:#526780;font-size:12px;line-height:1.6}
+.work-context-condition-group .work-context-field{margin-bottom:0}
+.work-context-navigation{padding-top:12px;border-top:1px solid #e1e8f3}
+@media(max-width:600px){
+.work-context-chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.work-context-chips button{min-height:48px;font-size:12px}
+.work-context-navigation{gap:8px;margin-top:12px}
+.work-context-navigation button{min-width:0;font-size:12px;padding:9px 6px}
+.work-context-condition-group{margin-top:14px;padding:10px}
+}
+
+@media(max-width:600px){.work-context-chips[data-choice-group=tasks],.work-context-chips[data-choice-group=equipment]{grid-template-columns:repeat(3,minmax(0,1fr))}}
