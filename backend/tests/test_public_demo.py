@@ -73,6 +73,16 @@ def test_unknown_work_has_no_fabricated_search_results(demo):
     assert result.status_code == 200 and result.json()['items'] == []
 
 
+def test_latest_guided_ui_candidate_contract_stays_in_guest_storage(demo):
+    headers=enter(demo)
+    result=demo.post('/api/v1/search/risk-candidates',json={'query':'지게차 화물 운반'},headers=headers)
+    assert result.status_code==200
+    body=result.json()
+    assert body['contract_version']=='risk-candidates-v1' and body['items']
+    assert 'DEMO-' in str(body)
+    assert demo.get('/api/v1/admin/users').status_code==404
+
+
 def test_production_identity_environment_is_refused(tmp_path, monkeypatch):
     monkeypatch.setenv('AUTH_API_ENABLED', '1')
     with pytest.raises(ValueError, match='isolated demo launcher'):

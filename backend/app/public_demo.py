@@ -245,6 +245,36 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
         async def forward():
             app = guest.core if target == 'core' else guest.tbm
             async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://127.0.0.1', timeout=420) as client:
+                if target=='core' and path=='/api/v1/search/risk-candidates':
+                    # The public sample uses its own six synthetic cases, never
+                    # the production E5 corpus or a fabricated E5 identity.
+                    from .risk_candidate_api import RiskCandidateRequest
+                    from .candidate_api import digest
+                    try:data=RiskCandidateRequest.model_validate_json(b''.join(parts))
+                    except ValueError:return JSONResponse({'error':{'code':'INVALID_DEMO_QUERY'}},status_code=422)
+                    identity={'engine':'demo-keyword','corpus':'six-synthetic-cases-v1'}
+                    fingerprint=digest(identity)
+                    if data.expected_search_fingerprint and data.expected_search_fingerprint!=fingerprint:
+                        return JSONResponse({'error':{'code':'SEARCH_VERSION_CONFLICT'}},status_code=409)
+                    if data.excluded_candidate_ids and not data.expected_search_fingerprint:
+                        return JSONResponse({'error':{'code':'SEARCH_FINGERPRINT_REQUIRED'}},status_code=422)
+                    raw=await client.get('/api/v1/search',params={'q':data.query,'limit':20},headers=headers)
+                    if raw.status_code!=200:return Response(raw.content,status_code=raw.status_code,media_type='application/json')
+                    items=raw.json()['items']
+                    catalog=Repository(guest.db).source_measure_items([item['evidence']['chunk_id'] for item in items])
+                    for item in items:
+                        chunk=item['evidence']['chunk_id'];entry=catalog.get(chunk,{})
+                        item.update(candidate_id=digest([fingerprint,chunk]),citation_chunk_id=chunk,
+                            risk_factor=entry.get('hazard') or item['evidence']['text'],supporting_documents=[],current_measures_verified=False)
+                    excluded=set(data.excluded_candidate_ids)
+                    if not excluded <= {item['candidate_id'] for item in items}:
+                        return JSONResponse({'error':{'code':'INVALID_CANDIDATE_EXCLUSION'}},status_code=409)
+                    remaining=[item for item in items if item['candidate_id'] not in excluded][:5]
+                    return JSONResponse({'contract_version':'risk-candidates-v1','query':data.query,
+                        'search_identity':identity,'search_fingerprint':fingerprint,'items':remaining,
+                        'state':'results' if remaining else 'no_results','quality_validated':False,
+                        'selection':{'excluded_candidate_ids':data.excluded_candidate_ids},
+                        'notice':'심사위원 체험용 가상 사례의 키워드 검색입니다. 기업 원본·운영 E5 품질평가 결과가 아닙니다.'})
                 reply = await client.request(request.method, path, params=request.query_params, headers=headers, content=b''.join(parts))
             if target == 'tbm' and path == '/api/status' and reply.status_code == 200:
                 status = reply.json()
@@ -271,7 +301,7 @@ def create_demo(*, root, origin, tbm_factory=None, draft_provider=None, clock=ti
             return JSONResponse({'items': [], 'total': 0, 'offset': 0, 'unread_count': 0})
         permitted = (
             request.method == 'GET' and re.fullmatch(r'(capabilities|search|sites|sites/[A-Za-z0-9_-]+|sources/chunks/[A-Za-z0-9_-]+|assessments|drafts/[A-Za-z0-9_-]+(?:/(?:source-measures|review))?|assessments/[A-Za-z0-9_-]+(?:/(?:export\.(?:xlsx|csv)|checks|revisions(?:/[0-9]+)?|history|measure-review))?)', path)
-            or request.method == 'POST' and (path in ('sites', 'drafts', 'assessments', 'assessment-checks', 'search/clarify', 'search/refine', 'search/candidates') or re.fullmatch(r'drafts/[A-Za-z0-9_-]+/assessment-preview', path))
+            or request.method == 'POST' and (path in ('sites', 'drafts', 'assessments', 'assessment-checks', 'search/clarify', 'search/refine', 'search/candidates', 'search/risk-candidates') or re.fullmatch(r'drafts/[A-Za-z0-9_-]+/assessment-preview', path))
             or request.method == 'PUT' and re.fullmatch(r'(?:assessments|sites)/[A-Za-z0-9_-]+', path))
         if not permitted:
             return Response(status_code=404)
