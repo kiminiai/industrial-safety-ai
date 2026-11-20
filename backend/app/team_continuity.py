@@ -2,9 +2,25 @@
 from contextlib import asynccontextmanager
 import secrets
 import httpx
+import anyio
 from fastapi import FastAPI,Request
 from starlette.requests import ClientDisconnect
-from fastapi.responses import Response,JSONResponse
+from fastapi.responses import Response,JSONResponse,StreamingResponse
+
+
+class _ClosingEventResponse(StreamingResponse):
+    def __init__(self, upstream):
+        self.upstream = upstream
+        headers = {k: v for k, v in upstream.headers.items() if k.lower() not in HOP}
+        headers['X-Accel-Buffering'] = 'no'
+        super().__init__(upstream.aiter_raw(), status_code=upstream.status_code, headers=headers)
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await self.upstream.aclose()
 
 HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','upgrade','content-length'}
 
@@ -74,6 +90,17 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
         headers['Host']=request.headers.get('host','')
         url=target+'/'+path+('?'+request.url.query if request.url.query else '')
         try:
+            if request.method == 'GET' and path == 'api/v1/notifications/events':
+                reply = await app.state.client.send(
+                    app.state.client.build_request(request.method, url, headers=headers), stream=True)
+                if reply.status_code == 200 and reply.headers.get('content-type','').split(';')[0].strip().lower() == 'text/event-stream':
+                    return _ClosingEventResponse(reply)
+                try:
+                    content = await reply.aread()
+                finally:
+                    await reply.aclose()
+                return Response(content, status_code=reply.status_code,
+                    headers={k:v for k,v in reply.headers.items() if k.lower() not in HOP})
             async with app.state.client.stream(request.method,url,headers=headers,content=b''.join(parts)) as reply:
                 content=b''.join([part async for part in reply.aiter_raw()])
             response=Response(content,status_code=reply.status_code)
