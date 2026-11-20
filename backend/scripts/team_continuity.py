@@ -33,6 +33,23 @@ def router_arguments(config):
         args.append('--frontend-from-api')
     return args
 
+def recover_legacy_tbm(config,state):
+    """Restore only an explicitly configured legacy worker, never replace one."""
+    legacy=config.get('legacy_tbm')
+    if legacy is None:return
+    if (config.get('tbm_port',8041),config.get('router_port',8042))!=(8047,8046):
+        raise ValueError('Legacy recovery requires reviewed 8047/8046 topology')
+    required=('backend','tbm','team_config','private_config','model_key_file')
+    if not isinstance(legacy,dict) or any(not isinstance(legacy.get(key),str) or not legacy[key].strip() for key in required):
+        raise ValueError('Explicit legacy worker paths required')
+    name='team-tbm-legacy'
+    if listening(8041) or (name in state and state[name].poll() is None):return
+    if not healthy(8040,'/tbm/api/status'):return
+    args=[str(Path(legacy['tbm'])/'run-integrated.py'),'--backend',legacy['backend'],
+        '--team-config',legacy['team_config'],'--private-config',legacy['private_config'],
+        '--model-key-file',legacy['model_key_file'],'--port','8041']
+    state[name]=launch(config,name,args,legacy['backend'])
+
 def supervise(config):
     state={}
     tbm_port=config.get('tbm_port',8041);router_port=config.get('router_port',8042)
@@ -40,6 +57,7 @@ def supervise(config):
         raise ValueError('Reviewed continuity topology only')
     while True:
         try:
+            recover_legacy_tbm(config,state)
             if config.get('gateway_config') and not listening(8045):
                 state['traced-gateway']=launch(config,'traced-gateway',['-m','scripts.team_gateway','--config',config['gateway_config']],config['backend'])
             router_args=router_arguments(config)
