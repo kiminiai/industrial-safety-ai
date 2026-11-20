@@ -9,6 +9,7 @@ import {
 
 import {newRequestKey} from "../api/risk-api.mjs";
 import SiteEditor from "../components/SiteEditor";
+import WorkContextInput from "../components/WorkContextInput";
 import {telemetry} from '../telemetry';
 
 import "../styles/pages.css";
@@ -29,6 +30,7 @@ export default function TaskInputPage() {
 작업 내용: 
 작업 조건: `
     );
+    const [inputMode, setInputMode] = useState("guided");
     const [title, setTitle] = useState("");
     const [work, setWork] = useState("");
     const [conditions, setConditions] = useState("");
@@ -38,20 +40,8 @@ export default function TaskInputPage() {
         {
             id: 1,
             role: "assistant",
-            content: `안녕하세요! SafeMate AI입니다. 👋
-정확한 위험요인을 탐색할 수 있도록 아래 내용을 입력해 주세요.
-
-1. 작업명
-어떤 작업을 수행하는지 간단하게 작성해 주세요.
-예) 물류창고 물품 운반 작업
-
-2. 작업 내용
-작업 순서와 구체적인 작업 방법을 작성해 주세요.
-예) 수동 운반 대차를 이용해 물품을 이동하고 지정된 장소에 적재합니다.
-
-3. 작업조건
-위험요인 탐색에 참고할 현장 상황이나 작업 환경을 작성해 주세요.
-예) 창고 내부 통로가 좁고, 작업자와 운반 대차가 같은 통로를 이용합니다.`
+            content: `안녕하세요! 오늘의 작업을 아래 버튼으로 선택해 주세요.
+선택한 내용을 확인한 뒤 위험요인을 검색할 수 있습니다. 원하는 작업이 없으면 직접 입력해 주세요.`
         },
     ]);
 
@@ -186,8 +176,8 @@ export default function TaskInputPage() {
     }
 
     // 위험요인 검색
-    async function searchRisk(message) {
-        const info = parseWorkInfo(message);
+    async function searchRisk(message, prepared) {
+        const info = prepared || parseWorkInfo(message);
 
         setTitle(info.title);
         setWork(info.work);
@@ -199,7 +189,7 @@ export default function TaskInputPage() {
         setPicks([]);
         generation.current = null;
 
-        const query = [
+        const query = prepared ? prepared.contextText : [
             info.title,
             info.work,
             info.conditions,
@@ -230,8 +220,8 @@ export default function TaskInputPage() {
     }
 
     // 채팅 메시지 전송
-    async function handleSend() {
-        const message = input.trim();
+    async function handleSend(prepared = null) {
+        const message = prepared?.structuredText || input.trim();
 
         if (!message || busy) return;
 
@@ -257,7 +247,7 @@ export default function TaskInputPage() {
 
             telemetry.buttonClick('search_hazards');
 
-            await telemetry.wait(() => searchRisk(message));
+            await telemetry.wait(() => searchRisk(message, prepared));
 
             telemetry.advance('assessment', 'hazard_search');
             telemetry.pageEnter('assessment_input');
@@ -411,7 +401,7 @@ export default function TaskInputPage() {
     );
 
     return (
-        <div className="chat-page">
+        <div className={`chat-page${inputMode === "guided" ? " guided-work-page" : ""}`}>
 
             {/* 채팅 헤더 */}
             <header className="chat-header">
@@ -515,7 +505,7 @@ export default function TaskInputPage() {
                 {messages.map((message) => (
                     <div
                         key={message.id}
-                        className={`chat-message ${message.role}`}
+                        className={`chat-message ${message.role}${message.id === 1 ? " work-context-intro" : ""}`}
                     >
                         {message.content}
                     </div>
@@ -754,8 +744,13 @@ export default function TaskInputPage() {
                 </p>
             )}
 
-            {/* 메시지 입력 */}
-            <div className="chat-input-area">
+            {/* Input guidance shares the existing search contract; later editor steps stay unchanged. */}
+            <div className="work-input-mode" role="group" aria-label="작업정보 입력 방식">
+                <button type="button" aria-pressed={inputMode === 'guided'} disabled={busy} onClick={() => setInputMode('guided')}>선택해서 입력</button>
+                <button type="button" aria-pressed={inputMode === 'free'} disabled={busy} onClick={() => setInputMode('free')}>문장으로 직접 입력</button>
+            </div>
+            <div hidden={inputMode !== 'guided'}><WorkContextInput purpose="risk" busy={busy} onSubmit={handleSend}/></div>
+            <div className="chat-input-area" hidden={inputMode !== 'free'}>
                 <textarea
                     value={input}
                     disabled={busy}
@@ -774,7 +769,7 @@ export default function TaskInputPage() {
 
                 <button
                     type="button"
-                    onClick={handleSend}
+                    onClick={() => handleSend()}
                     disabled={busy || !input.trim()}
                 >
                     전송

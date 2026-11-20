@@ -1,0 +1,39 @@
+.work-context-input{border:1px solid #d6e1f4;border-radius:16px;background:#fff;padding:20px;margin:16px 0;color:#17335c;min-width:0}
+.work-context-heading{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}.work-context-heading h3{margin:0 0 6px;font-size:19px}.work-context-heading p,.work-context-preview p{font-size:13px;color:#526780;margin:4px 0 10px}
+.work-context-input button{min-height:44px;cursor:pointer;font:inherit;border:1px solid #b9cbe5;border-radius:10px;padding:9px 13px;background:#fff;color:#23416d}.work-context-input button:disabled{opacity:.55;cursor:default}.work-context-input button:focus-visible,.work-context-input input:focus-visible,.work-context-input textarea:focus-visible{outline:3px solid #1c65bc;outline-offset:2px}
+.work-context-input fieldset{border:0;padding:0;margin:16px 0 10px;min-width:0}.work-context-input legend{font-size:14px;font-weight:700;margin-bottom:9px}.work-context-chips{display:flex;flex-wrap:wrap;gap:8px}.work-context-chips button[aria-pressed=true]{background:#e7f0ff;border:2px solid #2455a6;padding:8px 12px;color:#163f85;font-weight:700}
+.work-context-field{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:13px}.work-context-field input,.work-context-field textarea{box-sizing:border-box;width:100%;max-width:100%;border:1px solid #bbcbe0;border-radius:8px;padding:10px;font:inherit;color:#17335c;min-height:44px;background:#fff}.work-context-details{margin-top:16px}.work-context-details summary{cursor:pointer;font-size:14px;font-weight:700;min-height:32px}
+.work-context-preview{margin-top:18px;background:#f2f7ff;border:1px solid #d9e5f7;border-radius:10px;padding:14px}.work-context-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.6}.work-context-notice{font-size:13px;line-height:1.6}.work-context-input .work-context-submit{background:#234b91;color:white;width:100%;font-weight:700}.work-input-mode{display:flex;gap:8px;margin:16px 0}.work-input-mode button{min-height:44px;padding:8px 15px;border-radius:9px;border:1px solid #bdcce4;background:white;color:#264775}.work-input-mode button[aria-pressed=true]{background:#e7efff;border-color:#2455a6;font-weight:700}
+@media(max-width:600px){.work-context-input{padding:14px}.work-context-heading>button{width:100%}.work-context-chips{gap:7px}.work-context-chips button{flex-grow:1;font-size:13px}.work-context-heading h3{font-size:17px}}
+
+.chat-page [hidden]{display:none!important}
+
+.work-context-custom>button{min-height:36px;font-size:13px;padding:5px 9px;background:#f7faff;border-style:dashed}.work-context-input [hidden]{display:none!important}
+
+.chat-page.guided-work-page{overflow-y:auto}.guided-work-page>.chat-messages{flex:0 0 auto;overflow:visible}.guided-work-page>div,.guided-work-page>p{flex-shrink:0}
+
+.work-context-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:18px 0 14px}.work-context-input .work-context-steps button{font-size:12px;padding:8px 4px;line-height:1.5}.work-context-steps button span{display:block;font-weight:700}.work-context-input .work-context-steps button[aria-current=step]{background:#e7f0ff;border:2px solid #2455a6;font-weight:700}.work-context-step-heading{font-size:16px;margin:12px 0;outline:none}.work-context-navigation,.work-context-edit{display:flex;gap:8px;justify-content:space-between;margin-top:14px}.work-context-navigation button{flex:1}.work-context-navigation button:last-child{background:#234b91;color:white}.work-context-edit{margin-bottom:12px}.work-context-edit button{font-size:13px;flex:1}
+
+.work-context-input .work-context-steps button[aria-selected=true]{background:#e7f0ff;border:2px solid #2455a6;font-weight:700}
+@media(max-width:600px){
+.work-context-input{padding:12px;margin:8px 0;border-radius:12px}.work-context-heading{align-items:center;flex-wrap:nowrap;gap:6px}.work-context-heading h3{font-size:15px;margin:0;white-space:nowrap}.work-context-heading>button{width:auto;font-size:11px;padding:4px 7px;min-height:36px}.work-context-steps{gap:0;margin:10px 0 12px;border-bottom:1px solid #cbd8ec}.work-context-input .work-context-steps button{border:0;border-radius:0;min-height:44px;font-size:13px;background:transparent}.work-context-input .work-context-steps button[aria-selected=true]{border:0;border-bottom:3px solid #2455a6;background:#f0f5ff}.work-context-input fieldset{margin:10px 0 7px}.work-context-input legend{font-size:12px;margin-bottom:6px}.work-context-chips{gap:6px}.work-context-chips button{font-size:12px;padding:7px 8px}.work-context-chips button[aria-pressed=true]{padding:6px 7px}.work-context-custom>button{min-height:36px;font-size:12px}.work-context-edit{display:flex}.work-context-navigation{display:flex}.work-context-preview{margin-top:0;padding:10px}.work-context-preview p{font-size:11px;margin-bottom:0}.work-context-preview pre{font-size:13px}.work-context-notice:empty{display:none}.work-context-input .work-context-submit{margin-top:10px}.guided-work-page .chat-header,.guided-work-page .work-context-intro{display:none}.guided-work-page .chat-messages:has(>.work-context-intro:only-child){display:none}.guided-work-page .work-input-mode{margin:6px 0;gap:5px}.guided-work-page .work-input-mode button{font-size:12px;min-height:36px;padding:5px 9px}
+}
+
+/* Consistent choice grid and visible sequential navigation on every screen. */
+.work-context-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}
+.work-context-chips button{width:100%;box-sizing:border-box;min-height:48px;line-height:1.45;overflow-wrap:anywhere}
+.work-context-custom>button{width:100%;margin-top:4px;text-align:center}
+.work-context-condition-group{margin-top:18px;padding:12px;border:1px solid #d6e1f4;border-radius:10px;background:#f7faff}
+.work-context-input .work-context-condition-group fieldset{margin-top:0}
+.work-context-condition-help{margin:8px 0;color:#526780;font-size:12px;line-height:1.6}
+.work-context-condition-group .work-context-field{margin-bottom:0}
+.work-context-navigation{padding-top:12px;border-top:1px solid #e1e8f3}
+@media(max-width:600px){
+.work-context-chips{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.work-context-chips button{min-height:48px;font-size:12px}
+.work-context-navigation{gap:8px;margin-top:12px}
+.work-context-navigation button{min-width:0;font-size:12px;padding:9px 6px}
+.work-context-condition-group{margin-top:14px;padding:10px}
+}
+
+@media(max-width:600px){.work-context-chips[data-choice-group=tasks],.work-context-chips[data-choice-group=equipment]{grid-template-columns:repeat(3,minmax(0,1fr))}}
