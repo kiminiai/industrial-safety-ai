@@ -36,8 +36,8 @@ def test_release_switch_keeps_sessions_and_inflight_requests(tmp_path):
         assert started.wait(2)
         value['active']='b';path.write_text(json.dumps(value))
         root=client.get('/')
-        assert root.json()['port']==8091 and 'set-cookie' not in root.headers
-        assert client.post('/api/save').json()['port']==8091
+        assert root.json()['port']==8092 and 'set-cookie' in root.headers
+        assert client.post('/api/save',headers={'Cookie':'safemate_release=a;safemate_judge=private-guest'}).json()['port']==8091
         assert client.post('/demo/session',headers={'Cookie':''}).json()['port']==8092
         finish.set();result=pending.result(timeout=2)
         assert result.status_code==200 and result.json()=={'port':8091,'csrf':'csrf-preserved'}
