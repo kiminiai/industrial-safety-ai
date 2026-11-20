@@ -6,11 +6,54 @@ from pptx.dml.color import RGBColor
 from pptx.enum.text import MSO_ANCHOR
 from .visuals import select_visuals
 import json
+from urllib.parse import urlsplit
 
-VERSION='tbm-field-visual-v5-context'
+VERSION='tbm-field-visual-v6-source-links'
 NAVY=(23,47,73)
 TEAL=(0,108,114)
 INK=(27,43,57)
+
+
+def official_source_link(value):
+    """Link only existing HTTPS official references; never rewrite a source URL."""
+    if (not isinstance(value,str) or not value or value != value.strip()
+            or '\\' in value or any(c.isspace() or ord(c)<32 for c in value)):
+        return None
+    try:
+        parsed=urlsplit(value)
+        host=(parsed.hostname or '').lower()
+        official=any(host==domain or host.endswith('.'+domain)
+                     for domain in ('korea.kr','kosha.or.kr','moel.go.kr','law.go.kr'))
+        if (parsed.scheme!='https' or not official or parsed.username is not None
+                or parsed.password is not None or parsed.port not in (None,443)):
+            return None
+    except ValueError:
+        return None
+    return value
+
+def link_reference_footers(deck, references):
+    """Link exact existing source IDs, even when printed URLs wrap across pages."""
+    targets={ref['id']:official_source_link(ref.get('source_url')) for ref in references}
+    for slide in deck.slides:
+        for shape in slide.shapes:
+            if not shape.has_text_frame or not shape.text.startswith('출처: '):
+                continue
+            if shape.top!=Inches(6.2) or shape.height!=Inches(.35):
+                continue  # Only the legacy template's generated source footer.
+            paragraphs=shape.text_frame.paragraphs
+            if len(paragraphs)!=1:
+                continue
+            ids=shape.text[len('출처: '):].split(' / ')
+            if not any(targets.get(ref_id) for ref_id in ids):
+                continue
+            paragraph=paragraphs[0]
+            paragraph.clear()  # Keep the template's paragraph font and spacing.
+            paragraph.add_run().text='출처: '
+            for index,ref_id in enumerate(ids):
+                if index:paragraph.add_run().text=' / '
+                run=paragraph.add_run();run.text=ref_id
+                if target:=targets.get(ref_id):run.hyperlink.address=target
+
 
 def build_field_pptx(snapshot):
     lesson=snapshot['lesson']
@@ -96,7 +139,13 @@ def build_field_pptx(snapshot):
     s=slide('교육 내용의 근거와 적용 범위',len(deck.slides)+1)
     for i,ref_id in enumerate(refs):
         ref=next(r for r in snapshot['references'] if r['id']==ref_id)
-        text(s,.55,1.55+i*1.1,12.1,.95,f"[{markers[ref_id]}] {ref['title']} · {ref['tag']} · 원문 위치: {ref['page']}\n{ref['source_url']}",15)
+        box=text(s,.55,1.55+i*1.1,12.1,.95,f"[{markers[ref_id]}] {ref['title']} · {ref['tag']} · 원문 위치: {ref['page']}\n{ref['source_url']}",15)
+        target=official_source_link(ref['source_url'])
+        if target:
+            for run in box.text_frame.paragraphs[-1].runs:
+                run.hyperlink.address=target
+                run.font.color.rgb=RGBColor(*TEAL)
+                run.font.underline=True
     text(s,.55,5.2,12.1,.75,'적용 범위: 표시한 공식 근거를 바탕으로 LLM이 작성한 검토용 초안입니다.\n현장 위험성평가·실제 작업조건과 대조해 사용하세요.',18)
     s=slide('현장 확인 기록 · 실제 실시 후 작성',len(deck.slides)+1)
     text(s,.55,1.65,12.1,.8,'교육·조치가 완료됐다고 자동으로 기록하지 않습니다.\n진행자와 작업자가 확인한 내용을 기입해 주세요.',20,NAVY)

@@ -220,6 +220,11 @@ class Workflow(unittest.TestCase):
         export=self.client.get('/api/documents/'+saved['tbm_id']+'/export.pptx?version=1')
         self.assertEqual(export.status_code,200,export.text[:100] if export.status_code!=200 else '')
         self.assertEqual(export.content[:2],b'PK')
+        deck=Presentation(io.BytesIO(export.content))
+        links={run.hyperlink.address for slide in deck.slides for shape in slide.shapes
+               if shape.has_text_frame for paragraph in shape.text_frame.paragraphs
+               for run in paragraph.runs if run.hyperlink.address}
+        self.assertEqual(links,{'https://www.korea.kr/'})
 
     def test_empty_reviewed_text_and_unreviewed_client_edit_remain_rejected(self):
         for changes in ({'reviewed':True,'review_text':''},
@@ -349,6 +354,12 @@ class Workflow(unittest.TestCase):
         self.assertEqual(result.status_code,200)
         deck=Presentation(io.BytesIO(result.content));notes=deck.slides[0].notes_slide.notes_text_frame.text
         self.assertIn('물류 적재 작업',notes);self.assertIn(answers[0],notes)
+        links={run.hyperlink.address for slide in deck.slides for shape in slide.shapes
+               if shape.has_text_frame for paragraph in shape.text_frame.paragraphs
+               for run in paragraph.runs if run.hyperlink.address}
+        self.assertEqual(links,{'https://www.korea.kr/'})
+        reloaded=self.client.get('/api/documents/'+saved['tbm_id'],params={'version':1}).json()
+        self.assertEqual(reloaded,saved)
 
     def test_intake_turn_integrity_and_unknown_conditions(self):
         turn=self.post('intake',{'message':'물류 적재 작업'}).json()

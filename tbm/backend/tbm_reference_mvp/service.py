@@ -27,7 +27,7 @@ from .lesson import lesson_text
 from .generation import compose_lesson, validate as validate_composition, Composition, Card, VERSION as LESSON_VERSION
 from .retrieval import retrieve,related_resources,resource_catalog,acquisition_inventory,work_tags
 from .visuals import select_visuals, ASSETS
-from .ppt_layout import build_field_pptx, VERSION as LAYOUT_VERSION
+from .ppt_layout import build_field_pptx, link_reference_footers, VERSION as LAYOUT_VERSION
 from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,normalized_answer,unique_answers,normalize_work_text,VERSION as INTAKE_VERSION
 
 PROMPT_VERSION = 'tbm-reference-condition-v1'
@@ -567,11 +567,12 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         raw = build_field_pptx(snapshot) if use_field_layout else build_tbm_pptx(export_snapshot)
         from pptx import Presentation
         deck = Presentation(io.BytesIO(raw))
+        if not use_field_layout:link_reference_footers(deck,snapshot['references'])
         provenance = json.dumps({'document_id':document_id, 'version':version, 'references':snapshot['references'],
             'model_proposals':snapshot.get('model_proposals'), 'education_prompt_version':snapshot.get('education_prompt_version'),
             'review_basis':snapshot.get('review_basis'),
             'lesson':lesson,
-            'layout_version':LAYOUT_VERSION if use_field_layout else 'legacy-reviewed-text',
+            'layout_version':LAYOUT_VERSION if use_field_layout else 'legacy-reviewed-text-source-links-v1',
             'model':snapshot.get('model'), 'intake':snapshot.get('intake'), 'meeting_completed':False}, ensure_ascii=False)
         for slide in deck.slides:
             slide.notes_slide.notes_text_frame.text += '\n출처 스냅샷\n'+provenance
