@@ -45,3 +45,29 @@ def test_unreviewed_recovery_config_rejected(invalid):
     elif invalid=='missing_path':cfg['legacy_tbm'].pop('private_config')
     else:cfg['legacy_tbm']=True
     with pytest.raises(ValueError):service.recover_legacy_tbm(cfg,{})
+
+
+def test_supervisor_recovers_legacy_and_current_workers_without_duplicate_launches(monkeypatch,tmp_path):
+    import json
+    cfg=config()
+    cfg.update({key:'synthetic/'+key for key in ('backend','tbm','router_backend',
+        'team_config','private_config','model_key_file')})
+    cfg['output']=str(tmp_path)
+    monkeypatch.setattr(service,'listening',lambda port:port==8040)
+    monkeypatch.setattr(service,'healthy',lambda port,path:port==8040)
+    launch=Mock(side_effect=lambda *args:SimpleNamespace(poll=lambda:None))
+    monkeypatch.setattr(service,'launch',launch)
+    class EndIsolatedRun(BaseException):pass
+    cycles=[]
+    def next_cycle(seconds):
+        cycles.append(seconds)
+        if len(cycles)==2:raise EndIsolatedRun()
+    monkeypatch.setattr(service.time,'sleep',next_cycle)
+    with pytest.raises(EndIsolatedRun):service.supervise(cfg)
+    assert [call.args[1] for call in launch.call_args_list]==[
+        'team-tbm-legacy','team-tbm-fixed','team-continuity-router']
+    current=launch.call_args_list[1].args[2]
+    assert current[-2:]==['--port','8047']
+    status=json.loads((tmp_path/'team-continuity-status.json').read_text())
+    assert status['status']=='preparing'
+    assert status['api_restarted'] is False and status['model_restarted'] is False
