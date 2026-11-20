@@ -1,0 +1,38 @@
+{
+  "merged_product_commit": "7ee009f",
+  "team_frontend": "20c1c32",
+  "mobile_parent": "52b6c39",
+  "main_backend": "1af776d",
+  "tbm_candidate": "cc2d44d",
+  "frontend_unit_tests": 54,
+  "tbm_tests": 110,
+  "tbm_subtests": 9,
+  "database": "independent MySQL 8.4.13",
+  "separate_local_model": true,
+  "data": "20 synthetic risk rows and public TBM references",
+  "browser_errors": [],
+  "verified_event_count": 106,
+  "event_fields_match": true,
+  "flows": [
+    {
+      "flow": "assessment",
+      "starts": 1,
+      "completed": 1,
+      "steps": 4
+    },
+    {
+      "flow": "tbm",
+      "starts": 1,
+      "completed": 1,
+      "steps": 3
+    }
+  ],
+  "file_bytes": {
+    "assessment.xlsx": 9555,
+    "assessment.csv": 1314,
+    "tbm.pptx": 129229
+  },
+  "production_modified": false,
+  "individual_tab_dwell_measured": false,
+  "quality_evaluated": false
+}
