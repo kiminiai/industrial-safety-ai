@@ -116,3 +116,20 @@ def test_frontend_route_returns_redirect_without_contacting_external_host():
         assert c.get('/',follow_redirects=False).status_code==302
     assert calls==['http://127.0.0.1:8040/']
 
+
+@pytest.mark.parametrize('path',['/api/v1/drafts','/api/v1/assessments','/tbm/api/preview','/tbm/api/documents'])
+def test_partial_disconnected_upload_never_reaches_generation_or_storage(monkeypatch,path):
+    from starlette.requests import Request, ClientDisconnect
+    async def interrupted(self):
+        yield b'{"secret-work":'
+        raise ClientDisconnect()
+    calls=[]
+    def upstream(r):
+        calls.append(r)
+        pytest.fail('Truncated body must never reach a worker')
+    monkeypatch.setattr(Request,'stream',interrupted)
+    with TestClient(create_router(frontend_from_api=True,transport=httpx.MockTransport(upstream))) as c:
+        reply=c.post(path,content=b'{}',headers={'Idempotency-Key':'keep-this-key'})
+    assert reply.status_code==499
+    assert reply.json()['error']['code']=='CLIENT_DISCONNECTED'
+    assert 'secret-work' not in reply.text and not calls

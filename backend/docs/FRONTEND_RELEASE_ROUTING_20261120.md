@@ -7,3 +7,10 @@ create_router(frontend_from_api=True) 및 --frontend-from-api를 추가했다. �
 지속 실행 설정 frontend_from_api:true를 supervisor가 라우터 재실행 시 CLI에 전달한다. 새로운 백엔드 전체를 재배포할 필요 없이 router_backend만 해당 체크아웃을 가리키도록 구성할 수 있다. API·DB·모델·TBM 생성 프로세스는 별개로 보존한다.
 
 관련50시험 통과. 기본 라우팅, HTML/SPA/JS/CSS와 버전 동일 경로, TBM 구토큰, 403, 외부 리다이렉트 비추적, 재시작 인자 보존 포함. 현업 품질·참가자 KPI·OS 재부팅 실증으로 확대 해석하지 않는다.
+
+
+## 운영 경로 확인 및 연결 중단 보완
+
+763d2e5 라우터를 운영8046에 반영하고 --frontend-from-api 실행 인자·startup.json의 router_backend/선택값·예약 작업 시작 경로를 대조했다. 기존 API8003·게이트웨이8045·TBM8047·MySQL3307의 PID 유지 및 실제 HTTPS 최신 HTML·ready·버전 지문 일치를 확인했다. OS 재부팅 실험은 하지 않았다.
+
+개별 프록시 로그의 ClientDisconnect 경로를 점검해 라우터에도 명시적499 처리를 추가했다. 본문 일부만 받은 뒤 연결이 종료되면 상위 서버로 어떤 생성/저장 요청도 보내지 않는다. 자동 재시도·원문 오류 노출 없음. 위험성평가 초안/저장·TBM 미리보기/저장 4경로를 스트림 중단으로 검증했다. 관련 회귀는 최종54개 통과(이전50과 합산 금지).

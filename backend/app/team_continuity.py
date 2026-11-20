@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 import secrets
 import httpx
 from fastapi import FastAPI,Request
+from starlette.requests import ClientDisconnect
 from fastapi.responses import Response,JSONResponse
 
 HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','upgrade','content-length'}
@@ -50,10 +51,15 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
                             break
                 except (httpx.HTTPError,ValueError):pass
         size=0;parts=[]
-        async for part in request.stream():
-            size+=len(part)
-            if size>1024*1024:return JSONResponse({'error':{'message':'요청이 너무 큽니다.'}},status_code=413)
-            parts.append(part)
+        try:
+            async for part in request.stream():
+                size+=len(part)
+                if size>1024*1024:return JSONResponse({'error':{'message':'요청이 너무 큽니다.'}},status_code=413)
+                parts.append(part)
+        except ClientDisconnect:
+            # Do not turn a truncated upload into an upstream generation/save.
+            return JSONResponse({'error':{'code':'CLIENT_DISCONNECTED',
+                'message':'요청 전송 중 연결이 종료됐습니다. 입력과 요청 키를 유지하세요.'}},status_code=499)
         headers={k:v for k,v in request.headers.items() if k.lower() not in HOP}
         headers['Host']=request.headers.get('host','')
         url=target+'/'+path+('?'+request.url.query if request.url.query else '')
