@@ -10,7 +10,7 @@ p.add_argument('--backend',required=True,type=Path)
 p.add_argument('--team-config',required=True,type=Path)
 p.add_argument('--private-config',required=True,type=Path)
 p.add_argument('--model-key-file',required=True,type=Path)
-p.add_argument('--port',type=int,default=8040,choices=(8040,8041,8047,8048))
+p.add_argument('--port',type=int,default=8040,choices=(8040,8041,8047,8048,8049))
 a=p.parse_args()
 here=Path(__file__).resolve().parent
 backend=a.backend.resolve(strict=True)
