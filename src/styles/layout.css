@@ -139,8 +139,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 55px;
-    height: 45px;
+    width: 50px;
+    height: 40px;
     border-radius: 8px;
     font-weight: 800;
     margin-left: 3px;
@@ -155,7 +155,7 @@
 
 /* SafeMate 텍스트 이미지 */
 .header-logo-text {
-    width: 110px;
+    width: 95px;
     height: 25px;
     object-fit: contain;
     object-position: left center;
