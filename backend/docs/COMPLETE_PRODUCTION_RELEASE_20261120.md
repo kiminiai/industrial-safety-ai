@@ -36,3 +36,14 @@ runtime/store/team/continuity 및 QR registry/startup 경로를 새 구성으로
 로컬 비공개 증거: `C:/Users/jhj12/SafeMate/MainServer/complete-release-20261120`의 백업·staged/applied/qr-applied 기록, `C:/Users/jhj12/AppData/Local/SafeMateDev/production-complete-1120/results`의 실제 화면 시험·이벤트DB 대조·다운로드 파일. 비밀번호·세션·회사 내용·원시 이벤트 파일은 공개 Git에 첨부하지 않는다.
 
 관련 WBS는 운영 미반영 문구를 최신 이력으로 보완하되 실제 재부팅·공동 인수·현장 품질 검수 잔여를 남긴다. 코드 배포가 모든 WBS 업무나 참가자 KPI 완료를 뜻하지 않는다.
+
+## QR HTTPS 후속 저장·출력 검증
+
+최신 QR 주소의 새 익명 세션에서 공개 가상 사례만 사용해 실제 요청을 끝까지 수행했다. 기존 체험·업무·참가자 세션은 사용하지 않았다.
+
+- 가상 사례 검색 → 로컬 모델 평가표 초안 생성(1회8.11초) → 평가표 saved 저장 → Excel ZIP 유효성 확인 통과.
+- 공식 TBM 참고자료 검색·선택 → 실제 로컬 모델 교육자료 생성(1회246.97초) → 준비 상태 확인 → 저장 → PPTX 다운로드 통과.
+- PPTX8슬라이드·그림 개체1개 확인. 저장소는 체험 세션의 격리 SQLite이며 운영 회사 DB·기업 원문 사용 없음.
+- 중복 생성·서버 재시작 없이 같은 요청의 응답을 기다렸다. 약247초의 TBM 생성은 성공하더라도 지연이 남은 사례다. 평균 성능·현장 품질 합격으로 해석하지 않는다.
+
+이 결과는 앞선 QR GUI의 작성 화면 이동 확인에 추가된 **실제 HTTPS API 종단 시험**이다. GUI에서 모든 저장/다운로드 버튼을 다시 눌렀다는 주장과 구분한다. 원본은 로컬 `output/qr-complete-validation-1120/functional-verification.json`, `demo-verification.xlsx`, `demo-verification.pptx`에 보관했다.
