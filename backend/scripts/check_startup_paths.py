@@ -31,7 +31,9 @@ def check(runtime):
         if not checks['release_api_origin']:errors.append('RELEASE_API_MISMATCH')
         checks['release_frontend_exists']=(Path(gateway['frontend_dist'])/'index.html').is_file()
         if not checks['release_frontend_exists']:errors.append('RELEASE_FRONTEND_MISSING')
-        checks['reviewed_topology']=(continuity.get('tbm_port'),continuity.get('router_port'),gateway.get('gateway_port')) in ((8047,8046,8045),(8048,8044,8043))
+        checks['reviewed_topology']=(continuity.get('tbm_port'),continuity.get('router_port'),gateway.get('gateway_port')) in ((8047,8046,8045),(8048,8044,8043),(8049,8050,8043))
+        if continuity.get('router_port')==8050 and continuity.get('frontend_from_api') is not True:
+            checks['reviewed_topology']=False
         if not checks['reviewed_topology']:errors.append('UNREVIEWED_TOPOLOGY')
     except (OSError,ValueError,KeyError,TypeError):errors.append('INVALID_OR_MISSING_CONFIGURATION')
     return {'ready':not errors,'checks':checks,'errors':errors,'services_started':False,'runtime_changed':False}

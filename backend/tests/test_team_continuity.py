@@ -7,6 +7,67 @@ from app.team_continuity import create_router
 import pytest
 
 
+def test_source_link_rollout_preserves_all_four_legacy_tokens_and_gateway():
+    seen=[]
+    def upstream(request):
+        seen.append(request)
+        if request.url.path=='/tbm/api/status':
+            return httpx.Response(200,json={'database':'mysql','token':'worker-'+str(request.url.port)})
+        return httpx.Response(200,stream=httpx.ByteStream(str(request.url.port).encode()))
+    with TestClient(create_router(api_target='http://127.0.0.1:8043',port=8050,
+                    tbm_target='http://127.0.0.1:8049',frontend_from_api=True,
+                    transport=httpx.MockTransport(upstream))) as client:
+        for port in (8040,8041,8047,8048,8049):
+            response=client.post('/tbm/api/preview',content=b'{"same-body":true}',
+                headers={'X-TBM-Token':'worker-'+str(port),'Authorization':'Bearer same-session',
+                         'Origin':'https://team.ts.net','Idempotency-Key':'unchanged-key'})
+            assert response.text==str(port)
+            assert seen[-1].content==b'{"same-body":true}'
+            assert seen[-1].headers['authorization']=='Bearer same-session'
+            assert seen[-1].headers['origin']=='https://team.ts.net'
+            assert seen[-1].headers['idempotency-key']=='unchanged-key'
+        for path in ('/','/assessment/new','/assets/app.js','/service-release','/api/v1/capabilities'):
+            assert client.get(path).text=='8043'
+        assert client.get('/team-continuity-health',headers={'Host':'127.0.0.1:8050'}).json()['status']=='ready'
+        assert client.get('/team-continuity-health').status_code==404
+
+
+@pytest.mark.parametrize('changes',[
+    {'port':8044},{'api_target':'http://127.0.0.1:8045'},
+    {'tbm_target':'http://127.0.0.1:8048'},{'frontend_from_api':False}])
+def test_source_link_slot_rejects_mixed_unreviewed_topology(changes):
+    options={'api_target':'http://127.0.0.1:8043','port':8050,
+             'tbm_target':'http://127.0.0.1:8049','frontend_from_api':True}
+    options.update(changes)
+    with pytest.raises(ValueError):create_router(**options)
+
+
+def test_source_link_rollout_old_inflight_request_finishes_beside_new_worker():
+    started=threading.Event();finish=threading.Event()
+    async def upstream(request):
+        if request.url.path=='/tbm/api/status':
+            if request.url.port==8047:raise httpx.ConnectError('retired worker offline',request=request)
+            return httpx.Response(200,json={'database':'mysql','token':'worker-'+str(request.url.port)})
+        if request.url.port==8048 and request.url.path=='/tbm/api/preview':
+            started.set()
+            while not finish.is_set():await asyncio.sleep(.005)
+        return httpx.Response(200,stream=httpx.ByteStream(str(request.url.port).encode()))
+    with TestClient(create_router(api_target='http://127.0.0.1:8043',port=8050,
+                    tbm_target='http://127.0.0.1:8049',frontend_from_api=True,
+                    transport=httpx.MockTransport(upstream))) as client,ThreadPoolExecutor() as pool:
+        pending=pool.submit(client.post,'/tbm/api/preview',headers={'X-TBM-Token':'worker-8048'})
+        try:
+            assert started.wait(2)
+            assert client.post('/tbm/api/intake',headers={'X-TBM-Token':'worker-8049'}).text=='8049'
+        finally:finish.set()
+        assert pending.result(timeout=2).text=='8048'
+    from scripts.team_continuity import router_arguments
+    args=router_arguments({'router_port':8050,'tbm_port':8049,'frontend_from_api':True})
+    assert args[args.index('--api-target')+1]=='http://127.0.0.1:8043'
+    assert args[args.index('--tbm-target')+1]=='http://127.0.0.1:8049'
+    assert '--frontend-from-api' in args
+
+
 def test_parallel_rollout_keeps_previous_active_tbm_token():
     def upstream(r):
         if r.url.path=='/tbm/api/status':

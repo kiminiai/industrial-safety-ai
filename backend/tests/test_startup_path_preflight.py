@@ -45,3 +45,16 @@ def test_invalid_plan_rejected_without_writes(runtime,file,key,value,code):
 
 def test_missing_configuration_is_not_ready(tmp_path):
     assert check(tmp_path)['errors']==['INVALID_OR_MISSING_CONFIGURATION']
+
+
+@pytest.mark.parametrize('frontend_from_api',[False,True])
+def test_source_link_rollout_preserves_bootstrap_paths_and_existing_gateway(runtime,frontend_from_api):
+    path=runtime/'team-continuity-1119/startup.json'
+    value=json.loads(path.read_text())
+    value.update(tbm_port=8049,router_port=8050,frontend_from_api=frontend_from_api)
+    path.write_text(json.dumps(value))
+    before={p:p.read_bytes() for p in runtime.rglob('*.json')}
+    result=check(runtime)
+    assert result['ready'] is frontend_from_api
+    assert result['checks']['reviewed_topology'] is frontend_from_api
+    assert all(p.read_bytes()==raw for p,raw in before.items())

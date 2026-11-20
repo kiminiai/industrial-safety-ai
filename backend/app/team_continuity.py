@@ -11,10 +11,13 @@ HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','
 def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042,tbm_target=None,frontend_from_api=False):
     if old!='http://127.0.0.1:8040' or new!='http://127.0.0.1:8041':raise ValueError('Private team workers only')
     api_target = api_target or old
-    if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045') or port not in (8042,8044,8046):
+    if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045') or port not in (8042,8044,8046,8050):
         raise ValueError('Reviewed private rollout workers only')
-    if tbm_target not in (None,'http://127.0.0.1:8047','http://127.0.0.1:8048'):
+    if tbm_target not in (None,'http://127.0.0.1:8047','http://127.0.0.1:8048','http://127.0.0.1:8049'):
         raise ValueError('Reviewed private TBM tracing worker only')
+    if port==8050 or tbm_target=='http://127.0.0.1:8049':
+        if (port,api_target,tbm_target,frontend_from_api)!=(8050,'http://127.0.0.1:8043','http://127.0.0.1:8049',True):
+            raise ValueError('Source-link rollout must preserve the existing API/frontend gateway')
     if not isinstance(frontend_from_api,bool):
         raise ValueError('Frontend routing must be an explicit boolean')
     frontend_target=api_target if frontend_from_api else new
@@ -42,7 +45,10 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
             target=tbm_target or new
             token=request.headers.get('x-tbm-token','')
             if token:
-                previous_workers=(old,new,'http://127.0.0.1:8047') if tbm_target=='http://127.0.0.1:8048' else ((old,new) if tbm_target else (old,))
+                previous_workers=((old,new,'http://127.0.0.1:8047','http://127.0.0.1:8048')
+                    if tbm_target=='http://127.0.0.1:8049' else
+                    (old,new,'http://127.0.0.1:8047') if tbm_target=='http://127.0.0.1:8048' else
+                    (old,new) if tbm_target else (old,))
                 for previous_worker in previous_workers:
                     try:
                         status=await app.state.client.get(previous_worker+'/tbm/api/status',timeout=5)

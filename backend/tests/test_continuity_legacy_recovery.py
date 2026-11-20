@@ -71,3 +71,26 @@ def test_supervisor_recovers_legacy_and_current_workers_without_duplicate_launch
     status=json.loads((tmp_path/'team-continuity-status.json').read_text())
     assert status['status']=='preparing'
     assert status['api_restarted'] is False and status['model_restarted'] is False
+
+
+def test_source_link_supervisor_reuses_gateway_and_preserves_explicit_legacy_paths(monkeypatch,tmp_path):
+    cfg=config();cfg.update(tbm_port=8049,router_port=8050,frontend_from_api=True)
+    cfg.update({key:'synthetic/'+key for key in ('backend','tbm','router_backend',
+        'team_config','private_config','model_key_file','gateway_config')})
+    cfg['output']=str(tmp_path)
+    monkeypatch.setattr(service,'listening',lambda port:port in (8040,8043))
+    monkeypatch.setattr(service,'healthy',lambda port,path:port==8040)
+    launch=Mock(side_effect=lambda *args:SimpleNamespace(poll=lambda:None))
+    monkeypatch.setattr(service,'launch',launch)
+    class EndIsolatedRun(BaseException):pass
+    def stop_after_cycle(seconds):raise EndIsolatedRun()
+    monkeypatch.setattr(service.time,'sleep',stop_after_cycle)
+    with pytest.raises(EndIsolatedRun):service.supervise(cfg)
+    assert [call.args[1] for call in launch.call_args_list]==[
+        'team-tbm-legacy','team-tbm-fixed','team-continuity-router']
+    assert launch.call_args_list[0].args[2][-2:]==['--port','8041']
+    assert launch.call_args_list[1].args[2][-2:]==['--port','8049']
+    router=launch.call_args_list[2].args[2]
+    assert router[router.index('--api-target')+1]=='http://127.0.0.1:8043'
+    assert router[router.index('--tbm-target')+1]=='http://127.0.0.1:8049'
+    assert '--frontend-from-api' in router
