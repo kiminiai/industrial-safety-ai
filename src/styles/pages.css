@@ -1229,7 +1229,7 @@
 .api-support p {
     margin: 0;
     color: var(--text-sub);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.6;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -1251,4 +1251,300 @@
 .hazard-count strong {
     color: var(--navy);
     font-size: 12px;
+}
+
+/* =========================================
+   TaskInputPage - 작업정보 입력 레이아웃
+========================================= */
+
+.chat-page.guided-work-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #f8faff;
+}
+
+/* 대화 및 검색 결과 영역 */
+.guided-work-page .chat-messages {
+    flex: 1 1 auto;
+    min-height: 180px;
+    padding: 22px 20px;
+    background: #f8faff;
+    gap: 14px;
+}
+
+/* 하단 입력 영역 */
+.work-input-dock {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    padding: 14px 20px 12px;
+    background: #ffffff;
+    border-top: 1px solid #e5eaf3;
+    box-shadow: 0 -5px 18px rgba(31, 55, 91, 0.035);
+}
+
+/* 입력 컴포넌트 너비 */
+.work-input-content {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+.work-input-content[hidden] {
+    display: none !important;
+}
+
+/* 선택형 입력 컴포넌트 */
+.work-input-content .work-context-input {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    box-shadow: none;
+}
+
+/* 자유형 입력 */
+.work-free-input {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0;
+    border: 1px solid #dce5f2;
+    border-radius: 13px;
+    background: #ffffff;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.work-free-input:focus-within {
+    border-color: #648bd2;
+    box-shadow: 0 0 0 3px rgba(65, 116, 199, 0.09);
+}
+
+.work-free-input textarea {
+    height: 70px;
+    padding: 15px 16px;
+    border: none;
+    border-radius: 13px;
+    background: transparent;
+    color: #26364d;
+    font-size: 14px;
+    line-height: 1.65;
+    resize: vertical;
+    outline: none;
+}
+
+.work-free-input textarea:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.work-free-input textarea::placeholder {
+    color: #9aa8ba;
+}
+
+.work-free-input button {
+    min-width: 76px;
+    align-self: flex-end;
+    margin: 0 10px 10px 0;
+    padding: 10px 17px;
+    border: none;
+    border-radius: 9px;
+    background: #315fba;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.work-free-input button:hover:not(:disabled) {
+    background: #244d9d;
+    transform: translateY(-1px);
+}
+
+.work-free-input button:disabled {
+    background: #cbd5e4;
+    cursor: not-allowed;
+}
+
+/* 하단 안내 문구 */
+.work-input-dock > .chat-guide {
+    max-width: 960px;
+    margin: 9px auto 0;
+    padding: 0;
+    color: #8996a8;
+    font-size: 11px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+/* 모바일 */
+@media (max-width: 640px) {
+    .guided-work-page .chat-messages {
+        padding: 14px 12px;
+        min-height: 140px;
+    }
+
+    .work-input-dock {
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    }
+
+    .work-input-dock > .chat-guide {
+        font-size: 10px;
+    }
+
+    .work-free-input textarea {
+        min-height: 68px;
+        font-size: 13px;
+    }
+}
+
+/* 하단 입력 영역 글자 크기 통일 */
+.work-input-dock {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    padding: 9px 16px 7px;
+    background: #ffffff;
+    border-top: 1px solid #e5eaf3;
+    box-shadow: 0 -5px 18px rgba(31, 55, 91, 0.035);
+}
+
+.work-free-input textarea {
+    font-size: 12px;
+}
+
+.work-free-input button {
+    font-size: 12px;
+}
+
+.work-input-dock > .chat-guide {
+    font-size: 11px;
+}
+
+/* 대화 영역 */
+.guided-work-page .chat-message {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* 위험요인 카드 */
+.guided-work-page .hazard-heading h3,
+.guided-work-page .hazard-recommendations > h3 {
+    font-size: 13px;
+}
+
+.guided-work-page .hazard-guide,
+.guided-work-page .hazard-limit {
+    font-size: 11px;
+}
+
+.guided-work-page .hazard-info strong {
+    font-size: 12px;
+}
+
+.guided-work-page .hazard-info p {
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.guided-work-page .hazard-info small {
+    font-size: 11px;
+}
+
+.guided-work-page .api-reference summary,
+.guided-work-page .api-support p {
+    font-size: 11px;
+}
+
+.guided-work-page .reference-count {
+    font-size: 11px;
+}
+
+.guided-work-page .hazard-count {
+    font-size: 12px;
+}
+
+.guided-work-page .gen-button {
+    font-size: 12px;
+}
+
+.guided-work-page .api-notice {
+    font-size: 11px;
+}
+
+.hazard-meta {
+    display: flex;
+    flex-direction: column;
+    margin-top: 5px;
+}
+
+.hazard-meta p {
+    margin: 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.guided-work-page .chat-messages {
+    flex: 1 1 auto;
+    min-height: 180px;
+    padding: 16px 16px;
+    background: #f8faff;
+    gap: 12px;
+}
+
+.api-candidate-group .hazard-info p {
+    padding-top: 3px;
+}
+
+.api-candidate-group .api-reference {
+    margin-top: 0;
+    margin-bottom: 8px;
+    padding-top: 6px;
+}
+
+/* 작업·사고 정보와 관련 근거 사이 간격 축소 */
+.api-candidate-group .hazard-card {
+    padding-bottom: 5px;
+}
+
+.api-candidate-group .api-reference {
+    margin-bottom: 15px;
+}
+
+/* 작업 / 사고 세부 정보 간격 */
+.hazard-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 4px;
+}
+
+.hazard-meta p {
+    padding-top: 0;
+    margin: 0;
+    line-height: 1.4;
+}
+
+/* 관련 근거가 없는 카드의 하단 여백 */
+.api-candidate-group .hazard-card {
+    padding-bottom: 12px;
+}
+
+/* 관련 근거가 있는 카드는 근거 영역 아래에 여백 확보 */
+.api-candidate-group:has(.api-reference) .hazard-card {
+    padding-bottom: 4px;
+}
+
+.api-candidate-group .api-reference {
+    margin-bottom: 10px;
+}
+
+/* 선택형 작업정보 버튼 높이 최종 조정 */
+.chat-page.guided-work-page .work-input-dock .work-context-chips button {
+    min-height: 44px !important;
+    height: 44px;
+    padding: 8px 8px;
+    box-sizing: border-box;
 }

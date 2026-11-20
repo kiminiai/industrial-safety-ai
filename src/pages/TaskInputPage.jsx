@@ -40,8 +40,20 @@ export default function TaskInputPage() {
         {
             id: 1,
             role: "assistant",
-            content: `안녕하세요! 오늘의 작업을 아래 버튼으로 선택해 주세요.
-선택한 내용을 확인한 뒤 위험요인을 검색할 수 있습니다. 원하는 작업이 없으면 직접 입력해 주세요.`
+            content: `안녕하세요! SafeMate AI입니다. 👋
+정확한 위험요인을 탐색할 수 있도록 아래 내용을 입력해 주세요.
+
+1. 작업명
+어떤 작업을 수행하는지 간단하게 작성해 주세요.
+예) 물류창고 물품 운반 작업
+
+2. 작업 내용
+작업 순서와 구체적인 작업 방법을 작성해 주세요.
+예) 수동 운반 대차를 이용해 물품을 이동하고 지정된 장소에 적재합니다.
+
+3. 작업조건
+위험요인 탐색에 참고할 현장 상황이나 작업 환경을 작성해 주세요.
+예) 창고 내부 통로가 좁고, 작업자와 운반 대차가 같은 통로를 이용합니다.`
         },
     ]);
 
@@ -229,6 +241,10 @@ export default function TaskInputPage() {
             setError("먼저 현장을 선택해 주세요.");
             return;
         }
+        if (prepared) {
+            setInputMode("free");
+        }
+
 
         setInput(
             `작업명: 
@@ -499,286 +515,342 @@ export default function TaskInputPage() {
                 )}
             </div>
 
-            {/* 대화 내용 */}
-            <div className="chat-messages">
+            {/* 대화 내용: 직접 입력 모드에서만 표시 */}
+            {inputMode === "free" && (
+                <div className="chat-messages">
 
-                {messages.map((message) => (
-                    <div
-                        key={message.id}
-                        className={`chat-message ${message.role}${message.id === 1 ? " work-context-intro" : ""}`}
-                    >
-                        {message.content}
-                    </div>
-                ))}
+                    {messages.map((message) => (
+                        <div
+                            key={message.id}
+                            className={`chat-message ${message.role}`}
+                        >
+                            {message.content}
+                        </div>
+                    ))}
 
-                {/* 검색된 위험요인 */}
-                {results && results.items.length > 0 && (
-                    <div className="hazard-recommendations">
+                    {/* 검색된 위험요인 */}
+                    {results && results.items.length > 0 && (
+                        <div className="hazard-recommendations">
 
-                        <div className="hazard-heading">
-                            <div>
-                                <h3>추천 위험요인</h3>
-                                <p className="hazard-guide">
-                                    평가표에 포함할 항목을 선택해 주세요.
-                                </p>
-                            </div>
+                            <div className="hazard-heading">
+                                <div>
+                                    <h3>추천 위험요인</h3>
+                                    <p className="hazard-guide">
+                                        평가표에 포함할 항목을 선택해 주세요.
+                                    </p>
+                                </div>
 
-                            <span className="hazard-limit">
+                                <span className="hazard-limit">
                                 최대 5개
                             </span>
-                        </div>
+                            </div>
 
-                        {results.items.map((r, i) => {
-                            const supportingDocs =
-                                (r.supporting_documents || []).filter(
-                                    (s) => s.document_id !== r.document_id
+                            {results.items.map((r, i) => {
+                                const supportingDocs =
+                                    (r.supporting_documents || []).filter(
+                                        (s) => s.document_id !== r.document_id
+                                    );
+
+                                const isSelected = selected.includes(
+                                    r.evidence.chunk_id
                                 );
 
-                            const isSelected = selected.includes(
-                                r.evidence.chunk_id
-                            );
+                                return (
+                                    <div
+                                        className={`api-candidate-group ${
+                                            isSelected ? "is-selected" : ""
+                                        }`}
+                                        key={
+                                            r.candidate_id ||
+                                            r.evidence.chunk_id
+                                        }
+                                    >
+                                        {/* 위험요인 체크리스트 카드 */}
+                                        <label className="hazard-card">
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                disabled={
+                                                    busy ||
+                                                    (!isSelected &&
+                                                        selected.length >= 10)
+                                                }
+                                                onChange={() =>
+                                                    toggleSelected(
+                                                        r.evidence.chunk_id
+                                                    )
+                                                }
+                                            />
 
-                            return (
-                                <div
-                                    className={`api-candidate-group ${
-                                        isSelected ? "is-selected" : ""
-                                    }`}
-                                    key={
-                                        r.candidate_id ||
-                                        r.evidence.chunk_id
-                                    }
-                                >
-                                    {/* 위험요인 체크리스트 카드 */}
-                                    <label className="hazard-card">
-                                        <input
-                                            type="checkbox"
-                                            checked={isSelected}
-                                            disabled={
-                                                busy ||
-                                                (!isSelected &&
-                                                    selected.length >= 10)
-                                            }
-                                            onChange={() =>
-                                                toggleSelected(
-                                                    r.evidence.chunk_id
-                                                )
-                                            }
-                                        />
+                                            <div className="hazard-info">
+                                                <strong>
+                                                    {r.risk_factor ||
+                                                        r.metadata?.risk_factor ||
+                                                        r.evidence.management_id ||
+                                                        `위험요인 후보 ${i + 1}`}
+                                                </strong>
 
-                                        <div className="hazard-info">
-                                            <strong>
-                                                {r.risk_factor ||
-                                                    r.metadata?.risk_factor ||
-                                                    r.evidence.management_id ||
-                                                    `위험요인 후보 ${i + 1}`}
-                                            </strong>
+                                                {r.review_flags?.includes(
+                                                    "REPRESENTATIVE_CURRENT_MEASURE_MISSING"
+                                                )}
 
-                                            {r.review_flags?.includes(
-                                                "REPRESENTATIVE_CURRENT_MEASURE_MISSING"
-                                            )}
+                                                {r.review_flags?.includes(
+                                                    "REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING"
+                                                )}
 
-                                            {r.review_flags?.includes(
-                                                "REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING"
-                                            )}
+                                                <div className="hazard-meta">
+                                                    <p>
+                                                        작업: {r.evidence.metadata?.task_stage ||
+                                                        r.evidence.metadata?.work_step ||
+                                                        r.metadata?.task_stage ||
+                                                        r.metadata?.work_step ||
+                                                        "정보 없음"}
+                                                    </p>
 
-                                            <p>{r.evidence.text}</p>
+                                                    <p>
+                                                        사고: {r.evidence.metadata?.accident_type ||
+                                                        r.evidence.metadata?.accident_types ||
+                                                        r.metadata?.accident_type ||
+                                                        r.metadata?.accident_types ||
+                                                        "정보 없음"}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </label>
 
-                                            <small>
-                                                {r.evidence.source_name}
-                                                {" · "}
-                                                관리번호 {r.evidence.management_id}
-                                            </small>
-                                        </div>
-                                    </label>
-
-                                    {/* 관련 근거 */}
-                                    {supportingDocs.length > 0 && (
-                                        <details className="api-reference">
-                                            <summary>
+                                        {/* 관련 근거 */}
+                                        {supportingDocs.length > 0 && (
+                                            <details className="api-reference">
+                                                <summary>
                                                 <span>
                                                     관련 근거
                                                 </span>
 
-                                                <span className="reference-count">
+                                                    <span className="reference-count">
                                                     {supportingDocs.length}건 확인하기
                                                 </span>
-                                            </summary>
+                                                </summary>
 
-                                            <div className="api-reference-list">
-                                                {supportingDocs.map((s, index) => (
-                                                    <div
-                                                        className="api-support"
-                                                        key={
-                                                            s.document_id ||
-                                                            s.evidence.chunk_id ||
-                                                            index
-                                                        }
-                                                    >
-                                                        <strong>
-                                                            {s.document_id}
-                                                        </strong>
+                                                <div className="api-reference-list">
+                                                    {supportingDocs.map((s, index) => (
+                                                        <div
+                                                            className="api-support"
+                                                            key={
+                                                                s.document_id ||
+                                                                s.evidence.chunk_id ||
+                                                                index
+                                                            }
+                                                        >
+                                                            <strong>
+                                                                {s.document_id}
+                                                            </strong>
 
-                                                        <p>
-                                                            {s.evidence.text}
-                                                        </p>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </details>
-                                    )}
-                                </div>
-                            );
-                        })}
+                                                            <p>
+                                                                {s.evidence.text}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </details>
+                                        )}
+                                    </div>
+                                );
+                            })}
 
-                        {/* 선택 개수 */}
-                        <div className="hazard-count">
-                            <span>선택한 위험요인</span>
-                            <strong>{selected.length} / 5개</strong>
-                        </div>
+                            {/* 선택 개수 */}
+                            <div className="hazard-count">
+                                <span>선택한 위험요인</span>
+                                <strong>{selected.length} / 5개</strong>
+                            </div>
 
-                        {/* AI 초안 생성 */}
+                            {/* AI 초안 생성 */}
 
-                        <button
-                            type="button"
-                            className="gen-button"
-                            disabled={
-                                busy ||
-                                !!draft ||
-                                !selected.length ||
-                                !capabilities()?.model_connected
-                            }
-                            onClick={generate}
-                        >
-                            {busy
-                                ? "AI 초안 생성 중..."
-                                : draft
-                                    ? "AI 초안 생성 완료"
-                                    : "선택한 근거로 AI 초안 생성"}
-                        </button>
-
-
-                        {!capabilities()?.model_connected && (
-                            <p className="api-notice">
-                                서버의 LLM이 연결되어 있지 않습니다.
-                            </p>
-                        )}
-                    </div>
-                )}
-
-                {/* AI 초안 후보 */}
-                {draft && (
-                    <div className="hazard-recommendations">
-                        <h3>AI 위험성평가 초안</h3>
-
-                        <p className="hazard-guide">
-                            평가표에 포함할 위험요인을 선택해 주세요.
-                        </p>
-
-                        {draft.data.candidates.map((c, i) => (
-                            <label
-                                className="hazard-card"
-                                key={i}
+                            <button
+                                type="button"
+                                className="gen-button"
+                                disabled={
+                                    busy ||
+                                    !!draft ||
+                                    !selected.length ||
+                                    !capabilities()?.model_connected
+                                }
+                                onClick={generate}
                             >
-                                <input
-                                    type="checkbox"
-                                    checked={picks.includes(i)}
-                                    disabled={busy}
-                                    onChange={() => togglePick(i)}
-                                />
+                                {busy
+                                    ? "AI 초안 생성 중..."
+                                    : draft
+                                        ? "AI 초안 생성 완료"
+                                        : "선택한 근거로 AI 초안 생성"}
+                            </button>
 
-                                <div className="hazard-info">
-                                    <strong>{c.hazard}</strong>
 
-                                    <p>
-                                        추가 위험 감소 대책:{" "}
-                                        {c.proposed_reduction_measures?.join(" / ") ||
-                                            "제안 대책 없음"}
-                                    </p>
-
-                                    <small>
-                                        참고 근거:{" "}
-                                        {c.citation_chunk_ids?.join(", ") ||
-                                            "없음"}
-                                    </small>
-                                </div>
-                            </label>
-                        ))}
-
-                        {!draft.data.candidates.length && (
-                            <p className="hazard-guide">
-                                생성된 초안 후보가 없습니다.
-                            </p>
-                        )}
-
-                        <div className="hazard-count">
-                            <span>선택한 위험요인</span>
-                            <strong>{picks.length}개</strong>
+                            {!capabilities()?.model_connected && (
+                                <p className="api-notice">
+                                    서버의 LLM이 연결되어 있지 않습니다.
+                                </p>
+                            )}
                         </div>
+                    )}
 
-                        <button
-                            type="button"
-                            className="gen-button"
-                            disabled={busy || !picks.length}
-                            onClick={handleNext}
-                        >
-                            선택한 위험요인으로 평가표 작성
-                        </button>
-                    </div>
-                )}
+                    {/* AI 초안 후보 */}
+                    {draft && (
+                        <div className="hazard-recommendations">
+                            <h3>AI 위험성평가 초안</h3>
 
-                {/* 로딩 메시지 */}
-                {busy && (
-                    <div className="chat-message assistant chat-loading">
-                        <span className="loading-dot"/>
-                        처리 중입니다. 잠시만 기다려 주세요.
-                    </div>
-                )}
+                            <p className="hazard-guide">
+                                평가표에 포함할 위험요인을 선택해 주세요.
+                            </p>
 
-                <div ref={messagesEndRef}/>
-            </div>
+                            {draft.data.candidates.map((c, i) => (
+                                <label
+                                    className="hazard-card"
+                                    key={i}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={picks.includes(i)}
+                                        disabled={busy}
+                                        onChange={() => togglePick(i)}
+                                    />
+
+                                    <div className="hazard-info">
+                                        <strong>{c.hazard}</strong>
+
+                                        <p>
+                                            추가 위험 감소 대책:{" "}
+                                            {c.proposed_reduction_measures?.join(" / ") ||
+                                                "제안 대책 없음"}
+                                        </p>
+
+                                        <small>
+                                            참고 근거:{" "}
+                                            {c.citation_chunk_ids?.join(", ") ||
+                                                "없음"}
+                                        </small>
+                                    </div>
+                                </label>
+                            ))}
+
+                            {!draft.data.candidates.length && (
+                                <p className="hazard-guide">
+                                    생성된 초안 후보가 없습니다.
+                                </p>
+                            )}
+
+                            <div className="hazard-count">
+                                <span>선택한 위험요인</span>
+                                <strong>{picks.length}개</strong>
+                            </div>
+
+                            <button
+                                type="button"
+                                className="gen-button"
+                                disabled={busy || !picks.length}
+                                onClick={handleNext}
+                            >
+                                선택한 위험요인으로 평가표 작성
+                            </button>
+                        </div>
+                    )}
+
+                    {/* 로딩 메시지 */}
+                    {busy && (
+                        <div className="chat-message assistant chat-loading">
+                            <span className="loading-dot"/>
+                            처리 중입니다. 잠시만 기다려 주세요.
+                        </div>
+                    )}
+
+                    <div ref={messagesEndRef}/>
+                </div>
+            )}
 
             {/* 오류 메시지 */}
             {error && (
                 <p className="api-notice api-error chat-error">
                     {error}
                 </p>
-            )}
+            )
+            }
 
-            {/* Input guidance shares the existing search contract; later editor steps stay unchanged. */}
-            <div className="work-input-mode" role="group" aria-label="작업정보 입력 방식">
-                <button type="button" aria-pressed={inputMode === 'guided'} disabled={busy} onClick={() => setInputMode('guided')}>선택해서 입력</button>
-                <button type="button" aria-pressed={inputMode === 'free'} disabled={busy} onClick={() => setInputMode('free')}>문장으로 직접 입력</button>
-            </div>
-            <div hidden={inputMode !== 'guided'}><WorkContextInput purpose="risk" busy={busy} onSubmit={handleSend}/></div>
-            <div className="chat-input-area" hidden={inputMode !== 'free'}>
-                <textarea
-                    value={input}
-                    disabled={busy}
-                    onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => {
-                        if (
-                            e.key === "Enter" &&
-                            !e.shiftKey
-                        ) {
-                            e.preventDefault();
-                            handleSend();
-                        }
-                    }}
-                    rows={3}
-                />
+            {/* Input guidance shares the existing search contract; later editor steps stay unchanged. */
+            }
+            {/* 작업정보 입력 영역 */
+            }
+            <div className="work-input-dock">
 
-                <button
-                    type="button"
-                    onClick={() => handleSend()}
-                    disabled={busy || !input.trim()}
+                {/* 입력 방식 선택 */}
+                <div className="work-input-mode" role="group" aria-label="작업정보 입력 방식">
+                    <button
+                        type="button"
+                        className={inputMode === "guided" ? "active" : ""}
+                        aria-pressed={inputMode === "guided"}
+                        disabled={busy}
+                        onClick={() => setInputMode("guided")}
+                    >
+                        <span className="mode-icon">☷</span>
+                        선택해서 입력
+                    </button>
+
+                    <button
+                        type="button"
+                        className={inputMode === "free" ? "active" : ""}
+                        aria-pressed={inputMode === "free"}
+                        disabled={busy}
+                        onClick={() => setInputMode("free")}
+                    >
+                        <span className="mode-icon">✎</span>
+                        문장으로 직접 입력
+                    </button>
+                </div>
+
+                {/* 선택형 입력 */}
+                <div
+                    className="work-input-content"
+                    hidden={inputMode !== "guided"}
                 >
-                    전송
-                </button>
-            </div>
+                    <WorkContextInput
+                        purpose="risk"
+                        busy={busy}
+                        onSubmit={handleSend}
+                    />
+                </div>
 
-            <p className="chat-guide">
-                AI 추천 결과는 참고자료이며 실제 현장 상황을 확인한 후 사용해 주세요.
-            </p>
+                {/* 자유형 입력 */}
+                <div
+                    className="work-input-content"
+                    hidden={inputMode !== "free"}
+                >
+                    <div className="chat-input-area work-free-input">
+            <textarea
+                value={input}
+                disabled={busy}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        handleSend();
+                    }
+                }}
+                rows={3}
+                placeholder={"오늘 진행할 작업 내용을 입력해 주세요.\n예: 물류창고에서 핸드파레트로 화물을 운반합니다."}
+            />
+
+                        <button
+                            type="button"
+                            onClick={() => handleSend()}
+                            disabled={busy || !input.trim()}
+                        >
+                            전송
+                        </button>
+                    </div>
+                </div>
+
+                <p className="chat-guide">
+                    AI 추천 결과는 참고자료이며 실제 현장 상황을 확인한 후 사용해 주세요.
+                </p>
+            </div>
         </div>
-    );
+    )
+        ;
 }
