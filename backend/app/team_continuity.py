@@ -42,14 +42,17 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
             target=tbm_target or new
             token=request.headers.get('x-tbm-token','')
             if token:
-                try:
-                    for previous_worker in ((old,new) if tbm_target else (old,)):
+                for previous_worker in ((old,new) if tbm_target else (old,)):
+                    try:
                         status=await app.state.client.get(previous_worker+'/tbm/api/status',timeout=5)
-                        previous=status.json().get('token','') if status.status_code==200 else ''
-                        if previous and secrets.compare_digest(token,previous):
+                        payload=status.json() if status.status_code==200 else {}
+                        previous=payload.get('token','') if isinstance(payload,dict) else ''
+                        if isinstance(previous,str) and previous and secrets.compare_digest(token,previous):
                             target=previous_worker
                             break
-                except (httpx.HTTPError,ValueError):pass
+                    except (httpx.HTTPError,ValueError):
+                        # A failed legacy worker must not hide another live worker.
+                        continue
         size=0;parts=[]
         try:
             async for part in request.stream():

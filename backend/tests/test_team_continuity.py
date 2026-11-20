@@ -133,3 +133,20 @@ def test_partial_disconnected_upload_never_reaches_generation_or_storage(monkeyp
     assert reply.status_code==499
     assert reply.json()['error']['code']=='CLIENT_DISCONNECTED'
     assert 'secret-work' not in reply.text and not calls
+
+
+@pytest.mark.parametrize('first_failure',['offline','invalid_json','invalid_token'])
+def test_unavailable_first_legacy_worker_does_not_hide_second_token(first_failure):
+    def upstream(r):
+        if r.url.path=='/tbm/api/status':
+            if r.url.port==8040:
+                if first_failure=='offline':raise httpx.ConnectError('offline',request=r)
+                if first_failure=='invalid_json':return httpx.Response(200,text='not json')
+                return httpx.Response(200,json={'token':{'invalid':'shape'}})
+            return httpx.Response(200,json={'database':'mysql','token':'second-worker-token'})
+        return httpx.Response(200,stream=httpx.ByteStream(str(r.url.port).encode()))
+    with TestClient(create_router(api_target='http://127.0.0.1:8045',port=8046,
+                    tbm_target='http://127.0.0.1:8047',frontend_from_api=True,
+                    transport=httpx.MockTransport(upstream))) as c:
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'second-worker-token'}).text=='8041'
+        assert c.post('/tbm/api/preview',headers={'X-TBM-Token':'current-worker-token'}).text=='8047'
