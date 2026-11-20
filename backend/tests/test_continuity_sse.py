@@ -6,6 +6,27 @@ from app.team_continuity import create_router
 from fastapi.testclient import TestClient
 
 
+def test_parallel_notification_slot_uses_existing_api_tbm_and_frontend():
+    seen = []
+    def upstream(request):
+        seen.append(request.url.port)
+        return httpx.Response(200, stream=httpx.ByteStream(b'unchanged'))
+    options = dict(port=8051, api_target='http://127.0.0.1:8043',
+                   tbm_target='http://127.0.0.1:8049', frontend_from_api=True)
+    with TestClient(create_router(**options, transport=httpx.MockTransport(upstream))) as client:
+        for path in ('/', '/api/v1/capabilities', '/service-release', '/tbm/api/status'):
+            assert client.get(path).status_code == 200
+    assert seen == [8043,8043,8043,8049]
+    from scripts.team_continuity import router_arguments
+    args = router_arguments({'router_port':8051, 'tbm_port':8049, 'frontend_from_api':True})
+    assert args[args.index('--port')+1] == '8051'
+    assert '--frontend-from-api' in args
+    for changes in ({'frontend_from_api':False}, {'api_target':'http://127.0.0.1:8045'},
+                    {'tbm_target':'http://127.0.0.1:8048'}):
+        with pytest.raises(ValueError):
+            create_router(**{**options, **changes})
+
+
 @pytest.mark.parametrize('status', [401, 403, 503])
 def test_notification_stream_preserves_upstream_error(status):
     def upstream(request):
