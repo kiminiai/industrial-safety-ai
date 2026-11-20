@@ -194,7 +194,7 @@
 /* 단계 연결선 */
 .tbm-step-line {
     flex-shrink: 0;
-    width: 28px;
+    width: 14px;
     height: 1px;
     margin: 0 12px;
     background: #dce3ef;
