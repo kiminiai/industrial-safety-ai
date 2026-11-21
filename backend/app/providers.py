@@ -48,8 +48,20 @@ class LocalChatProvider:
             candidate['required']=list(dict.fromkeys(candidate.get('required',[])+[
                 'suggested_current_measures','proposed_reduction_measures']))
             candidate['properties']['citation_chunk_ids']['items']['enum']=[x['chunk_id'] for x in evidence]
-        raw=await self.json_chat(self.prompt, {'work_text':work_text,'reference_passages':[
-            {'chunk_id':x['chunk_id'],'text':x['text']} for x in evidence]}, schema)
+        try:
+            raw=await self.json_chat(self.prompt, {'work_text':work_text,'reference_passages':[
+                {'chunk_id':x['chunk_id'],'text':x['text']} for x in evidence]}, schema)
+        except DomainError as exc:
+            if exc.code!='MODEL_OUTPUT_TRUNCATED' or len(evidence)<2:
+                raise
+            # Discard the incomplete output. Retry smaller independent contexts;
+            # never append a partial JSON response or return partial success.
+            middle=len(evidence)//2
+            batches=[]
+            for part in (evidence[:middle],evidence[middle:]):
+                value=await self.generate(work_text=work_text,evidence=part,schema=schema)
+                batches.extend(json.loads(value)['candidates'])
+            raw=json.dumps({'candidates':batches},ensure_ascii=False)
         try:
             candidates=json.loads(raw)['candidates']
             if not isinstance(candidates,list) or any(not isinstance(c,dict)

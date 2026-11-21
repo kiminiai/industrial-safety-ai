@@ -17,6 +17,7 @@ from .public_corpus import ensure_source_purpose
 from .repository import dump, new_id
 from . import tables as t
 from .draft_selection import preserve_selection,SOURCE_LABEL
+from .candidate_conditions import chemical_operation,matches_chemical_operation
 
 class DraftService:
     def __init__(self, repository, provider=None, timeout_seconds=30):
@@ -92,6 +93,12 @@ class DraftService:
         if not chunk_ids: raise DomainError('INSUFFICIENT_EVIDENCE','참고자료를 먼저 선택해야 합니다.',422)
         evidence=await self._io(self.repository.chunks,chunk_ids)
         ensure_source_purpose(evidence, 'risk_assessment')
+        operation=chemical_operation(request.work_text)
+        if operation:
+            sources=await self._io(self.repository.source_measure_items,chunk_ids)
+            if any(cid not in sources or not matches_chemical_operation(
+                    {'metadata':sources[cid]},operation) for cid in chunk_ids):
+                raise DomainError('WORK_CONTEXT_MISMATCH','선택한 참고자료의 작업이 입력한 화학물질 취급 작업과 다릅니다. 다시 검색해 주세요.',422)
         if not getattr(self.provider,'local_only',False) and any(e['usage_scope']!='external_approved' for e in evidence):
             raise DomainError('DATA_EGRESS_NOT_APPROVED','기업자료의 외부 모델 전송은 승인 전 차단됩니다.',403)
         if not getattr(self.provider,'local_only',False):

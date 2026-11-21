@@ -9,7 +9,8 @@ from .errors import DomainError
 from .search_service import retrieve
 from .retrieval_evidence import build_evidence,ANALYST_COMMIT,EVIDENCE_BLOB
 from .search_quality import candidate_trace,evidence_guidance
-from .candidate_conditions import POLICY_VERSION,has_asphyxiation_context,needs_asphyxiation_context
+from .candidate_conditions import (POLICY_VERSION,has_asphyxiation_context,needs_asphyxiation_context,
+    chemical_operation,matches_chemical_operation)
 from .external_references import find_external_references
 from .public_media_links import discover as discover_public_media
 from .search_evidence import capture as capture_search_evidence
@@ -56,6 +57,11 @@ def risk_candidates(repo,search,request):
     context_present=has_asphyxiation_context(request.query)
     withheld={group['representative_document_id'] for group in groups
               if not context_present and needs_asphyxiation_context(group,by_id)}
+    operation=chemical_operation(request.query)
+    work_withheld={group['representative_document_id'] for group in groups
+        if operation and any(not matches_chemical_operation(by_id[s['document_id']],operation)
+                             for s in group['supporting_documents'])}
+    withheld |= work_withheld
     eligible=[group for group in groups if candidate_id(group) not in excluded
               and group['representative_document_id'] not in withheld]
     items=[]
@@ -100,17 +106,16 @@ def risk_candidates(repo,search,request):
                        'remaining_unique_risks_in_pool':len(eligible),'scope':'same_top20_pool',
                        'automatic_relevance_filter_applied':bool(withheld)},
           'condition_guard':{'policy':POLICY_VERSION,'asphyxiation_context_provided':context_present,
-                             'withheld_group_count':len(withheld),'reason':'asphyxiation_context_not_provided' if withheld else None,
+                             'chemical_operation_requested':bool(operation),
+                             'work_mismatch_withheld_count':len(work_withheld),
+                             'withheld_group_count':len(withheld),'reason':('chemical_work_context_mismatch' if work_withheld else 'asphyxiation_context_not_provided' if withheld else None),
                              'historical_sources_changed':False,'automatic_safety_verdict':False},
           'quality_validated':False,'semantic_dedup_applied':False,'whitespace_dedup_applied':True,
           'notice':'E5 검색 상위 20개 문서에서 공백 차이만 통합한 위험요인 후보 최대 5개입니다. 대표·보조 문서의 조치는 별도이며 검색 점수는 위험등급이나 안전성 판정이 아닙니다.'}
     body['diagnostics']=candidate_trace(raw['items'],groups,eligible,eligible[:5])
     for row in body['diagnostics']['documents']:
         if row['representative_document_id'] in withheld:
-            row['disposition']='work_condition_context_missing'
-    for row in body['diagnostics']['documents']:
-        if row['representative_document_id'] in withheld:
-            row['disposition']='work_condition_context_missing'
+            row['disposition']='work_context_mismatch' if row['representative_document_id'] in work_withheld else 'work_condition_context_missing'
     body['external_references']=find_external_references(request.query)
     body['external_references']['public_media_links']=discover_public_media(request.query)
     if request.include_external_reference_cases:
