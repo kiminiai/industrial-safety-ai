@@ -36,6 +36,10 @@ def work_tags(work):
         tags.discard('지게차')
     return tags
 
+def no_equipment_declared(work):
+    values=re.findall(r'(?m)^\s*(?:사용\s*장비|장비)\s*[:：]\s*(.*?)\s*$',work)
+    return bool(values and re.fullmatch(r'(?:장비\s*없음|없음|없습니다|사용\s*안\s*함|사용하지\s*않음)[.!]?',values[-1]))
+
 def retrieve(work,sources,limit=5):
     equipment=work_tags(work)
     topics=set()
@@ -51,9 +55,14 @@ def retrieve(work,sources,limit=5):
     for row in sources:
         if row['kind'] not in ('자율점검','안전작업지침'):continue
         tag=row['tag']
+        # Only reviewed equipment-independent excerpts; absence never implies lifting.
+        if tag in ('적재·보관','작업장 바닥'):
+            if not no_equipment_declared(work):continue
+            if tag=='적재·보관' and not re.search(r'적재|쌓',work):continue
+            if tag=='작업장 바닥' and not (re.search(r'바닥|통로',work) and re.search(r'젖|물기|청소|정리',work)):continue
         if tag=='인력운반' and not manual:continue
         if tag=='손수레' and tag not in equipment:continue
-        if tag not in ('인력운반','손수레') and tag not in equipment|topics:continue
+        if tag not in ('인력운반','손수레','적재·보관','작업장 바닥') and tag not in equipment|topics:continue
         counts=Counter(tokens(row['title']+' '+row['text']))
         score=sum(min(n,counts[t])*(1+math.log(1+len(sources))) for t,n in query.items() if t in counts)
         score/=1+len(row['text'])/600

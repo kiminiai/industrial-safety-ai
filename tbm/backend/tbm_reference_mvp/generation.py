@@ -6,7 +6,7 @@ from .intake import equipment_tags
 from .retrieval import tokens
 from .source_explanations import explanation_bounds
 
-VERSION='tbm-rag-composition-v17-handcart-source-bounds'
+VERSION='tbm-rag-composition-v18-stacking-source-bounds'
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid')
 def prose_pattern(minimum,maximum):
     # llama.cpp's schema grammar uses pattern instead of min/maxLength: bound both.

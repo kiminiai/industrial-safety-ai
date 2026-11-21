@@ -1,0 +1,21 @@
+{
+  "original_sha256": "8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8",
+  "source_url": "https://oshri.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download",
+  "pages": 80,
+  "quotes": [
+    {
+      "id": "kosha-stacking-balance-height",
+      "page": 44,
+      "text": "물품 적재·보관시 한쪽으로 기울어 편하중이 발생하지 않도록 하고, 적재물은 무너지지 않을 만큼 안전한 높이로 적재한다(되도록이면 2m 이상 높게 적재 금지)",
+      "normalized_text_matches_original": true
+    },
+    {
+      "id": "kosha-stacking-floor",
+      "page": 45,
+      "text": "작업장 바닥은 수시로 청소 및 정리정돈을 실시하여 작업자 안전통로를 확보한다",
+      "normalized_text_matches_original": true
+    }
+  ],
+  "third_party_images_reused": false,
+  "rules": "No unconfirmed equipment; no general legal height limit; no invented site completion"
+}

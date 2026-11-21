@@ -595,5 +595,43 @@
     "limitation": "BPM16N/BPM20N 설명서의 충전 수칙 참고. 정부 법규가 아니며 다른 모델·배터리 종류·충전기 사양은 해당 제조사 매뉴얼로 확인. 충전 순서·전압·전류를 일반화하지 않음.",
     "review_method": "pdf_page_visual_and_text_crosscheck",
     "source_notes": "원본 파일 SHA256 및 PDF 쪽수 고정. 번호는 수칙 구분용이며 원문의 항목 번호가 아님."
+  },
+  {
+    "id": "kosha-stacking-balance-height",
+    "document_id": "kosha-service-80",
+    "title": "도·소매업 서비스 기초안전보건교육 · 적재·보관과 작업장 바닥",
+    "publisher": "한국산업안전보건공단",
+    "page": 44,
+    "tag": "적재·보관",
+    "kind": "안전작업지침",
+    "text": "물품 적재·보관시 한쪽으로 기울어 편하중이 발생하지 않도록 하고, 적재물은 무너지지 않을 만큼 안전한 높이로 적재한다(되도록이면 2m 이상 높게 적재 금지)",
+    "raw_page": "물품 적재·보관시 한쪽으로 기울어 편하중이 발생하지 않도록 하고, 적재물은 무너지지 않을 만큼 안전한 높이로 적재한다(되도록이면 2m 이상 높게 적재 금지)",
+    "pdf_sha256": "8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8",
+    "text_sha256": "3d2f06b53903339a6899ebf21751eed6fd1fa980bb338c592c93a95f4e932a7d",
+    "source_url": "https://oshri.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download#page=44",
+    "published": "발행일 확인 필요",
+    "license": "출처·쪽수를 표시한 짧은 텍스트 인용. 원본 PDF·사진·도해는 재배포하지 않음.",
+    "limitation": "도·소매업 제품 운반·적재 교육자료 중 장비에 종속되지 않는 해당 수칙만 참고. 야외 현장 적용성과 물품 특성은 담당자가 확인. 높이 수치는 이 교육자료의 권고이며 모든 작업의 법정 기준으로 일반화하지 않음.",
+    "review_method": "official_pdf_hash_and_visual_text_crosscheck",
+    "source_notes": "원문 구절을 공백만 정리해 인용. 물품 중량·재질·특정 장비·현장 조치 완료 여부를 추정하지 않음."
+  },
+  {
+    "id": "kosha-stacking-floor",
+    "document_id": "kosha-service-80",
+    "title": "도·소매업 서비스 기초안전보건교육 · 적재·보관과 작업장 바닥",
+    "publisher": "한국산업안전보건공단",
+    "page": 45,
+    "tag": "작업장 바닥",
+    "kind": "안전작업지침",
+    "text": "작업장 바닥은 수시로 청소 및 정리정돈을 실시하여 작업자 안전통로를 확보한다",
+    "raw_page": "작업장 바닥은 수시로 청소 및 정리정돈을 실시하여 작업자 안전통로를 확보한다",
+    "pdf_sha256": "8b9ec486e00e9fecc3a3749bf55b9c684d164f52f8b40ac054dfc139c31da8e8",
+    "text_sha256": "171c9a496e2c14953c251f6be27eeac87653eaf52f0809bbed8dc661cd09bd0e",
+    "source_url": "https://oshri.kosha.or.kr/kosha/data/servicebasis_data.do?articleNo=240856&attachNo=117364&mode=download#page=45",
+    "published": "발행일 확인 필요",
+    "license": "출처·쪽수를 표시한 짧은 텍스트 인용. 원본 PDF·사진·도해는 재배포하지 않음.",
+    "limitation": "도·소매업 제품 운반·적재 교육자료 중 장비에 종속되지 않는 해당 수칙만 참고. 야외 현장 적용성과 물품 특성은 담당자가 확인. 높이 수치는 이 교육자료의 권고이며 모든 작업의 법정 기준으로 일반화하지 않음.",
+    "review_method": "official_pdf_hash_and_visual_text_crosscheck",
+    "source_notes": "원문 구절을 공백만 정리해 인용. 물품 중량·재질·특정 장비·현장 조치 완료 여부를 추정하지 않음."
   }
 ]
