@@ -273,9 +273,9 @@ export default function TbmReferencePage() {
                                 <span className="tbm-step-text">
                     <strong>{step.title}</strong>
                     <small>
-                        {step.number === 1 && '작업 정보 확인'}
-                        {step.number === 2 && '관련 자료 선택'}
-                        {step.number === 3 && '교육자료 저장'}
+                        {step.number === 1 && '정보 확인'}
+                        {step.number === 2 && '자료 선택'}
+                        {step.number === 3 && '자료 저장'}
                     </small>
                 </span>
                             </div>

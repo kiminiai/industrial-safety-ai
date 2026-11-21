@@ -1060,3 +1060,91 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+
+
+
+/* =====================================
+   TBM 단계 표시 - 모바일 최적화
+===================================== */
+
+@media (max-width: 640px) {
+
+    /* 단계 표시 전체 */
+    .tbm-step-indicator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        padding: 14px 12px;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    /* 각 단계 */
+    .tbm-step {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    /* 단계 번호 원 */
+    .tbm-step-number {
+        flex-shrink: 0;
+        width: 38px;
+        height: 38px;
+        font-size: 14px;
+    }
+
+    /* 단계 설명 */
+    .tbm-step-text {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+    }
+
+    .tbm-step-text strong {
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .tbm-step-text small {
+        font-size: 10px;
+        white-space: nowrap;
+    }
+
+    /* 단계 사이 연결선 */
+    .tbm-step-line {
+        flex: 1;
+        min-width: 15px;
+        max-width: 35px;
+        height: 2px;
+    }
+
+    /* STEP 1 : 1 → 2 */
+    .tbm-reference-page[data-step="1"]
+    .tbm-step[data-step-indicator="3"],
+    .tbm-reference-page[data-step="1"]
+    .tbm-step-line:nth-child(4) {
+        display: none !important;
+    }
+
+    /* STEP 2 : 2 → 3 */
+    .tbm-reference-page[data-step="2"]
+    .tbm-step[data-step-indicator="1"],
+    .tbm-reference-page[data-step="2"]
+    .tbm-step-line:nth-child(2) {
+        display: none !important;
+    }
+
+    /* STEP 3 : 2 → 3 */
+    .tbm-reference-page[data-step="3"]
+    .tbm-step[data-step-indicator="1"],
+    .tbm-reference-page[data-step="3"]
+    .tbm-step-line:nth-child(2) {
+        display: none !important;
+    }
+}
