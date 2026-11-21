@@ -28,6 +28,7 @@ from .generation import compose_lesson, validate as validate_composition, Compos
 from .retrieval import retrieve,related_resources,resource_catalog,acquisition_inventory,work_tags
 from .visuals import select_visuals, ASSETS
 from .ppt_layout import build_field_pptx, link_reference_footers, VERSION as LAYOUT_VERSION
+from .accident_cases import load_cases, select_cases
 from .intake import IntakeRequest,missing_field,make_question,confirmed_text,equipment_tags,guess_equipment,needs_equipment_name,normalized_answer,unique_answers,normalize_work_text,VERSION as INTAKE_VERSION
 
 PROMPT_VERSION = 'tbm-reference-condition-v1'
@@ -119,6 +120,14 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
             known[row['id']]=row
         sources=list(known.values())
     catalog = {row['id']: row for row in sources}
+    # Optional original records are separate from normative safety evidence.
+    # A broken optional dataset cannot take down existing TBM generation.
+    try:
+        accident_records = load_cases()
+        accident_catalog_status = 'ready' if accident_records else 'not_configured'
+    except (OSError, ValueError, UnicodeError):
+        accident_records = []
+        accident_catalog_status = 'unavailable'
     for row in sources:
         if hashlib.sha256(row['text'].encode()).hexdigest() != row['text_sha256']:
             raise ValueError('Source text hash mismatch')
@@ -131,7 +140,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         finally:
             shutdown()
     api = FastAPI(title='TBM 공식자료 검토 MVP', version='0.1.0', lifespan=lifespan)
-    runtime_code_sha256=hashlib.sha256(b''.join(Path(__file__).with_name(name).read_bytes() for name in ('service.py','intake.py','lesson.py','ppt_layout.py','visuals.py','generation.py','retrieval.py','model.py'))).hexdigest()
+    runtime_code_sha256=hashlib.sha256(b''.join(Path(__file__).with_name(name).read_bytes() for name in ('service.py','intake.py','lesson.py','ppt_layout.py','visuals.py','generation.py','retrieval.py','model.py','accident_cases.py'))).hexdigest()
     token = secrets.token_urlsafe(32)
     team_host=(team_host or os.environ.get('TBM_TEAM_HOST','')).strip().lower()
     team_users=set(team_users or filter(None,os.environ.get('TBM_TEAM_USERS','').lower().split(',')))
@@ -217,6 +226,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         return dict(token=token, database=engine.dialect.name, documents=len({r['document_id'] for r in sources}), passages=len(sources), model=provider.model, prompt_version=PROMPT_VERSION,
             intake_prompt_version=INTAKE_VERSION,runtime_code_sha256=runtime_code_sha256,
             education_prompt_version=LESSON_VERSION,
+            accident_catalog_status=accident_catalog_status, accident_records=len(accident_records),
             save_contract='tbm-generated-draft-476afab-v1',
             generation_mode='공식 원문 + 근거 연결 LLM 제안 + 사용자 편집', meeting_completed=False)
 
@@ -351,13 +361,15 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         visual_assets=[{k:v for k,v in item.items() if k!='path'} for item in select_visuals(
             {'lesson':lesson,'input':{'work_text':data.work_text},'references':content['references']})]
         preview_id=str(uuid.uuid4())
+        accident_cases=select_cases(data.work_text,accident_records)
         prepared={'context':fingerprint(data.model_dump(mode='json',exclude_none=True)),'proposals':proposals,'model':provider.model,
                   'lesson':lesson,'review_text':proposal_text,'visual_assets':visual_assets,
-                  'references':content['references'],'references_sha256':fingerprint(content['references'])}
+                  'references':content['references'],'references_sha256':fingerprint(content['references']),
+                  'accident_cases':accident_cases}
         with engine.begin() as conn:
             conn.execute(insert(prepared_table).values(id=preview_id,snapshot=json.dumps(prepared,ensure_ascii=False)))
         return {**content,'preview_id':preview_id,'model_generated':True,'mode':'general_tbm_only' if general_only else 'grounded_llm_questions',
-            'lesson':lesson,'education_ready':lesson['ready'],'visual_assets':visual_assets,
+            'lesson':lesson,'education_ready':lesson['ready'],'visual_assets':visual_assets,'accident_cases':accident_cases,
             'review_basis':review_basis(content['references'],proposals),
             'review_text':proposal_text,'notice':'작업별 교육 근거가 부족합니다. 장비·작업 단계에 대한 추가 질문에 답하거나 검증된 작업자료를 보완해 주세요.' if not lesson['ready'] else '사고 상황·확인사항·작업방법·질문을 근거에 연결했습니다. 현장 담당자가 적용성을 검토한 뒤 사용하세요.'}
 
@@ -435,6 +447,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
                     model_proposals=prepared['proposals'], model=prepared['model'], preview_id=data.preview_id,
                     review_basis=review_basis(content['references'],prepared['proposals']),
                     lesson=prepared.get('lesson'), visual_assets=prepared.get('visual_assets'), original_review_text=prepared.get('review_text'),
+                    accident_cases=prepared.get('accident_cases',[]),
                     education_prompt_version=(prepared.get('lesson') or {}).get('version',LESSON_VERSION),temperature=0,
                     intake_id=data.intake_id,intake=load_intake(data.intake_id) if data.intake_id else None)
                 if data.measurement_context is not None:
@@ -568,10 +581,13 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         from pptx import Presentation
         deck = Presentation(io.BytesIO(raw))
         if not use_field_layout:link_reference_footers(deck,snapshot['references'])
+        if not use_field_layout:
+            from .ppt_layout import append_accident_slides
+            append_accident_slides(deck,snapshot)
         provenance = json.dumps({'document_id':document_id, 'version':version, 'references':snapshot['references'],
             'model_proposals':snapshot.get('model_proposals'), 'education_prompt_version':snapshot.get('education_prompt_version'),
             'review_basis':snapshot.get('review_basis'),
-            'lesson':lesson,
+            'lesson':lesson,'accident_cases':snapshot.get('accident_cases',[]),
             'layout_version':LAYOUT_VERSION if use_field_layout else 'legacy-reviewed-text-source-links-v1',
             'model':snapshot.get('model'), 'intake':snapshot.get('intake'), 'meeting_completed':False}, ensure_ascii=False)
         for slide in deck.slides:

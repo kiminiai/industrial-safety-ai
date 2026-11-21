@@ -8,7 +8,7 @@ from .visuals import select_visuals
 import json
 from urllib.parse import urlsplit
 
-VERSION='tbm-field-visual-v6-source-links'
+VERSION='tbm-field-visual-v7-accident-cases'
 NAVY=(23,47,73)
 TEAL=(0,108,114)
 INK=(27,43,57)
@@ -23,13 +23,53 @@ def official_source_link(value):
         parsed=urlsplit(value)
         host=(parsed.hostname or '').lower()
         official=any(host==domain or host.endswith('.'+domain)
-                     for domain in ('korea.kr','kosha.or.kr','moel.go.kr','law.go.kr'))
+                     for domain in ('korea.kr','kosha.or.kr','moel.go.kr','law.go.kr','data.go.kr'))
         if (parsed.scheme!='https' or not official or parsed.username is not None
                 or parsed.password is not None or parsed.port not in (None,443)):
             return None
     except ValueError:
         return None
     return value
+
+
+def append_accident_slides(deck, snapshot):
+    """Display frozen original excerpts, with no fabricated date/location/outcome."""
+    for case in snapshot.get('accident_cases',[])[:1]:
+        fields=[('발생 상황·피해 결과 · 원문',case.get('overview','')),
+                ('발생 원인 · 원문',case.get('cause','')),
+                ('예방대책 · 원문',case.get('prevention',''))]
+        fields=[(label, original) for label, original in fields if original.strip()]
+        if not fields:
+            continue
+        s=deck.slides.add_slide(deck.slide_layouts[6])
+        def box(x,y,w,h,value,size=18,bold=False):
+            shape=s.shapes.add_textbox(Inches(x),Inches(y),Inches(w),Inches(h))
+            frame=shape.text_frame;frame.word_wrap=True
+            for index,line in enumerate(value.split("\n")):
+                p=frame.paragraphs[0] if index==0 else frame.add_paragraph()
+                p.text=line;p.font.name="맑은 고딕";p.font.size=Pt(size);p.font.bold=bold
+                p.font.color.rgb=RGBColor(*INK)
+            return shape
+        box(.5,.3,12.2,.5,"유사 작업 실제 사고사례",25,True)
+        heading=" ".join(case["title"].split())
+        box(.55,1.0,12.1,.8,heading[:90]+("…" if len(heading)>90 else ""),21,True)
+        y=1.9
+        for label, original in fields:
+            box(.55,y,12.1,.3,label,14,True)
+            compact=" ".join(original.split())
+            cap=240 if label.startswith("발생 상황") else 120
+            excerpt=compact[:cap]+("… [원문 일부 발췌]" if len(compact)>cap else "")
+            height=1.25 if label.startswith("발생 상황") else .85
+            box(.55,y+.34,12.1,height,excerpt,17)
+            y+=height+.45
+        box(.55,6.3,12.1,.4,case["match_basis"]+"\n오늘 작업의 사고 발생·조치 이행 사실을 뜻하지 않습니다.",10)
+        source=box(.55,6.95,12.1,.28,"출처: "+case["publisher"]+" | "+case["case_id"]+" | 공공데이터포털 원문",12)
+        target=official_source_link(case["source_url"])
+        if target:
+            for p in source.text_frame.paragraphs:
+                for run in p.runs:run.hyperlink.address=target
+        s.notes_slide.notes_text_frame.text+="\n사고사례 원본 스냅샷\n"+json.dumps(case,ensure_ascii=False)
+
 
 def link_reference_footers(deck, references):
     """Link exact existing source IDs, even when printed URLs wrap across pages."""
@@ -93,6 +133,7 @@ def build_field_pptx(snapshot):
         picture._element.nvPicPr.cNvPr.set('descr','자체 제작 설명도: '+visual['key']+' / 실제 현장 사진 아님')
         text(s,.55,6.42,12.1,.4,'자체 제작 설명도 · 실제 현장 배치 아님 | 원문 위치: '+visual['reference_page'],12,TEAL)
         visual_records.append({k:v for k,v in visual.items() if k!='path'})
+    append_accident_slides(deck,snapshot)
     refs=list(dict.fromkeys(c['reference_id'] for c in cards))
     markers={ref:str(i+1) for i,ref in enumerate(refs)}
     stages={'지게차':['운반·회전·후진','화물 적재'], '크레인':['인양·이동','줄걸이 준비'],
