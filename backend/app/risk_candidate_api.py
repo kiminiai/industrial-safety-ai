@@ -17,6 +17,7 @@ CONTRACT_VERSION='risk-candidates-v1'
 class RiskCandidateRequest(BaseModel):
     model_config=ConfigDict(extra='forbid',allow_inf_nan=False)
     query:str=Field(min_length=1,max_length=10000)
+    include_external_reference_cases:bool=False
     expected_search_fingerprint:str|None=Field(default=None,pattern=r'^[0-9a-f]{64}$')
     excluded_candidate_ids:list[str]=Field(default_factory=list,max_length=20)
     @field_validator('excluded_candidate_ids')
@@ -97,6 +98,18 @@ def risk_candidates(repo,search,request):
     body['diagnostics']=candidate_trace(raw['items'],groups,eligible,eligible[:5])
     body['external_references']=find_external_references(request.query)
     body['external_references']['public_media_links']=discover_public_media(request.query)
+    if request.include_external_reference_cases:
+        from .reviewed_reference_cases import from_environment
+        index=None
+        try:
+            index=from_environment()
+            review=index.summary if index else {'status':'not_configured','approved_pairs':0}
+        except (OSError,ValueError,KeyError,TypeError,UnicodeError):
+            review={'status':'unavailable','code':'REFERENCE_REVIEW_INVALID','approved_pairs':0}
+        for item in body['items']:
+            item['external_reference_cases']=index.for_sources(item['group_source_ids'],repo) if index else []
+        body['external_reference_case_review']={**review,'auto_apply':False,
+            'auto_append_to_llm_context':False,'historical_reference_only':True}
     body['snapshot_id']=digest(body)
     return body
 
