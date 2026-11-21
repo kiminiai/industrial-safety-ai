@@ -1,6 +1,5 @@
 
-/* =================================
-   TBM 전체 레이아웃
+/* ==========================   TBM 전체 레이아웃
 ================================= */
 
 .tbm-reference-page {
@@ -33,8 +32,7 @@
 }
 
 
-/* =================================
-   헤더
+/* ==========================   헤더
 ================================= */
 
 .tbm-header {
@@ -78,8 +76,7 @@
 }
 
 
-/* =================================
-   페이지 제목
+/* ==========================   페이지 제목
 ================================= */
 
 .tbm-page-intro {
@@ -112,8 +109,7 @@
 }
 
 
-/* =================================
-   2단계 진행 표시
+/* ==========================   2단계 진행 표시
    현재 단계 + 다음 단계
 ================================= */
 
@@ -201,24 +197,8 @@
 }
 
 
-/* =================================
-   단계별 화면
+/* ==========================   단계별 화면
 ================================= */
-
-.tbm-reference-page[data-step="1"] [data-step-panel="2"],
-.tbm-reference-page[data-step="1"] [data-step-panel="3"],
-.tbm-reference-page[data-step="1"] [data-step-panel="4"],
-.tbm-reference-page[data-step="2"] [data-step-panel="1"],
-.tbm-reference-page[data-step="2"] [data-step-panel="3"],
-.tbm-reference-page[data-step="2"] [data-step-panel="4"],
-.tbm-reference-page[data-step="3"] [data-step-panel="1"],
-.tbm-reference-page[data-step="3"] [data-step-panel="2"],
-.tbm-reference-page[data-step="3"] [data-step-panel="4"],
-.tbm-reference-page[data-step="4"] [data-step-panel="1"],
-.tbm-reference-page[data-step="4"] [data-step-panel="2"],
-.tbm-reference-page[data-step="4"] [data-step-panel="3"] {
-    display: none;
-}
 
 .tbm-step-panel {
     width: 100%;
@@ -256,8 +236,7 @@
 }
 
 
-/* =================================
-   카드
+/* ==========================   카드
 ================================= */
 
 .tbm-card {
@@ -286,8 +265,7 @@
     font-weight: 700;
 }
 
-/* =====================================
-   필수 입력 표시
+/* ==============================   필수 입력 표시
 ===================================== */
 
 .tbm-required {
@@ -304,8 +282,7 @@
 }
 
 
-/* =================================
-   입력 필드
+/* ==========================   입력 필드
 ================================= */
 
 .tbm-field {
@@ -375,8 +352,7 @@
 }
 
 
-/* =================================
-   체크박스
+/* ==========================   체크박스
 ================================= */
 
 .tbm-check {
@@ -398,8 +374,7 @@
     accent-color: var(--tbm-blue);
 }
 
-/* =================================
-   버튼
+/* ==========================   버튼
 ================================= */
 
 .tbm-button {
@@ -484,8 +459,7 @@
     margin-top: 10px;
 }
 
-/* =================================
-   AI 추가 질문
+/* ==========================   AI 추가 질문
 ================================= */
 
 .tbm-intake-panel {
@@ -532,8 +506,7 @@
 }
 
 
-/* =================================
-   검색 결과 및 검토 영역
+/* ==========================   검색 결과 및 검토 영역
 ================================= */
 
 .tbm-results,
@@ -665,8 +638,7 @@
 }
 
 
-/* =================================
-   저장 목록
+/* ==========================   저장 목록
 ================================= */
 
 .tbm-documents .docrow {
@@ -702,8 +674,7 @@
 }
 
 
-/* =================================
-   단계 이동 버튼
+/* ==========================   단계 이동 버튼
 ================================= */
 
 .tbm-step-actions {
@@ -722,8 +693,7 @@
 }
 
 
-/* =================================
-   상태 메시지 및 푸터
+/* ==========================   상태 메시지 및 푸터
 ================================= */
 
 .tbm-feedback {
@@ -745,8 +715,7 @@
 }
 
 
-/* =================================
-   반응형
+/* ==========================   반응형
 ================================= */
 
 @media (max-width: 480px) {
@@ -995,8 +964,7 @@
     font-size: 11px;
 }
 
-/* =================================
-   TBM 작업정보 선택 영역
+/* ==========================   TBM 작업정보 선택 영역
 ================================= */
 
 .tbm-reference-page .work-context-input {
@@ -1063,90 +1031,20 @@
 
 
 
-/* =====================================
-   TBM 단계 표시 - 모바일 최적화
-===================================== */
 
+/* TBM tabs keep mounted inputs/results while exposing one panel at a time. */
+.tbm-reference-page .tbm-step-panel[hidden] { display: none !important; }
+.tbm-reference-page .tbm-step-indicator { position: sticky; top: 0; z-index: 5; background: #f7f9ff; padding: 12px 0; scroll-margin-top: 16px; }
+.tbm-reference-page button.tbm-step { font: inherit; text-align: left; border: 0; background: transparent; cursor: pointer; padding: 4px; min-width: 0; }
+.tbm-reference-page button.tbm-step:disabled { cursor: default; opacity: .55; }
+.tbm-reference-page button.tbm-step:focus-visible { outline: 2px solid var(--tbm-blue); outline-offset: 2px; border-radius: 8px; }
+.tbm-reference-page .tbm-evidence-details summary { cursor: pointer; font-weight: 700; }
 @media (max-width: 640px) {
-
-    /* 단계 표시 전체 */
-    .tbm-step-indicator {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        width: 100%;
-        padding: 14px 12px;
-        box-sizing: border-box;
-        overflow: hidden;
-    }
-
-    /* 각 단계 */
-    .tbm-step {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex: 0 1 auto;
-        min-width: 0;
-    }
-
-    /* 단계 번호 원 */
-    .tbm-step-number {
-        flex-shrink: 0;
-        width: 38px;
-        height: 38px;
-        font-size: 14px;
-    }
-
-    /* 단계 설명 */
-    .tbm-step-text {
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-        min-width: 0;
-    }
-
-    .tbm-step-text strong {
-        font-size: 11px;
-        white-space: nowrap;
-    }
-
-    .tbm-step-text small {
-        font-size: 10px;
-        white-space: nowrap;
-    }
-
-    /* 단계 사이 연결선 */
-    .tbm-step-line {
-        flex: 1;
-        min-width: 15px;
-        max-width: 35px;
-        height: 2px;
-    }
-
-    /* STEP 1 : 1 → 2 */
-    .tbm-reference-page[data-step="1"]
-    .tbm-step[data-step-indicator="3"],
-    .tbm-reference-page[data-step="1"]
-    .tbm-step-line:nth-child(4) {
-        display: none !important;
-    }
-
-    /* STEP 2 : 2 → 3 */
-    .tbm-reference-page[data-step="2"]
-    .tbm-step[data-step-indicator="1"],
-    .tbm-reference-page[data-step="2"]
-    .tbm-step-line:nth-child(2) {
-        display: none !important;
-    }
-
-    /* STEP 3 : 2 → 3 */
-    .tbm-reference-page[data-step="3"]
-    .tbm-step[data-step-indicator="1"],
-    .tbm-reference-page[data-step="3"]
-    .tbm-step-line:nth-child(2) {
-        display: none !important;
-    }
+ .tbm-reference-page .tbm-step-indicator { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+ .tbm-reference-page .tbm-step-line { display: none; }
+ .tbm-reference-page button.tbm-step { flex-direction: column; gap: 4px; align-items: center; text-align: center; }
+ .tbm-reference-page .tbm-step-text strong { font-size: 11px; white-space: normal; }
+ .tbm-reference-page .tbm-step-text small { display: none; }
 }
 .tbm-reference-page .tbm-reference-document-title {
     overflow-wrap: anywhere;
@@ -1160,3 +1058,10 @@
     min-width: 0;
     overflow-wrap: anywhere;
 }
+
+/* Keep complete tab names readable in the app's narrow desktop content column. */
+.tbm-reference-page .tbm-step-indicator { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.tbm-reference-page .tbm-step-line { display: none; }
+.tbm-reference-page button.tbm-step { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.tbm-reference-page .tbm-step-text strong { font-size: 12px; white-space: normal; text-overflow: clip; overflow: visible; overflow-wrap: anywhere; }
+.tbm-reference-page .tbm-step-text small { display: none; }
