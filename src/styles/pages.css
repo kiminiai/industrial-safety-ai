@@ -1321,7 +1321,7 @@
 }
 
 .work-free-input textarea {
-    height: 70px;
+    height: 90px;
     padding: 15px 16px;
     border: none;
     border-radius: 13px;
@@ -1355,6 +1355,7 @@
     font-weight: 700;
     cursor: pointer;
     transition: background 0.2s ease, transform 0.2s ease;
+  height: 70px;
 }
 
 .work-free-input button:hover:not(:disabled) {
