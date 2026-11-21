@@ -5,14 +5,15 @@ from app.team_continuity import create_router
 from scripts.team_continuity import router_arguments
 
 
-def test_reviewed_release_routes_old_tokens_and_new_api_without_rewriting_headers():
+@pytest.mark.parametrize('router_port,gateway_port',[(8055,8056),(8059,8058)])
+def test_reviewed_release_routes_old_tokens_and_new_api_without_rewriting_headers(router_port,gateway_port):
     seen=[]
     def upstream(request):
         seen.append(request)
         if request.url.path=='/tbm/api/status':
             return httpx.Response(200,json={'database':'mysql','token':'worker-'+str(request.url.port)})
         return httpx.Response(200,stream=httpx.ByteStream(str(request.url.port).encode()))
-    with TestClient(create_router(port=8055,api_target='http://127.0.0.1:8056',
+    with TestClient(create_router(port=router_port,api_target='http://127.0.0.1:'+str(gateway_port),
                     tbm_target='http://127.0.0.1:8057',frontend_from_api=True,
                     transport=httpx.MockTransport(upstream))) as client:
         for port in (8040,8041,8047,8048,8049,8057):
@@ -22,14 +23,15 @@ def test_reviewed_release_routes_old_tokens_and_new_api_without_rewriting_header
             assert seen[-1].content==b'unchanged'
             assert seen[-1].headers['authorization']=='Bearer unchanged'
         for path in ('/','/service-release','/api/v1/capabilities','/assets/app.js'):
-            assert client.get(path).text=='8056'
-    args=router_arguments({'tbm_port':8057,'router_port':8055,'frontend_from_api':True})
+            assert client.get(path).text==str(gateway_port)
+    args=router_arguments({'tbm_port':8057,'router_port':router_port,'frontend_from_api':True})
     assert args[-1]=='--frontend-from-api'
-    assert 'http://127.0.0.1:8056' in args
+    assert 'http://127.0.0.1:'+str(gateway_port) in args
 
 
 @pytest.mark.parametrize('change',[{'port':8051},{'api_target':'http://127.0.0.1:8043'},
-                                  {'tbm_target':'http://127.0.0.1:8048'},{'frontend_from_api':False}])
+                                  {'tbm_target':'http://127.0.0.1:8048'},{'frontend_from_api':False},
+                                  {'api_target':'http://127.0.0.1:8058'},{'port':8059}])
 def test_release_rejects_mixed_slots(change):
     options=dict(port=8055,api_target='http://127.0.0.1:8056',tbm_target='http://127.0.0.1:8057',frontend_from_api=True)
     options.update(change)
