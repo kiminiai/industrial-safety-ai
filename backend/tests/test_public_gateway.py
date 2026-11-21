@@ -66,3 +66,27 @@ def test_unhealthy_release_cannot_be_selected(tmp_path,monkeypatch):
 def test_production_ports_are_never_valid_workers(tmp_path):
     path,value=registry(tmp_path);value['releases']['b']['url']='http://127.0.0.1:8040';path.write_text(json.dumps(value))
     with pytest.raises(ValueError):read_registry(path)
+
+
+@pytest.mark.parametrize('method,path_name', [('GET','/'), ('GET','/assessment/new?token=do-not-forward'), ('POST','/demo/session')])
+def test_real_entry_does_not_forward_private_requests_or_demo_cookies(tmp_path,method,path_name):
+    path,value=registry(tmp_path)
+    value['real_service_entry']='https://desktop-dvrjegp.tailf0cb1c.ts.net/'
+    path.write_text(json.dumps(value))
+    def no_upstream(request):
+        pytest.fail('Entry redirect must not proxy demo or private data')
+    with TestClient(create_gateway(path,httpx.MockTransport(no_upstream)),base_url=ORIGIN) as c:
+        r=c.request(method,path_name,content=b'private-body',follow_redirects=False,
+                    headers={'Cookie':'safemate_judge=stale;safemate_release=a'})
+        assert r.status_code==303
+        assert r.headers['location']==value['real_service_entry']
+        assert r.headers['cache-control']=='no-store'
+        assert r.headers['referrer-policy']=='no-referrer'
+        assert len(r.headers.get_list('set-cookie'))==2
+
+
+def test_real_entry_cannot_redirect_to_foreign_destination(tmp_path):
+    path,value=registry(tmp_path)
+    value['real_service_entry']='https://foreign.example/'
+    path.write_text(json.dumps(value))
+    with pytest.raises(ValueError):read_registry(path)

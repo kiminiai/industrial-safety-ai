@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, RedirectResponse
 
 PIN = 'safemate_release'
 HOP = {'connection','keep-alive','proxy-authenticate','proxy-authorization','te','trailer','transfer-encoding','upgrade','content-length'}
@@ -22,6 +22,8 @@ def read_registry(path):
     if value['origin'] != 'https://desktop-dvrjegp.tailf0cb1c.ts.net:10000':
         raise ValueError('Unexpected public origin')
     releases = value['releases']
+    if value.get('real_service_entry') not in (None, 'https://desktop-dvrjegp.tailf0cb1c.ts.net/'):
+        raise ValueError('Only the existing authenticated service entry is permitted')
     if value['active'] not in releases or value['legacy'] not in releases or not 1 <= len(releases) <= 9:
         raise ValueError('Invalid release registry')
     for key, release in releases.items():
@@ -65,6 +67,15 @@ def create_gateway(registry, transport=None):
         config = read_registry(registry)
         if request.headers.get('host') not in ('127.0.0.1:8099','127.0.0.1:8100',urlsplit(config['origin']).netloc):
             return JSONResponse({'error':{'message':'Unknown public host'}},status_code=403)
+        if config.get('real_service_entry'):
+            # QR enters the real authenticated service; no corporate API or
+            # credentials are proxied to an anonymous public session. Never
+            # forward old demo request bodies, cookies, queries, or deep links.
+            response = RedirectResponse(config['real_service_entry'], status_code=303)
+            response.headers.update({'Cache-Control':'no-store', 'Referrer-Policy':'no-referrer'})
+            response.delete_cookie('safemate_judge', secure=True, httponly=True, samesite='lax')
+            response.delete_cookie(PIN, secure=True, httponly=True, samesite='lax')
+            return response
         pin = request.cookies.get(PIN)
         # Existing guest cookies must keep reaching the worker that owns them.
         fresh_entry = request.method=='GET' and path=='' and pin!=config['active']
