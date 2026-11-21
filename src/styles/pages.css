@@ -1689,3 +1689,53 @@ margin-bottom: 50px;
         font-size: 11px;
     }
 }
+
+
+/* =====================================
+   필수 현장 선택 안내
+===================================== */
+
+/* 별표 */
+.site-toggle-info .required-mark {
+    color: #e34d4d;
+    font-size: 13px;
+}
+
+/* 현장 미선택 안내 */
+.site-required-notice {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 5px 2px;
+    color: #d94b4b;
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+/* 느낌표 아이콘 */
+.site-required-notice > span {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff0ef;
+    color: #d94b4b;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+/* 모바일 */
+@media (max-width: 640px) {
+    .site-required-notice {
+        margin: 7px 8px 3px;
+        font-size: 10px;
+    }
+
+    .site-required-label {
+        font-size: 9px;
+    }
+}
