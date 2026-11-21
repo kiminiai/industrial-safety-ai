@@ -9,15 +9,17 @@ import {
 
 import {newRequestKey} from "../api/risk-api.mjs";
 import SiteEditor from "../components/SiteEditor";
+import AssessmentChatLog from "../components/AssessmentChatLog";
+import WorkDescriptionInput from "../components/WorkDescriptionInput";
 import WorkContextInput from "../components/WorkContextInput";
 import {telemetry} from '../telemetry';
 
 import "../styles/pages.css";
+import "../styles/mentor-chat.css";
 
 export default function TaskInputPage() {
     const navigate = useNavigate();
 
-    const messagesEndRef = useRef(null);
     const generation = useRef(null);
 
     const [sites, setSites] = useState([]);
@@ -26,8 +28,8 @@ export default function TaskInputPage() {
     const [siteOpen, setSiteOpen] = useState(false);
 
     const [input, setInput] = useState(
-        `작업명: 
-작업 내용: 
+        `작업명:
+작업 내용:
 작업 조건: `
     );
     const [inputMode, setInputMode] = useState("guided");
@@ -89,13 +91,7 @@ export default function TaskInputPage() {
         };
     }, []);
 
-    // 새 메시지가 추가되면 아래로 스크롤
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "end",
-        });
-    }, [messages, results, draft]);
+
 
     // 메시지 추가
     function addMessage(role, content) {
@@ -247,8 +243,8 @@ export default function TaskInputPage() {
 
 
         setInput(
-            `작업명: 
-작업 내용: 
+            `작업명:
+작업 내용:
 작업 조건: `
         );
         setError("");
@@ -397,6 +393,8 @@ export default function TaskInputPage() {
             );
 
             telemetry.advance('assessment', 'draft_review');
+            // Clear chat only after preview succeeds; preserve evidence/payload.
+            setMessages([]);
 
             navigate("/assessment/draft", {
                 state: {
@@ -519,14 +517,7 @@ export default function TaskInputPage() {
             {inputMode === "free" && (
                 <div className="chat-messages">
 
-                    {messages.map((message) => (
-                        <div
-                            key={message.id}
-                            className={`chat-message ${message.role}`}
-                        >
-                            {message.content}
-                        </div>
-                    ))}
+                    <AssessmentChatLog messages={messages}/>
 
                     {/* 검색된 위험요인 */}
                     {results && results.items.length > 0 && (
@@ -642,7 +633,7 @@ export default function TaskInputPage() {
                                                             }
                                                         >
                                                             <strong>
-                                                                {s.document_id}
+                                                                참고 사례 {index + 1}
                                                             </strong>
 
                                                             <p>
@@ -722,11 +713,7 @@ export default function TaskInputPage() {
                                                 "제안 대책 없음"}
                                         </p>
 
-                                        <small>
-                                            참고 근거:{" "}
-                                            {c.citation_chunk_ids?.join(", ") ||
-                                                "없음"}
-                                        </small>
+                                        {/* 인용 ID는 생성·저장 데이터에 유지하고 화면에서만 감춥니다. */}
                                     </div>
                                 </label>
                             ))}
@@ -761,7 +748,7 @@ export default function TaskInputPage() {
                         </div>
                     )}
 
-                    <div ref={messagesEndRef}/>
+
                 </div>
             )}
 
@@ -821,29 +808,7 @@ export default function TaskInputPage() {
                     className="work-input-content"
                     hidden={inputMode !== "free"}
                 >
-                    <div className="chat-input-area work-free-input">
-            <textarea
-                value={input}
-                disabled={busy}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSend();
-                    }
-                }}
-                rows={3}
-                placeholder={"오늘 진행할 작업 내용을 입력해 주세요.\n예: 물류창고에서 핸드파레트로 화물을 운반합니다."}
-            />
-
-                        <button
-                            type="button"
-                            onClick={() => handleSend()}
-                            disabled={busy || !input.trim()}
-                        >
-                            전송
-                        </button>
-                    </div>
+                    <WorkDescriptionInput value={input} busy={busy} onChange={setInput} onSend={() => handleSend()}/>
                 </div>
 
                 <p className="chat-guide">
