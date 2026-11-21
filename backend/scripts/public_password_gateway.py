@@ -23,7 +23,7 @@ def main():
     app=create_public_gateway(api_origin=gateway['api_origin'],project_key=private['api_key'],
         frontend=gateway['frontend_dist'],tbm_origin='http://127.0.0.1:8057',guest_sessions=guests)
     port=config.get('gateway_port',8101)
-    if port not in (8101,8102,8103,8104,8105): raise ValueError('Reviewed public QR port required')
+    if port not in (8101,8102,8103,8104,8105,8106): raise ValueError('Reviewed public QR port required')
     uvicorn.run(app,host='127.0.0.1',port=port,proxy_headers=False,access_log=False)
 
 if __name__=='__main__':main()

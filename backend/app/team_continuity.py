@@ -6,6 +6,7 @@ import anyio
 from fastapi import FastAPI,Request
 from starlette.requests import ClientDisconnect
 from fastapi.responses import Response,JSONResponse,StreamingResponse
+from .tbm_preview_errors import preview_error_response
 
 
 class _ClosingEventResponse(StreamingResponse):
@@ -27,15 +28,15 @@ HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','
 def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042,tbm_target=None,frontend_from_api=False):
     if old!='http://127.0.0.1:8040' or new!='http://127.0.0.1:8041':raise ValueError('Private team workers only')
     api_target = api_target or old
-    if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045','http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064','http://127.0.0.1:8066') or port not in (8042,8044,8046,8050,8051,8055,8059,8061,8065,8067):
+    if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045','http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064','http://127.0.0.1:8066','http://127.0.0.1:8068') or port not in (8042,8044,8046,8050,8051,8055,8059,8061,8065,8067,8069):
         raise ValueError('Reviewed private rollout workers only')
     if tbm_target not in (None,'http://127.0.0.1:8047','http://127.0.0.1:8048','http://127.0.0.1:8049','http://127.0.0.1:8057'):
         raise ValueError('Reviewed private TBM tracing worker only')
     if port in (8050,8051) or tbm_target=='http://127.0.0.1:8049':
         if port not in (8050,8051) or (api_target,tbm_target,frontend_from_api)!=('http://127.0.0.1:8043','http://127.0.0.1:8049',True):
             raise ValueError('Source-link rollout must preserve the existing API/frontend gateway')
-    if port in (8055,8059,8061,8065,8067) or api_target in ('http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064','http://127.0.0.1:8066') or tbm_target=='http://127.0.0.1:8057':
-        if (port,api_target,tbm_target,frontend_from_api) not in ((8055,'http://127.0.0.1:8056','http://127.0.0.1:8057',True),(8059,'http://127.0.0.1:8058','http://127.0.0.1:8057',True),(8061,'http://127.0.0.1:8060','http://127.0.0.1:8057',True),(8065,'http://127.0.0.1:8064','http://127.0.0.1:8057',True),(8067,'http://127.0.0.1:8066','http://127.0.0.1:8057',True)):
+    if port in (8055,8059,8061,8065,8067,8069) or api_target in ('http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064','http://127.0.0.1:8066','http://127.0.0.1:8068') or tbm_target=='http://127.0.0.1:8057':
+        if (port,api_target,tbm_target,frontend_from_api) not in ((8055,'http://127.0.0.1:8056','http://127.0.0.1:8057',True),(8059,'http://127.0.0.1:8058','http://127.0.0.1:8057',True),(8061,'http://127.0.0.1:8060','http://127.0.0.1:8057',True),(8065,'http://127.0.0.1:8064','http://127.0.0.1:8057',True),(8067,'http://127.0.0.1:8066','http://127.0.0.1:8057',True),(8069,'http://127.0.0.1:8068','http://127.0.0.1:8057',True)):
             raise ValueError('Reviewed November 21 release pair required')
     if not isinstance(frontend_from_api,bool):
         raise ValueError('Frontend routing must be an explicit boolean')
@@ -108,6 +109,8 @@ def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transp
                     headers={k:v for k,v in reply.headers.items() if k.lower() not in HOP})
             async with app.state.client.stream(request.method,url,headers=headers,content=b''.join(parts)) as reply:
                 content=b''.join([part async for part in reply.aiter_raw()])
+            friendly=preview_error_response(path,reply.status_code,content)
+            if friendly is not None:return friendly
             response=Response(content,status_code=reply.status_code)
             response.raw_headers=[(k.encode('latin-1'),v.encode('latin-1')) for k,v in reply.headers.multi_items() if k.lower() not in HOP]
             response.headers['Content-Length']=str(len(content))

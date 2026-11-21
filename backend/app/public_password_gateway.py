@@ -172,6 +172,9 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
             return JSONResponse({'error': {'code': 'UPSTREAM_UNAVAILABLE', 'message': '서버 연결을 확인해 주세요.'}},status_code=503)
         # Do not let upstream redirect the browser back into a private tailnet URL.
         if 300 <= upstream.status_code < 400: return Response(status_code=502)
+        from .tbm_preview_errors import preview_error_response
+        friendly=preview_error_response(path,upstream.status_code,upstream.content)
+        if friendly is not None:return friendly
         response = Response(upstream.content,status_code=upstream.status_code,
                             headers={k:v for k,v in upstream.headers.items() if k.lower() in SAFE_HEADERS})
         if guest_sessions and upstream.status_code<300 and 'application/json' in upstream.headers.get('content-type',''):
