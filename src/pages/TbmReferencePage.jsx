@@ -475,6 +475,7 @@ export default function TbmReferencePage() {
                         <button
                             type="button"
                             className="tbm-button tbm-button-primary"
+                            disabled={inputBusy || !isWorkInfoApplied}
                             onClick={() => goStep(2)}
                         >
                             다음 단계 <span>→</span>
