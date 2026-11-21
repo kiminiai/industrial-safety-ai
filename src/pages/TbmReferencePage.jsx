@@ -281,7 +281,7 @@ export default function TbmReferencePage() {
                                     tabs[next]?.click();
                                     tabs[next]?.focus();
                                 }}
-                                disabled={inputBusy || (step.number >= 3 && !isPreviewReady)}
+                                disabled={inputBusy || (step.number === 2 && !isWorkInfoApplied) || (step.number >= 3 && !isPreviewReady)}
                                 onClick={() => goStep(step.number)}
                                 className={`tbm-step ${
                                     activeStep === step.number
