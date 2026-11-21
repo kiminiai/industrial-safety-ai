@@ -1075,3 +1075,10 @@
     text-overflow: ellipsis; overflow-wrap: anywhere; line-height: 1.55;
     max-height: 3.1em; -webkit-line-clamp: 2;
 }
+
+.tbm-reference-page .tbm-reference-item-summary { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; list-style: none; }
+.tbm-reference-page .tbm-reference-item-summary::-webkit-details-marker { display: none; }
+.tbm-reference-page .tbm-reference-item-summary .check { flex: 1; min-width: 0; }
+.tbm-reference-page .tbm-reference-item-arrow { flex: 0 0 28px; text-align: center; color: var(--tbm-blue); font-size: 22px; line-height: 1; }
+.tbm-reference-page .tbm-reference-item[open] > summary .tbm-reference-item-arrow { transform: rotate(180deg); }
+.tbm-reference-page .tbm-reference-item[open] .check > span { display: block; -webkit-line-clamp: unset; max-height: none; overflow: visible; white-space: pre-wrap; }

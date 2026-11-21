@@ -59,7 +59,7 @@ export function renderReferenceGroups(target, rows, onChange) {
             card.append(details);
         }
         group.rows.forEach((row, index) => {
-            const item = doc.createElement('section');
+            const item = doc.createElement('details');
             item.className = 'tbm-reference-item';
             const label = doc.createElement('label');
             label.className = 'check';
@@ -69,13 +69,15 @@ export function renderReferenceGroups(target, rows, onChange) {
             check.value = row.id;
             check.disabled = !row.selectable;
             check.onchange = onChange;
-            const excerpt = normalized(row.text).replace(/^\d+[.)]\s*/u, '');
-            const preview = excerpt;
+            const preview = String(row.text ?? '');
             label.append(check, textElement('span', `점검 항목 ${index + 1} · ${preview}`));
-            const details = doc.createElement('details');
-            details.className = 'tbm-reference-details';
-            details.append(textElement('summary', '점검표 내용 확인하기'), textElement('pre', row.text, 'tbm-reference-excerpt'));
-            item.append(label, textElement('p', `${row.tag} · ${row.kind} · PDF ${row.page}쪽`, 'meta'), details);
+            const summary = doc.createElement('summary');
+            summary.className = 'tbm-reference-item-summary';
+            summary.title = '내용 펼치기 또는 접기';
+            const arrow = textElement('span', '⌄', 'tbm-reference-item-arrow');
+            arrow.setAttribute('aria-hidden', 'true');
+            summary.append(label, arrow);
+            item.append(summary, textElement('p', `${row.tag} · ${row.kind} · PDF ${row.page}쪽`, 'meta'));
             card.append(item);
         });
         target.append(card);
