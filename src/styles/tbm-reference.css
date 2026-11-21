@@ -205,21 +205,6 @@
    단계별 화면
 ================================= */
 
-.tbm-reference-page[data-step="1"] [data-step-panel="2"],
-.tbm-reference-page[data-step="1"] [data-step-panel="3"],
-.tbm-reference-page[data-step="1"] [data-step-panel="4"],
-.tbm-reference-page[data-step="2"] [data-step-panel="1"],
-.tbm-reference-page[data-step="2"] [data-step-panel="3"],
-.tbm-reference-page[data-step="2"] [data-step-panel="4"],
-.tbm-reference-page[data-step="3"] [data-step-panel="1"],
-.tbm-reference-page[data-step="3"] [data-step-panel="2"],
-.tbm-reference-page[data-step="3"] [data-step-panel="4"],
-.tbm-reference-page[data-step="4"] [data-step-panel="1"],
-.tbm-reference-page[data-step="4"] [data-step-panel="2"],
-.tbm-reference-page[data-step="4"] [data-step-panel="3"] {
-    display: none;
-}
-
 .tbm-step-panel {
     width: 100%;
     min-width: 0;
@@ -1072,7 +1057,7 @@
 .tbm-reference-page button.tbm-step:focus-visible { outline: 2px solid var(--tbm-blue); outline-offset: 2px; border-radius: 8px; }
 .tbm-reference-page .tbm-evidence-details summary { cursor: pointer; font-weight: 700; }
 @media (max-width: 640px) {
- .tbm-reference-page .tbm-step-indicator { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+ .tbm-reference-page .tbm-step-indicator { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
  .tbm-reference-page .tbm-step-line { display: none; }
  .tbm-reference-page button.tbm-step { flex-direction: column; gap: 4px; align-items: center; text-align: center; }
  .tbm-reference-page .tbm-step-text strong { font-size: 11px; white-space: normal; }
@@ -1080,7 +1065,7 @@
 }
 
 /* Keep complete tab names readable in the app's narrow desktop content column. */
-.tbm-reference-page .tbm-step-indicator { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tbm-reference-page .tbm-step-indicator { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .tbm-reference-page .tbm-step-line { display: none; }
 .tbm-reference-page button.tbm-step { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
 .tbm-reference-page .tbm-step-text strong { font-size: 12px; white-space: normal; text-overflow: clip; overflow: visible; overflow-wrap: anywhere; }
