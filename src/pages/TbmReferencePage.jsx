@@ -11,16 +11,21 @@ export default function TbmReferencePage() {
     const guidedApplied = useRef(false);
     const [isPreviewReady, setIsPreviewReady] = useState(false);
     const [inputBusy, setInputBusy] = useState(false);
+    const [isWorkInfoApplied, setIsWorkInfoApplied] = useState(false);
 
     const invalidateGuidedWork = () => {
+        setIsWorkInfoApplied(false);
+
         if (!guidedApplied.current || !root.current) return;
+
         guidedApplied.current = false;
-        // Do not leave an earlier guided snapshot confirmed after its selections change.
+
         for (const id of ['message', 'work']) {
             const field = root.current.querySelector('#' + id);
             field.value = '';
             field.dispatchEvent(new Event('input', {bubbles: true}));
         }
+
         root.current.querySelector('#confirmed').checked = false;
         setIsPreviewReady(false);
     };
@@ -28,17 +33,22 @@ export default function TbmReferencePage() {
     const applyWorkContext = (context) => {
         const element = root.current;
         if (!element) return;
-        // Dispatch the same events as a manual edit, invalidating old previews and confirmations.
+
         for (const id of ['message', 'work']) {
             const field = element.querySelector('#' + id);
             field.value = context.contextText;
             field.dispatchEvent(new Event('input', {bubbles: true}));
         }
+
         const confirmed = element.querySelector('#confirmed');
         confirmed.checked = false;
         confirmed.dispatchEvent(new Event('change', {bubbles: true}));
+
         setIsPreviewReady(false);
         guidedApplied.current = true;
+
+        // 작업정보 반영 후 하단 컴포넌트 표시
+        setIsWorkInfoApplied(true);
     };
 
     const stepInfo = [
@@ -302,7 +312,7 @@ export default function TbmReferencePage() {
 
                     <WorkContextInput purpose="tbm" busy={inputBusy} onSubmit={applyWorkContext}
                                       onEdit={invalidateGuidedWork}/>
-
+                    <div className={isWorkInfoApplied ? '' : 'hidden'}>
                     <div className="tbm-card">
                         <div className="tbm-card-heading">
                             <h3>작업 설명 · 직접 수정 가능</h3>
@@ -439,6 +449,7 @@ export default function TbmReferencePage() {
                         >
                             다음 단계 <span>→</span>
                         </button>
+                    </div>
                     </div>
                 </section>
 
