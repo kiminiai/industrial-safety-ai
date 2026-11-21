@@ -40,6 +40,7 @@ def start(runtime, *, rebuild=False):
         raise ValueError('A separate gateway port is required.')
     env = {**os.environ, **cfg.api_env}
     env.update(private_trace_env(paths))
+    env.update(reviewed_reference_env(paths))
     env['WORKER_SERVICE_ACCESS_ENABLED'] = '1' if paths.get('worker_service_access_enabled') else '0'
     env['TBM_LLM_EDUCATION_ENABLED'] = '1' if paths.get('tbm_llm_education_enabled') else '0'
     env['TBM_LLM_MODEL'] = paths.get('tbm_llm_model', '')
@@ -203,6 +204,21 @@ def start_python_model(cfg, paths, backend, launch, wait, ready):
     if engine=='llama_cpp':environment['LOCAL_MODEL_QUANTIZED_BASE_URL']=f'http://127.0.0.1:{port}/v1'
     model = launch('model-python', [str(python.resolve()), str(script)], backend, environment)
     wait('Python local model', lambda: ready(8001, '/health', 'ok'), model)
+
+
+def reviewed_reference_env(paths):
+    """Persist only the three explicit local reviewed-reference file paths."""
+    mapping={'reviewed_kosha_candidates':'SAFEMATE_KOSHA_CANDIDATES',
+             'reviewed_kosha_source_csv':'SAFEMATE_KOSHA_SOURCE_CSV',
+             'reviewed_kosha_reviews':'SAFEMATE_KOSHA_REVIEWS'}
+    if not any(paths.get(key) for key in mapping):return {}
+    result={}
+    for key,variable in mapping.items():
+        path=Path(paths.get(key,''))
+        if not path.is_absolute() or not path.is_file():
+            raise ValueError('Explicit existing local reviewed-reference files required')
+        result[variable]=str(path)
+    return result
 
 
 def listening_model(port):

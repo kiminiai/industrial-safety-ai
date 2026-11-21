@@ -34,3 +34,14 @@ def test_release_rejects_mixed_slots(change):
     options=dict(port=8055,api_target='http://127.0.0.1:8056',tbm_target='http://127.0.0.1:8057',frontend_from_api=True)
     options.update(change)
     with pytest.raises(ValueError):create_router(**options)
+
+
+def test_reference_paths_survive_startup_without_enabling_unreviewed_records(tmp_path):
+    from scripts.start_team_store import reviewed_reference_env
+    assert reviewed_reference_env({})=={}
+    config={}
+    for key in ('reviewed_kosha_candidates','reviewed_kosha_source_csv','reviewed_kosha_reviews'):
+        source=tmp_path/key;source.write_text('local-only',encoding='utf-8');config[key]=str(source)
+    assert set(reviewed_reference_env(config))=={'SAFEMATE_KOSHA_CANDIDATES','SAFEMATE_KOSHA_SOURCE_CSV','SAFEMATE_KOSHA_REVIEWS'}
+    config.pop('reviewed_kosha_reviews')
+    with pytest.raises(ValueError):reviewed_reference_env(config)

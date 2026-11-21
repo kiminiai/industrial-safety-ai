@@ -16,6 +16,10 @@ def listening(port):
 
 def launch(config,name,args,cwd):
     environment={**os.environ,'PYTHONUTF8':'1'}
+    if name=='team-tbm-fixed' and config.get('accident_cases_csv'):
+        source=Path(config['accident_cases_csv'])
+        if not source.is_absolute() or not source.is_file():raise ValueError('Local accident CSV required')
+        environment['TBM_ACCIDENT_CASES_CSV']=str(source)
     if config.get('accident_cases_csv') and name=='team-tbm-fixed':
         environment['TBM_ACCIDENT_CASES_CSV']=config['accident_cases_csv']
     if config.get('private_runtime') and name=='team-tbm-fixed':
