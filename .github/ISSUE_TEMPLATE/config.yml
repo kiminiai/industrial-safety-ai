@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 오류 처리 현황·작성 방법
+    url: https://github.com/kiminiai/industrail-safety-ai/blob/main/docs/BUG_REPORTING.md
+    about: 신고 링크, 역할·기능 필터, 수정·운영 반영·재검증 기준을 확인합니다.

@@ -1,0 +1,64 @@
+name: SafeMate 오류 분류
+on:
+  issues:
+    types: [opened, edited, labeled, reopened]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: safemate-bug-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 접속 방식·기능 분류 및 처리 상태 정리
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (issue.pull_request) return;
+            const owner = context.repo.owner, repo = context.repo.repo, issue_number = issue.number;
+            const {data: current} = await github.rest.issues.get({owner, repo, issue_number});
+            const labels = current.labels.map(x => typeof x === 'string' ? x : x.name);
+            if (!labels.includes('bug')) return;
+            const states = ['status:접수','status:수정중','status:수정완료','status:운영반영','status:재검증완료','status:보류'];
+            const roles = ['관리자','워커','QR'];
+            const areas = ['로그인·접속','위험요인검색','AI초안생성','평가표편집·저장','다운로드','TBM','이벤트·KPI','기타'];
+            const section = name => {
+              const body = current.body || '';
+              const marker = `### ${name}\n`;
+              const at = body.replace(/\r\n/g, '\n').indexOf(marker);
+              if (at < 0) return '';
+              return body.replace(/\r\n/g, '\n').slice(at + marker.length).split(/\n### /)[0].trim();
+            };
+            const add = new Set(), remove = new Set();
+            const role = section('접속 방식');
+            if (roles.includes(role)) {
+              add.add(`role:${role}`);
+              for (const other of roles) if (other !== role && labels.includes(`role:${other}`)) remove.add(`role:${other}`);
+            }
+            const selected = section('발생 기능').split(/,\s*|\n/).map(x => x.trim()).filter(x => areas.includes(x));
+            if (selected.length) {
+              selected.forEach(x => add.add(`area:${x}`));
+              for (const other of areas) if (!selected.includes(other) && labels.includes(`area:${other}`)) remove.add(`area:${other}`);
+            }
+            const eventLabel = context.payload.label?.name;
+            let desired = states.includes(eventLabel) && labels.includes(eventLabel) ? eventLabel : null;
+            if (context.payload.action === 'reopened') desired = 'status:접수';
+            const existingStates = states.filter(x => labels.includes(x));
+            if (!desired && existingStates.length === 0) desired = 'status:접수';
+            if (!desired && existingStates.length > 1) {
+              core.warning('처리 상태가 여러 개입니다. 담당자가 올바른 상태 하나를 선택하세요.');
+            }
+            if (desired) {
+              add.add(desired);
+              existingStates.filter(x => x !== desired).forEach(x => remove.add(x));
+            }
+            for (const name of remove) {
+              try { await github.rest.issues.removeLabel({owner, repo, issue_number, name}); }
+              catch (error) { if (error.status !== 404) throw error; }
+            }
+            const missing = [...add].filter(x => !labels.includes(x));
+            if (missing.length) await github.rest.issues.addLabels({owner, repo, issue_number, labels: missing});
+            core.info('오류 분류를 갱신했습니다. 이슈 종료와 배포는 자동 실행하지 않습니다.');

@@ -1,0 +1,118 @@
+name: SafeMate 오류 신고
+description: 관리자·워커·QR 접속 중 발생한 오류를 신고합니다.
+title: "[오류] "
+labels: ["bug", "status:접수"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        오류 하나당 신고 한 건을 작성해 주세요. 캡처는 아래 입력란에 끌어 놓거나 붙여 넣을 수 있습니다.
+        **비밀번호·인증키·쿠키·기업 원문·개인정보는 입력하거나 첨부하지 마세요.** 오류 추적번호만으로도 서버 기록을 대조할 수 있습니다.
+        [처리 상태·관리 방법 보기](https://github.com/kiminiai/industrail-safety-ai/blob/main/docs/BUG_REPORTING.md)
+  - type: dropdown
+    id: access
+    attributes:
+      label: 접속 방식
+      options: [관리자, 워커, QR]
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: 발생 기능
+      multiple: true
+      options:
+        - 로그인·접속
+        - 위험요인검색
+        - AI초안생성
+        - 평가표편집·저장
+        - 다운로드
+        - TBM
+        - 이벤트·KPI
+        - 기타
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: 실행 환경
+      options: [운영 서비스, 개발·로컬, 화면 비교용, 모름]
+    validations:
+      required: true
+  - type: input
+    id: occurred
+    attributes:
+      label: 발생 시각
+      placeholder: "예: 2026-11-21 15:30 KST / 정확하지 않으면 대략 기재"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 기기·브라우저
+      placeholder: "예: iPhone / Safari, Windows / Chrome"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 재현 순서
+      description: 입력 내용은 비밀정보를 지운 합성 예시로 작성해 주세요.
+      placeholder: |
+        1. 어느 화면으로 들어갔나요?
+        2. 무엇을 입력·선택했나요?
+        3. 어떤 버튼을 눌렀나요?
+        4. 다시 해도 발생하나요?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 결과
+      placeholder: "예: 평가표가 저장되고 목록에 나타나야 합니다."
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 실제 결과
+      placeholder: "예: 저장 버튼을 누르면 오류 안내가 표시됩니다."
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: 오류번호·오류 문구
+      description: 화면의 오류 추적번호·오류 코드·문구를 적어 주세요. 없으면 '표시 없음'이라고 적어 주세요.
+      placeholder: "오류 추적번호: … / 오류 코드: … / 문구: …"
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: 화면 캡처
+      description: 여기에 이미지를 끌어 놓거나 붙여 넣으세요. 계정정보·기업 원문·개인정보는 가려 주세요. 첨부하기 어려우면 생략 사유를 적어 주세요.
+  - type: textarea
+    id: maintenance
+    attributes:
+      label: 수정·운영 반영·재검증 기록
+      description: 담당자가 조사·수정·배포·검증 결과를 아래에 이어서 기록합니다. 신고 시 비워두어도 됩니다.
+      value: |
+        - [ ] 접수 및 원인 확인
+        - [ ] 수정 및 개발 테스트 완료
+        - [ ] 운영 반영 완료
+        - [ ] 운영에서 동일 시나리오 재검증 완료
+        - [ ] 최종 검토 후 종료 여부 판단
+
+        담당자:
+        원인:
+        수정 브랜치·커밋 또는 PR:
+        개발 테스트 결과:
+        운영 반영 일시·버전:
+        재검증 일시·접속 방식·시나리오·결과:
+        남은 제약 또는 후속 작업:
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 첨부·입력 내용 확인
+      options:
+        - label: 비밀번호·인증키·쿠키·기업 원문·개인정보를 입력하거나 첨부하지 않았습니다.
+          required: true
