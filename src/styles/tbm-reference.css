@@ -1007,7 +1007,7 @@
     border-radius: 13px;
     background: #fff;
     color: #263b59;
-    font-size: 12px;
+    font-size: 11px;
     box-shadow: 0 2px 8px rgba(31, 55, 90, 0.035);
 }
 
@@ -1061,6 +1061,9 @@
     }
 }
 
+
+
+
 /* TBM tabs keep mounted inputs/results while exposing one panel at a time. */
 .tbm-reference-page .tbm-step-panel[hidden] { display: none !important; }
 .tbm-reference-page .tbm-step-indicator { position: sticky; top: 0; z-index: 5; background: #f7f9ff; padding: 12px 0; scroll-margin-top: 16px; }
@@ -1068,7 +1071,7 @@
 .tbm-reference-page button.tbm-step:disabled { cursor: default; opacity: .55; }
 .tbm-reference-page button.tbm-step:focus-visible { outline: 2px solid var(--tbm-blue); outline-offset: 2px; border-radius: 8px; }
 .tbm-reference-page .tbm-evidence-details summary { cursor: pointer; font-weight: 700; }
-@media (max-width: 600px) {
+@media (max-width: 640px) {
  .tbm-reference-page .tbm-step-indicator { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
  .tbm-reference-page .tbm-step-line { display: none; }
  .tbm-reference-page button.tbm-step { flex-direction: column; gap: 4px; align-items: center; text-align: center; }

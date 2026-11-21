@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {mountTbmReference} from '../tbm/reference-controller.mjs';
 import '../styles/tbm-reference.css';
+import "../styles/work-context-input.css"
 import WorkContextInput from '../components/WorkContextInput';
 
 
@@ -12,16 +13,21 @@ export default function TbmReferencePage() {
     const [isPreviewReady, setIsPreviewReady] = useState(false);
     const [activeStep, setActiveStep] = useState(1);
     const [inputBusy, setInputBusy] = useState(false);
+    const [isWorkInfoApplied, setIsWorkInfoApplied] = useState(false);
 
     const invalidateGuidedWork = () => {
+        setIsWorkInfoApplied(false);
+
         if (!guidedApplied.current || !root.current) return;
+
         guidedApplied.current = false;
-        // Do not leave an earlier guided snapshot confirmed after its selections change.
+
         for (const id of ['message', 'work']) {
             const field = root.current.querySelector('#' + id);
             field.value = '';
             field.dispatchEvent(new Event('input', {bubbles: true}));
         }
+
         root.current.querySelector('#confirmed').checked = false;
         setIsPreviewReady(false);
     };
@@ -29,17 +35,22 @@ export default function TbmReferencePage() {
     const applyWorkContext = (context) => {
         const element = root.current;
         if (!element) return;
-        // Dispatch the same events as a manual edit, invalidating old previews and confirmations.
+
         for (const id of ['message', 'work']) {
             const field = element.querySelector('#' + id);
             field.value = context.contextText;
             field.dispatchEvent(new Event('input', {bubbles: true}));
         }
+
         const confirmed = element.querySelector('#confirmed');
         confirmed.checked = false;
         confirmed.dispatchEvent(new Event('change', {bubbles: true}));
+
         setIsPreviewReady(false);
         guidedApplied.current = true;
+
+        // 작업정보 반영 후 하단 컴포넌트 표시
+        setIsWorkInfoApplied(true);
     };
 
     const stepInfo = [
@@ -327,10 +338,10 @@ export default function TbmReferencePage() {
                             </p>
                         </div>
                     </div>
-
+                    <div className="work-input-dock">
                     <WorkContextInput purpose="tbm" busy={inputBusy} onSubmit={applyWorkContext}
                                       onEdit={invalidateGuidedWork}/>
-
+                    <div className={isWorkInfoApplied ? '' : 'hidden'}>
                     <div className="tbm-card">
                         <div className="tbm-card-heading">
                             <h3>작업 설명 · 직접 수정 가능</h3>
@@ -458,6 +469,7 @@ export default function TbmReferencePage() {
                             <span>위 작업조건을 직접 확인했습니다.</span>
                         </label>
                     </div>
+                    </div>
 
                     <div className="tbm-step-actions">
                         <button
@@ -467,6 +479,7 @@ export default function TbmReferencePage() {
                         >
                             다음 단계 <span>→</span>
                         </button>
+                    </div>
                     </div>
                 </section>
 

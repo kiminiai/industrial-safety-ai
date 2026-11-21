@@ -1,48 +1,49 @@
+
 import {useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 
 import {
-    getApi,
-    errorMessage,
-    capabilities,
+    getApi, errorMessage, capabilities,
 } from "../api/connection";
 
 import {newRequestKey} from "../api/risk-api.mjs";
+import {renewFailedDraftKey} from "../utils/draft-retry.mjs";
 import SiteEditor from "../components/SiteEditor";
-import AssessmentChatLog from "../components/AssessmentChatLog";
-import WorkDescriptionInput from "../components/WorkDescriptionInput";
 import WorkContextInput from "../components/WorkContextInput";
 import {telemetry} from '../telemetry';
 
 import "../styles/pages.css";
-import "../styles/mentor-chat.css";
 
 export default function TaskInputPage() {
     const navigate = useNavigate();
 
+    const messagesEndRef = useRef(null);
     const generation = useRef(null);
+
+    // 현장 선택 영역 제어
+    const siteAreaRef = useRef(null);
+    const siteSelectRef = useRef(null);
+    const focusSiteAfterOpen = useRef(false);
 
     const [sites, setSites] = useState([]);
     const [site, setSite] = useState("");
     const [siteName, setSiteName] = useState("");
     const [siteOpen, setSiteOpen] = useState(false);
+    const [siteError, setSiteError] = useState(false);
 
-    const [input, setInput] = useState(
-        `작업명:
-작업 내용:
-작업 조건: `
-    );
+    const [input, setInput] = useState(`작업명: 
+작업 내용: 
+작업 조건: `);
     const [inputMode, setInputMode] = useState("guided");
     const [title, setTitle] = useState("");
     const [work, setWork] = useState("");
     const [conditions, setConditions] = useState("");
     const [author, setAuthor] = useState("");
 
-    const [messages, setMessages] = useState([
-        {
-            id: 1,
-            role: "assistant",
-            content: `안녕하세요! SafeMate AI입니다. 👋
+    const [messages, setMessages] = useState([{
+        id: 1,
+        role: "assistant",
+        content: `안녕하세요! SafeMate AI입니다. 👋
 정확한 위험요인을 탐색할 수 있도록 아래 내용을 입력해 주세요.
 
 1. 작업명
@@ -56,8 +57,7 @@ export default function TaskInputPage() {
 3. 작업조건
 위험요인 탐색에 참고할 현장 상황이나 작업 환경을 작성해 주세요.
 예) 창고 내부 통로가 좁고, 작업자와 운반 대차가 같은 통로를 이용합니다.`
-        },
-    ]);
+    }]);
 
     const [results, setResults] = useState(null);
     const [selected, setSelected] = useState([]);
@@ -67,6 +67,7 @@ export default function TaskInputPage() {
 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+
     useEffect(() => {
         telemetry.enter('assessment', 'task_input');
         telemetry.pageEnter('assessment_input');
@@ -91,26 +92,47 @@ export default function TaskInputPage() {
         };
     }, []);
 
+    // 새 메시지가 추가되면 아래로 스크롤
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "end",
+        });
+    }, [messages, results, draft]);
 
+    // 현장 선택 영역이 열리면 자동 스크롤 및 포커스
+    useEffect(() => {
+        if (!siteOpen || !focusSiteAfterOpen.current) return;
+
+        focusSiteAfterOpen.current = false;
+
+        const frame = requestAnimationFrame(() => {
+            siteAreaRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+
+            siteSelectRef.current?.focus({
+                preventScroll: true,
+            });
+        });
+
+        return () => cancelAnimationFrame(frame);
+    }, [siteOpen]);
 
     // 메시지 추가
     function addMessage(role, content) {
-        setMessages((prev) => [
-            ...prev,
-            {
-                id: Date.now() + Math.random(),
-                role,
-                content,
-            },
-        ]);
+        setMessages((prev) => [...prev, {
+            id: Date.now() + Math.random(),
+            role,
+            content,
+        }]);
     }
 
-
-// 입력한 메시지에서 작업 정보 구분
+    // 입력한 메시지에서 작업 정보 구분
     function parseWorkInfo(text) {
         const lines = text.split("\n");
 
-        // 작업명, 작업 내용, 작업 조건 라벨 인식
         const fieldRegex = /^\s*(작업\s*명|작업\s*내용|작업\s*조건)\s*[:：]\s*(.*)$/;
 
         const fields = {
@@ -154,7 +176,6 @@ export default function TaskInputPage() {
         };
     }
 
-
     // 새 현장 등록
     async function addSite() {
         if (!siteName.trim()) return;
@@ -171,11 +192,9 @@ export default function TaskInputPage() {
             setSite(s.site_id);
             setSiteName("");
             setSiteOpen(false);
+            setSiteError(false);
 
-            addMessage(
-                "assistant",
-                `새 현장 '${s.name}'이 등록되었습니다.`
-            );
+            addMessage("assistant", `새 현장 '${s.name}'이 등록되었습니다.`);
         } catch (e) {
             setError(errorMessage(e));
         } finally {
@@ -197,22 +216,18 @@ export default function TaskInputPage() {
         setPicks([]);
         generation.current = null;
 
-        const query = prepared ? prepared.contextText : [
-            info.title,
-            info.work,
-            info.conditions,
-        ]
-            .filter(Boolean)
-            .join("\n");
+        const query = prepared
+            ? prepared.contextText
+            : [info.title, info.work, info.conditions]
+                .filter(Boolean)
+                .join("\n");
 
         const next = capabilities()?.risk_candidates?.enabled
             ? await getApi().searchRiskCandidates({query})
             : await getApi().search(query, 5);
 
         if (!Array.isArray(next?.items)) {
-            throw new Error(
-                "검색 결과 형식을 확인할 수 없습니다. 다시 시도해 주세요."
-            );
+            throw new Error("검색 결과 형식을 확인할 수 없습니다. 다시 시도해 주세요.");
         }
 
         setResults(next);
@@ -233,14 +248,29 @@ export default function TaskInputPage() {
 
         if (!message || busy) return;
 
+        // 현장 미선택 시 자동으로 해당 영역 안내
         if (!site) {
-            setError("먼저 현장을 선택해 주세요.");
+            setError("");
+
+            setSiteError(false);
+
+            requestAnimationFrame(() => {
+                setSiteError(true);
+            });
+
+            focusSiteAfterOpen.current = true;
+            setSiteOpen(true);
+
             return;
         }
+
         if (prepared) {
             setInputMode("free");
         }
 
+        setInput(`작업명: 
+작업 내용: 
+작업 조건: `);
 
         setError("");
 
@@ -255,13 +285,12 @@ export default function TaskInputPage() {
             telemetry.buttonClick('search_hazards');
 
             await telemetry.wait(() => searchRisk(message, prepared));
-            // A failed search must not erase the work description being retried.
-            setInput(`작업명:\n작업 내용:\n작업 조건: `);
 
             telemetry.advance('assessment', 'hazard_search');
             telemetry.pageEnter('assessment_input');
         } catch (e) {
             setError(errorMessage(e));
+
             addMessage(
                 "assistant",
                 "위험요인을 탐색하는 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요."
@@ -295,47 +324,29 @@ export default function TaskInputPage() {
         telemetry.buttonClick('generate_draft');
 
         try {
-            const inputText = [
-                title,
-                work,
-                conditions,
-            ]
+            const inputText = [title, work, conditions]
                 .filter(Boolean)
                 .join("\n");
 
-            const refs = [
-                ...new Map(
-                    results.items
-                        .flatMap((x) => [
-                            x,
-                            ...(x.supporting_documents || []),
-                        ])
-                        .filter((x) =>
-                            selected.includes(x.evidence.chunk_id)
-                        )
-                        .map((x) => [x.evidence.chunk_id, x])
-                ).values(),
-            ];
+            const refs = [...new Map(
+                results.items
+                    .flatMap((x) => [x, ...(x.supporting_documents || [])])
+                    .filter((x) => selected.includes(x.evidence.chunk_id))
+                    .map((x) => [x.evidence.chunk_id, x])
+            ).values()];
 
-            const signature = JSON.stringify([
-                inputText,
-                selected,
-            ]);
+            const signature = JSON.stringify([inputText, selected]);
 
-            if (
-                generation.current?.signature !== signature
-            ) {
+            if (generation.current?.signature !== signature) {
                 generation.current = {
                     signature,
                     key: newRequestKey(),
                 };
             }
 
-            const d = await telemetry.wait(() => getApi().draftFromSelection(
-                inputText,
-                refs,
-                generation.current.key
-            ));
+            const d = await telemetry.wait(() =>
+                getApi().draftFromSelection(inputText, refs, generation.current.key)
+            );
 
             setDraft(d);
             telemetry.advance('assessment', 'draft_review');
@@ -350,6 +361,7 @@ export default function TaskInputPage() {
                     : "선택한 근거에 맞는 초안 후보가 없습니다. 다른 참고 근거를 선택해 주세요."
             );
         } catch (e) {
+            if (renewFailedDraftKey(e)) generation.current = null;
             setError(errorMessage(e));
         } finally {
             setBusy(false);
@@ -376,22 +388,17 @@ export default function TaskInputPage() {
 
         try {
             const preview = await telemetry.wait(() =>
-                getApi().previewAssessment(
-                    draft.run_id,
-                    {
-                        site_id: site,
-                        title: title.trim(),
-                        task_name: title.trim(),
-                        conditions,
-                        author_name: author.trim() || null,
-                        selected_candidate_indexes: picks,
-                    }
-                )
+                getApi().previewAssessment(draft.run_id, {
+                    site_id: site,
+                    title: title.trim(),
+                    task_name: title.trim(),
+                    conditions,
+                    author_name: author.trim() || null,
+                    selected_candidate_indexes: picks,
+                })
             );
 
             telemetry.advance('assessment', 'draft_review');
-            // Clear chat only after preview succeeds; preserve evidence/payload.
-            setMessages([]);
 
             navigate("/assessment/draft", {
                 state: {
@@ -407,9 +414,7 @@ export default function TaskInputPage() {
     }
 
     // 선택된 현장 정보
-    const selectedSite = sites.find(
-        (s) => s.site_id === site
-    );
+    const selectedSite = sites.find((s) => s.site_id === site);
 
     return (
         <div className={`chat-page${inputMode === "guided" ? " guided-work-page" : ""}`}>
@@ -425,7 +430,10 @@ export default function TaskInputPage() {
             </header>
 
             {/* 현장 선택 */}
-            <div className="chat-site-area">
+            <div
+                className={`chat-site-area ${siteError ? "site-error-highlight" : ""}`}
+                ref={siteAreaRef}
+            >
                 <button
                     type="button"
                     className="site-toggle"
@@ -434,7 +442,12 @@ export default function TaskInputPage() {
                     disabled={busy}
                 >
                     <span className="site-toggle-info">
-                        <strong>작업 현장</strong>
+                        <strong>
+                            작업 현장
+                            <span className="required-mark"> *</span>
+                            <span className="site-required-label"></span>
+                        </strong>
+
                         <span>
                             {selectedSite?.name || "현장을 선택해 주세요."}
                         </span>
@@ -445,16 +458,27 @@ export default function TaskInputPage() {
                     </span>
                 </button>
 
+                {!site && (
+                    <p className="site-required-notice">
+                        <span>!</span>
+                        작업정보 입력 전에 작업 현장을 선택해 주세요.
+                    </p>
+                )}
+
                 {siteOpen && (
                     <div className="site-panel">
                         <label>
                             현장 선택
 
                             <select
+                                ref={siteSelectRef}
                                 value={site}
+                                aria-invalid={!site}
                                 onChange={(e) => {
                                     setSite(e.target.value);
                                     setSiteOpen(false);
+                                    setSiteError(false);
+                                    setError("");
                                 }}
                                 disabled={busy}
                             >
@@ -514,7 +538,14 @@ export default function TaskInputPage() {
             {inputMode === "free" && (
                 <div className="chat-messages">
 
-                    <AssessmentChatLog messages={messages}/>
+                    {messages.map((message) => (
+                        <div
+                            key={message.id}
+                            className={`chat-message ${message.role}`}
+                        >
+                            {message.content}
+                        </div>
+                    ))}
 
                     {/* 검색된 위험요인 */}
                     {results && results.items.length > 0 && (
@@ -529,45 +560,28 @@ export default function TaskInputPage() {
                                 </div>
 
                                 <span className="hazard-limit">
-                                최대 5개
-                            </span>
+                                    최대 5개
+                                </span>
                             </div>
 
                             {results.items.map((r, i) => {
-                                const supportingDocs =
-                                    (r.supporting_documents || []).filter(
-                                        (s) => s.document_id !== r.document_id
-                                    );
+                                const supportingDocs = (
+                                    r.supporting_documents || []
+                                ).filter((s) => s.document_id !== r.document_id);
 
-                                const isSelected = selected.includes(
-                                    r.evidence.chunk_id
-                                );
+                                const isSelected = selected.includes(r.evidence.chunk_id);
 
                                 return (
                                     <div
-                                        className={`api-candidate-group ${
-                                            isSelected ? "is-selected" : ""
-                                        }`}
-                                        key={
-                                            r.candidate_id ||
-                                            r.evidence.chunk_id
-                                        }
+                                        className={`api-candidate-group ${isSelected ? "is-selected" : ""}`}
+                                        key={r.candidate_id || r.evidence.chunk_id}
                                     >
-                                        {/* 위험요인 체크리스트 카드 */}
                                         <label className="hazard-card">
                                             <input
                                                 type="checkbox"
                                                 checked={isSelected}
-                                                disabled={
-                                                    busy ||
-                                                    (!isSelected &&
-                                                        selected.length >= 10)
-                                                }
-                                                onChange={() =>
-                                                    toggleSelected(
-                                                        r.evidence.chunk_id
-                                                    )
-                                                }
+                                                disabled={busy || (!isSelected && selected.length >= 10)}
+                                                onChange={() => toggleSelected(r.evidence.chunk_id)}
                                             />
 
                                             <div className="hazard-info">
@@ -578,64 +592,50 @@ export default function TaskInputPage() {
                                                         `위험요인 후보 ${i + 1}`}
                                                 </strong>
 
-                                                {r.review_flags?.includes(
-                                                    "REPRESENTATIVE_CURRENT_MEASURE_MISSING"
-                                                )}
+                                                {r.review_flags?.includes("REPRESENTATIVE_CURRENT_MEASURE_MISSING")}
 
-                                                {r.review_flags?.includes(
-                                                    "REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING"
-                                                )}
+                                                {r.review_flags?.includes("REPRESENTATIVE_ADDITIONAL_MEASURE_MISSING")}
 
                                                 <div className="hazard-meta">
                                                     <p>
                                                         작업: {r.evidence.metadata?.task_stage ||
-                                                        r.evidence.metadata?.work_step ||
-                                                        r.metadata?.task_stage ||
-                                                        r.metadata?.work_step ||
-                                                        "정보 없음"}
+                                                            r.evidence.metadata?.work_step ||
+                                                            r.metadata?.task_stage ||
+                                                            r.metadata?.work_step ||
+                                                            "정보 없음"}
                                                     </p>
 
                                                     <p>
                                                         사고: {r.evidence.metadata?.accident_type ||
-                                                        r.evidence.metadata?.accident_types ||
-                                                        r.metadata?.accident_type ||
-                                                        r.metadata?.accident_types ||
-                                                        "정보 없음"}
+                                                            r.evidence.metadata?.accident_types ||
+                                                            r.metadata?.accident_type ||
+                                                            r.metadata?.accident_types ||
+                                                            "정보 없음"}
                                                     </p>
                                                 </div>
                                             </div>
                                         </label>
 
-                                        {/* 관련 근거 */}
                                         {supportingDocs.length > 0 && (
                                             <details className="api-reference">
                                                 <summary>
-                                                <span>
-                                                    관련 근거
-                                                </span>
-
+                                                    <span>관련 근거</span>
                                                     <span className="reference-count">
-                                                    {supportingDocs.length}건 확인하기
-                                                </span>
+                                                        {supportingDocs.length}건 확인하기
+                                                    </span>
                                                 </summary>
 
                                                 <div className="api-reference-list">
                                                     {supportingDocs.map((s, index) => (
                                                         <div
                                                             className="api-support"
-                                                            key={
-                                                                s.document_id ||
-                                                                s.evidence.chunk_id ||
-                                                                index
-                                                            }
+                                                            key={s.document_id || s.evidence.chunk_id || index}
                                                         >
                                                             <strong>
-                                                                참고 사례 {index + 1}
+                                                                {s.document_id}
                                                             </strong>
 
-                                                            <p>
-                                                                {s.evidence.text}
-                                                            </p>
+                                                            <p>{s.evidence.text}</p>
                                                         </div>
                                                     ))}
                                                 </div>
@@ -645,23 +645,15 @@ export default function TaskInputPage() {
                                 );
                             })}
 
-                            {/* 선택 개수 */}
                             <div className="hazard-count">
                                 <span>선택한 위험요인</span>
                                 <strong>{selected.length} / 5개</strong>
                             </div>
 
-                            {/* AI 초안 생성 */}
-
                             <button
                                 type="button"
                                 className="gen-button"
-                                disabled={
-                                    busy ||
-                                    !!draft ||
-                                    !selected.length ||
-                                    !capabilities()?.model_connected
-                                }
+                                disabled={busy || !!draft || !selected.length || !capabilities()?.model_connected}
                                 onClick={generate}
                             >
                                 {busy
@@ -670,7 +662,6 @@ export default function TaskInputPage() {
                                         ? "AI 초안 생성 완료"
                                         : "선택한 근거로 AI 초안 생성"}
                             </button>
-
 
                             {!capabilities()?.model_connected && (
                                 <p className="api-notice">
@@ -706,11 +697,8 @@ export default function TaskInputPage() {
 
                                         <p>
                                             추가 위험 감소 대책:{" "}
-                                            {c.proposed_reduction_measures?.join(" / ") ||
-                                                "제안 대책 없음"}
+                                            {c.proposed_reduction_measures?.join(" / ") || "제안 대책 없음"}
                                         </p>
-
-                                        {/* 인용 ID는 생성·저장 데이터에 유지하고 화면에서만 감춥니다. */}
                                     </div>
                                 </label>
                             ))}
@@ -740,12 +728,12 @@ export default function TaskInputPage() {
                     {/* 로딩 메시지 */}
                     {busy && (
                         <div className="chat-message assistant chat-loading">
-                            <span className="loading-dot"/>
+                            <span className="loading-dot" />
                             처리 중입니다. 잠시만 기다려 주세요.
                         </div>
                     )}
 
-
+                    <div ref={messagesEndRef} />
                 </div>
             )}
 
@@ -754,17 +742,17 @@ export default function TaskInputPage() {
                 <p className="api-notice api-error chat-error">
                     {error}
                 </p>
-            )
-            }
+            )}
 
-            {/* Input guidance shares the existing search contract; later editor steps stay unchanged. */
-            }
-            {/* 작업정보 입력 영역 */
-            }
+            {/* 작업정보 입력 영역 */}
             <div className="work-input-dock">
 
                 {/* 입력 방식 선택 */}
-                <div className="work-input-mode" role="group" aria-label="작업정보 입력 방식">
+                <div
+                    className="work-input-mode"
+                    role="group"
+                    aria-label="작업정보 입력 방식"
+                >
                     <button
                         type="button"
                         className={inputMode === "guided" ? "active" : ""}
@@ -805,7 +793,29 @@ export default function TaskInputPage() {
                     className="work-input-content"
                     hidden={inputMode !== "free"}
                 >
-                    <WorkDescriptionInput value={input} busy={busy} onChange={setInput} onSend={() => handleSend()}/>
+                    <div className="chat-input-area work-free-input">
+                        <textarea
+                            value={input}
+                            disabled={busy}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSend();
+                                }
+                            }}
+                            rows={3}
+                            placeholder={"오늘 진행할 작업 내용을 입력해 주세요.\n예: 물류창고에서 핸드파레트로 화물을 운반합니다."}
+                        />
+
+                        <button
+                            type="button"
+                            onClick={() => handleSend()}
+                            disabled={busy || !input.trim()}
+                        >
+                            전송
+                        </button>
+                    </div>
                 </div>
 
                 <p className="chat-guide">
@@ -813,6 +823,5 @@ export default function TaskInputPage() {
                 </p>
             </div>
         </div>
-    )
-        ;
+    );
 }
