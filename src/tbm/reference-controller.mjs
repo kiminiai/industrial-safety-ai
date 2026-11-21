@@ -2,6 +2,7 @@
 // No global script, iframe, navigation interception or remote HTML is loaded.
 import {telemetry} from '../telemetry';
 import {referenceTelemetry} from './reference-telemetry.mjs';
+import {renderReferenceGroups} from './reference-groups.mjs';
 
 export function mountTbmReference(root) {
     const measurement = referenceTelemetry(telemetry);
@@ -863,88 +864,21 @@ export function mountTbmReference(root) {
                 return !isTbmEducationTimeGuide;
             });
 
-                for (const row of searchResults) {
-                    const card = document.createElement('article');
-                    card.className = 'card';
+            renderReferenceGroups($('results'), searchResults, () => {
+                $('preview-help').textContent =
+                    '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
 
-                    const label = document.createElement('label');
-                    label.className = 'check';
+                stateCounter++;
+                prepared = false;
+                previewId = '';
 
-                    const check = document.createElement('input');
-                    check.type = 'checkbox';
-                    check.className = 'reference';
-                    check.value = row.id;
-                    check.disabled = !row.selectable;
+                $('save').disabled = true;
 
-                    check.onchange = () => {
-                        $('preview-help').textContent =
-                            '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
+                $('preview').disabled =
+                    !root.querySelector('.reference:checked');
 
-                        stateCounter++;
-                        prepared = false;
-                        previewId = '';
-
-                        $('save').disabled = true;
-
-                        $('preview').disabled =
-                            !root.querySelector('.reference:checked');
-
-                        $('download').classList.add('hidden');
-                    };
-
-                    label.append(
-                        check,
-                        document.createTextNode(
-                            row.tag + ' · ' + row.kind + ' | ' + row.title
-                        )
-                    );
-
-                    const meta = document.createElement('p');
-                    meta.className = 'meta';
-
-                    meta.textContent =
-                        row.publisher +
-                        ' | ' +
-                        (row.published || '발행일 확인 필요') +
-                        ' | PDF ' +
-                        row.page +
-                        '쪽 | ' +
-                        row.license +
-                        '\n' +
-                        row.limitation;
-
-                    const link = document.createElement('a');
-                    link.href = row.source_url;
-                    link.target = '_blank';
-                    link.rel = 'noopener noreferrer';
-                    link.textContent = '공식 원문 열기';
-
-                    // 공식 원문 내용 접기 / 펼치기
-                    const excerptDetails =
-                        document.createElement('details');
-
-                    excerptDetails.className = 'tbm-reference-details';
-
-                    const excerptSummary =
-                        document.createElement('summary');
-
-                    excerptSummary.textContent = '점검표 내용 확인하기';
-
-                    const excerpt = document.createElement('pre');
-                    excerpt.className = 'tbm-reference-excerpt';
-                    excerpt.textContent = row.text;
-
-                    excerptDetails.append(excerptSummary, excerpt);
-
-                    card.append(
-                        label,
-                        meta,
-                        link,
-                        excerptDetails
-                    );
-
-                    $('results').append(card);
-                }
+                $('download').classList.add('hidden');
+            });
 
                 $('preview').disabled = true;
 

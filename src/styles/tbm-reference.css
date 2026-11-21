@@ -1148,3 +1148,15 @@
         display: none !important;
     }
 }
+.tbm-reference-page .tbm-reference-document-title {
+    overflow-wrap: anywhere;
+}
+.tbm-reference-page .tbm-reference-item {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tbm-border);
+}
+.tbm-reference-page .tbm-reference-item .check > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
