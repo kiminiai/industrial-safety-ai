@@ -642,7 +642,7 @@ export default function TaskInputPage() {
                                                             }
                                                         >
                                                             <strong>
-                                                                {s.document_id}
+                                                                참고 사례 {index + 1}
                                                             </strong>
 
                                                             <p>
