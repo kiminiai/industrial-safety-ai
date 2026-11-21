@@ -9,15 +9,17 @@ import {
 
 import {newRequestKey} from "../api/risk-api.mjs";
 import SiteEditor from "../components/SiteEditor";
+import AssessmentChatLog from "../components/AssessmentChatLog";
 import WorkContextInput from "../components/WorkContextInput";
 import {telemetry} from '../telemetry';
 
 import "../styles/pages.css";
+import "../styles/mentor-chat-box.css";
 
 export default function TaskInputPage() {
     const navigate = useNavigate();
 
-    const messagesEndRef = useRef(null);
+
     const generation = useRef(null);
 
     const [sites, setSites] = useState([]);
@@ -26,8 +28,8 @@ export default function TaskInputPage() {
     const [siteOpen, setSiteOpen] = useState(false);
 
     const [input, setInput] = useState(
-        `작업명: 
-작업 내용: 
+        `작업명:
+작업 내용:
 작업 조건: `
     );
     const [inputMode, setInputMode] = useState("guided");
@@ -89,13 +91,7 @@ export default function TaskInputPage() {
         };
     }, []);
 
-    // 새 메시지가 추가되면 아래로 스크롤
-    useEffect(() => {
-        messagesEndRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "end",
-        });
-    }, [messages, results, draft]);
+
 
     // 메시지 추가
     function addMessage(role, content) {
@@ -247,8 +243,8 @@ export default function TaskInputPage() {
 
 
         setInput(
-            `작업명: 
-작업 내용: 
+            `작업명:
+작업 내용:
 작업 조건: `
         );
         setError("");
@@ -519,14 +515,7 @@ export default function TaskInputPage() {
             {inputMode === "free" && (
                 <div className="chat-messages">
 
-                    {messages.map((message) => (
-                        <div
-                            key={message.id}
-                            className={`chat-message ${message.role}`}
-                        >
-                            {message.content}
-                        </div>
-                    ))}
+                    <AssessmentChatLog messages={messages}/>
 
                     {/* 검색된 위험요인 */}
                     {results && results.items.length > 0 && (
@@ -761,7 +750,7 @@ export default function TaskInputPage() {
                         </div>
                     )}
 
-                    <div ref={messagesEndRef}/>
+
                 </div>
             )}
 
