@@ -6,7 +6,7 @@ from .intake import equipment_tags
 from .retrieval import tokens
 from .source_explanations import explanation_bounds
 
-VERSION='tbm-rag-composition-v18-stacking-source-bounds'
+VERSION='tbm-rag-composition-v19-task-scope-rolltainer'
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid')
 def prose_pattern(minimum,maximum):
     # llama.cpp's schema grammar uses pattern instead of min/maxLength: bound both.
@@ -201,6 +201,9 @@ def validate(comp,work,refs):
             known=[n for n in ('롤테이너','컨테이너') if n in work or n in ref['text']]
             if not any(name.endswith(n) for n in known):raise ValueError('확인된 운반장비 명칭을 사용하세요. 입력과 원문에 없는 컨테이너 명칭을 만들지 마세요.')
         if c.method not in source_actions(ref):raise ValueError('안전 행동이 연결된 근거의 원문 수칙과 일치하지 않음')
+        bounds=explanation_bounds(c.method)
+        if bounds and bounds.get('strict_scenario') and c.scenario!=scenario_sentence(bounds['condition'],bounds['consequence']):
+            raise ValueError('원문에서 검토한 조건·결과 설명 범위를 벗어남')
         if not c.question.endswith('?') or c.question.count('?')!=1:raise ValueError('확인 질문은 짧고 완결된 의문문 하나여야 함')
         if not (re.search('부딪|충돌|끼|전도|넘어|부담|요통|낙하|흔들|떨어|굴러|베임|미끄|손상|다칠|상해|위험|부상|부서|고장|사고|끌려|말려|찔|베일|절단|감전|질식|무너|붕괴|전복|파손|훼손|쏟|충격|골절|과부하|과적|불안정|온열질환|열사병|열탈진|화재|화상',c.scenario)
                 or (re.search(r'스토퍼|바퀴고정장치',ref['text']) and re.search(r'(?:롤테이너|손수레|대차).{0,16}(?:원치\s*않|의도치\s*않).{0,16}(?:이동|움직|굴러)',c.scenario))
@@ -345,6 +348,7 @@ async def compose_one(provider,work,action_id,action,ref):
                 '검증 대상은 그 가정이 참이라고 할 때 predicted_outcome이 원문 수칙과 직접 관련되는가입니다. '
                 '중량·자세·휴식 수칙을 지키지 않는 조건에서 신체 부담이 커질 수 있다는 설명처럼 직접적인 조건부 추론은 허용합니다. '
                 '가정을 현장 사실로 오인하거나 현장 측정값·휴식 계획이 입력에 없다는 이유로 거절하지 마세요. '
+                '예를 들어 고르게 적재하라는 수칙에서 고른 적재 여부가 미확인이라는 가정과 그 수칙 준수 여부를 확인할 수 없다는 결과는 예방행동 자체를 위험 원인으로 뒤집은 설명이 아닙니다. '
                 '원문과 무관한 기계 파손 원인, 새로운 사고 메커니즘, 진단·중상, 미확인 수치, 새 장비를 추가한 예상 결과는 false입니다. '
                 '안전한 자세나 예방행동 자체를 위험 원인으로 뒤집은 설명도 false입니다. '
                 '판정은 실제 결과대로 supported true 또는 false로 반환하고 reason은 원문 전체 인용 없이 짧은 한국어 한 문장으로 쓰세요. 전문가 검수가 아닙니다.',
