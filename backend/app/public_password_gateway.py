@@ -19,7 +19,7 @@ SAFE_HEADERS = {'content-type', 'content-disposition', 'retry-after', 'x-next-af
 
 
 def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None, transport=None, guest_sessions=None, legacy_tbm_origin=None):
-    if legacy_tbm_origin is not None and (tbm_origin,legacy_tbm_origin) not in (('http://127.0.0.1:8072','http://127.0.0.1:8057'),('http://127.0.0.1:8084','http://127.0.0.1:8057')):
+    if legacy_tbm_origin is not None and (tbm_origin,legacy_tbm_origin) not in (('http://127.0.0.1:8072','http://127.0.0.1:8057'),('http://127.0.0.1:8084','http://127.0.0.1:8057'),('http://127.0.0.1:8086','http://127.0.0.1:8057')):
         raise ValueError('Reviewed TBM handover pair required')
     for endpoint in (api_origin, tbm_origin, legacy_tbm_origin):
         if endpoint is None: continue
@@ -131,7 +131,7 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
             # TBM's loopback-only interface is the internal transport, not a user identity.
             target = tbm_origin
             hint=request.headers.get('x-tbm-token','')
-            previous_origins = (('http://127.0.0.1:8072',legacy_tbm_origin) if tbm_origin=='http://127.0.0.1:8084' else (legacy_tbm_origin,))
+            previous_origins = (('http://127.0.0.1:8084','http://127.0.0.1:8072',legacy_tbm_origin) if tbm_origin=='http://127.0.0.1:8086' else ('http://127.0.0.1:8072',legacy_tbm_origin) if tbm_origin=='http://127.0.0.1:8084' else (legacy_tbm_origin,))
             if hint:
                 for previous_origin in previous_origins:
                     if not previous_origin:continue
