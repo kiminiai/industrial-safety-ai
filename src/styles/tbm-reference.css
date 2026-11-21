@@ -1070,7 +1070,8 @@
 .tbm-reference-page .tbm-reference-item .check { align-items: flex-start; }
 .tbm-reference-page .tbm-reference-item .check input { flex-shrink: 0; margin-top: 4px; }
 .tbm-reference-page .tbm-reference-item .check > span {
-    display: block; white-space: normal; overflow: visible;
-    text-overflow: clip; overflow-wrap: anywhere; line-height: 1.55;
-    max-height: none; -webkit-line-clamp: unset;
+    display: -webkit-box; -webkit-box-orient: vertical;
+    white-space: normal; overflow: hidden;
+    text-overflow: ellipsis; overflow-wrap: anywhere; line-height: 1.55;
+    max-height: 3.1em; -webkit-line-clamp: 2;
 }
