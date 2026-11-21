@@ -3,6 +3,7 @@ import ipaddress
 import asyncio
 import json
 import re
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -17,8 +18,10 @@ SAFE_HEADERS = {'content-type', 'content-disposition', 'retry-after', 'x-next-af
                 'x-tbm-template', 'x-tbm-version', 'x-request-id'}
 
 
-def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None, transport=None, guest_sessions=None):
-    for endpoint in (api_origin, tbm_origin):
+def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None, transport=None, guest_sessions=None, legacy_tbm_origin=None):
+    if legacy_tbm_origin is not None and (tbm_origin,legacy_tbm_origin)!=('http://127.0.0.1:8072','http://127.0.0.1:8057'):
+        raise ValueError('Reviewed TBM handover pair required')
+    for endpoint in (api_origin, tbm_origin, legacy_tbm_origin):
         if endpoint is None: continue
         p = urlsplit(endpoint)
         if p.scheme != 'http' or p.hostname != '127.0.0.1' or not p.port or p.path or p.query or p.fragment or p.username:
@@ -115,7 +118,8 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
         guest_token=token[7:] if token and token.startswith('Bearer ') else ''
         if guest_sessions and not bootstrap and path!='api/v1/capabilities':
             if not guest_sessions.user(guest_token) or not guest_sessions.permitted(guest_token,path,request.method):return denied(403)
-        # Never trust browser-provided project keys, proxy identities or TBM tokens.
+        # Authentication always uses the actual bearer session, never browser proxy identities.
+        # A known TBM token may select the old approved worker only after authentication.
         if not login and not bootstrap and path != 'api/v1/capabilities':
             try: actor = await client.get(api_origin+'/api/v1/auth/me', headers=headers, timeout=10)
             except httpx.HTTPError: return Response(status_code=503)
@@ -126,9 +130,16 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
             # The public gateway already checked the actual bearer session above.
             # TBM's loopback-only interface is the internal transport, not a user identity.
             target = tbm_origin
-            headers = {'Origin': tbm_origin, 'Host': urlsplit(tbm_origin).netloc}
+            hint=request.headers.get('x-tbm-token','')
+            if legacy_tbm_origin and hint:
+                try:
+                    old=await client.get(legacy_tbm_origin+'/tbm/api/status',headers={'Host':urlsplit(legacy_tbm_origin).netloc},timeout=10)
+                    old_token=old.json().get('token','') if old.status_code==200 else ''
+                    if isinstance(old_token,str) and old_token and secrets.compare_digest(old_token,hint):target=legacy_tbm_origin
+                except (httpx.HTTPError,ValueError):pass
+            headers = {'Origin': target, 'Host': urlsplit(target).netloc}
             try:
-                status = await client.get(tbm_origin+'/tbm/api/status', headers={'Host': urlsplit(tbm_origin).netloc}, timeout=10)
+                status = await client.get(target+'/tbm/api/status', headers={'Host': urlsplit(target).netloc}, timeout=10)
                 tbm_token = status.json().get('token') if status.status_code == 200 else None
             except (httpx.HTTPError, ValueError): tbm_token = None
             if not tbm_token: return Response(status_code=503)
