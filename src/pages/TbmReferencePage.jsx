@@ -176,7 +176,11 @@ export default function TbmReferencePage() {
         }
 
         // 콘텐츠 스크롤 초기화
-        element.querySelector('.tbm-step-indicator')?.scrollIntoView({block: 'start', behavior: 'smooth'});
+        // The app layout owns scrolling; a sticky tab bar alone cannot reset it.
+        for (let container = element; container; container = container.parentElement) {
+            if (container.scrollHeight > container.clientHeight) container.scrollTo({top: 0, behavior: 'instant'});
+        }
+        window.scrollTo({top: 0, behavior: 'instant'});
     };
 
     useEffect(() => {
