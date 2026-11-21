@@ -26,7 +26,7 @@ def main():
         frontend=gateway['frontend_dist'],tbm_origin=config.get('tbm_origin','http://127.0.0.1:8057'),
         legacy_tbm_origin=config.get('legacy_tbm_origin'),guest_sessions=guests)
     port=config.get('gateway_port',8101)
-    if port not in (8101,8102,8103,8104,8105,8106,8107,8108): raise ValueError('Reviewed public QR port required')
+    if port not in (8101,8102,8103,8104,8105,8106,8107,8108,8110): raise ValueError('Reviewed public QR port required')
     uvicorn.run(app,host='127.0.0.1',port=port,proxy_headers=False,access_log=False)
 
 if __name__=='__main__':main()

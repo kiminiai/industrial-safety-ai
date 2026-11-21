@@ -17,7 +17,7 @@ def main():
     child=None
     connected=False
     port=config.get('gateway_port',8101)
-    if port not in (8101,8102,8103,8104,8105,8106,8107,8108): raise ValueError('Reviewed public QR port required')
+    if port not in (8101,8102,8103,8104,8105,8106,8107,8108,8110): raise ValueError('Reviewed public QR port required')
     while True:
         try:
             with socket.socket() as sock:
