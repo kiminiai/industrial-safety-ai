@@ -722,11 +722,6 @@ export default function TaskInputPage() {
                                                 "제안 대책 없음"}
                                         </p>
 
-                                        <small>
-                                            참고 근거:{" "}
-                                            {c.citation_chunk_ids?.join(", ") ||
-                                                "없음"}
-                                        </small>
                                     </div>
                                 </label>
                             ))}
