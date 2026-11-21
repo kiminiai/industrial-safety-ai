@@ -10,6 +10,7 @@ import {
 import {newRequestKey} from "../api/risk-api.mjs";
 import SiteEditor from "../components/SiteEditor";
 import WorkContextInput from "../components/WorkContextInput";
+import FixedWorkFields from "../components/FixedWorkFields";
 import {telemetry} from '../telemetry';
 
 import "../styles/pages.css";
@@ -25,11 +26,9 @@ export default function TaskInputPage() {
     const [siteName, setSiteName] = useState("");
     const [siteOpen, setSiteOpen] = useState(false);
 
-    const [input, setInput] = useState(
-        `작업명: 
-작업 내용: 
-작업 조건: `
-    );
+    const [workFields, setWorkFields] = useState({name: "", description: "", conditions: ""});
+    const input = Object.values(workFields).some(value => value.trim())
+        ? `작업명: ${workFields.name}\n작업 내용: ${workFields.description}\n작업 조건: ${workFields.conditions}` : "";
     const [inputMode, setInputMode] = useState("guided");
     const [title, setTitle] = useState("");
     const [work, setWork] = useState("");
@@ -246,11 +245,7 @@ export default function TaskInputPage() {
         }
 
 
-        setInput(
-            `작업명: 
-작업 내용: 
-작업 조건: `
-        );
+        setWorkFields({name: "", description: "", conditions: ""});
         setError("");
 
         addMessage("user", message);
@@ -821,29 +816,7 @@ export default function TaskInputPage() {
                     className="work-input-content"
                     hidden={inputMode !== "free"}
                 >
-                    <div className="chat-input-area work-free-input">
-            <textarea
-                value={input}
-                disabled={busy}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSend();
-                    }
-                }}
-                rows={3}
-                placeholder={"오늘 진행할 작업 내용을 입력해 주세요.\n예: 물류창고에서 핸드파레트로 화물을 운반합니다."}
-            />
-
-                        <button
-                            type="button"
-                            onClick={() => handleSend()}
-                            disabled={busy || !input.trim()}
-                        >
-                            전송
-                        </button>
-                    </div>
+                    <FixedWorkFields values={workFields} onChange={setWorkFields} busy={busy} onSend={() => handleSend()}/>
                 </div>
 
                 <p className="chat-guide">
