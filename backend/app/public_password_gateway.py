@@ -1,5 +1,8 @@
 """Public QR transport with real password authentication; no demo or identity bypass."""
 import ipaddress
+import asyncio
+import json
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,7 +17,7 @@ SAFE_HEADERS = {'content-type', 'content-disposition', 'retry-after', 'x-next-af
                 'x-tbm-template', 'x-tbm-version', 'x-request-id'}
 
 
-def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None, transport=None):
+def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None, transport=None, guest_sessions=None):
     for endpoint in (api_origin, tbm_origin):
         if endpoint is None: continue
         p = urlsplit(endpoint)
@@ -55,13 +58,39 @@ def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None,
     @app.api_route('/{path:path}', methods=['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS'])
     async def handle(path, request: Request):
         client = app.state.client
+        if guest_sessions and path == 'public/bootstrap.js':
+            html=(frontend/'index.html').read_text(encoding='utf-8')
+            entry=re.search(r'<script[^>]+src="(/assets/[^"<>]+\.js)"[^>]*>',html)
+            if not entry:return Response(status_code=503)
+            script="""const r=await fetch('/public/session',{method:'POST',credentials:'same-origin'});
+if(!r.ok)throw new Error('QR 연결을 다시 열어 주세요.');
+const s=await r.json();sessionStorage.setItem('safemate-auth-token',s.access_token);
+sessionStorage.setItem('safemate-auth-user-id',s.user.user_id);sessionStorage.setItem('userRole',s.user.role);
+sessionStorage.setItem('userId',s.user.username);
+if(location.pathname==='/')history.replaceState({},'', '/homepage');
+await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
+            return Response(script,media_type='application/javascript')
+        if guest_sessions and path == 'public/session':
+            if request.method!='POST':return Response(status_code=405)
+            token=request.cookies.get(COOKIE)
+            user=guest_sessions.user(token)
+            if user:
+                check=await client.get(api_origin+'/api/v1/auth/me',headers={'X-Project-Key':project_key,'Authorization':'Bearer '+token})
+                if check.status_code!=200:user=None
+            if not user:
+                try:value=await asyncio.to_thread(guest_sessions.create)
+                except RuntimeError:return Response('접속이 많습니다. 잠시 후 다시 열어 주세요.',status_code=429)
+                token=value['access_token'];user=value['user']
+            response=JSONResponse({'access_token':token,'user':user})
+            response.set_cookie(COOKIE,token,max_age=28800,secure=True,httponly=True,samesite='strict',path='/')
+            return response
         if path == 'gateway-health':
             try:
                 r = await client.get(api_origin+'/api/v1/capabilities', headers={'X-Project-Key': project_key}, timeout=5)
                 access = r.json().get('user_access', {})
                 ready = r.status_code == 200 and access.get('workflow_enforced') and access.get('password_login_enabled') and access.get('password_login_required')
             except (httpx.HTTPError, ValueError): ready = False
-            return JSONResponse({'status': 'ready' if ready else 'not_ready', 'mode': 'authenticated-real-service'}, status_code=200 if ready else 503)
+            return JSONResponse({'status': 'ready' if ready else 'not_ready', 'mode': 'automatic-session-real-service' if guest_sessions else 'authenticated-real-service'}, status_code=200 if ready else 503)
         bootstrap = path in ('health', 'ready')
         is_api = path.startswith('api/v1/') or bootstrap
         is_tbm = path.startswith('tbm/api/')
@@ -71,6 +100,10 @@ def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None,
             candidate = (frontend/path).resolve()
             if not candidate.is_relative_to(frontend) or any(v.startswith('.') for v in path.split('/') if v):
                 return Response(status_code=404)
+            if guest_sessions and (not candidate.is_file() or candidate.name=='index.html') and not path.startswith('assets/'):
+                html=(frontend/'index.html').read_text(encoding='utf-8')
+                html=re.sub(r'<script[^>]+src="/assets/[^"<>]+\.js"[^>]*></script>', '<script type="module" src="/public/bootstrap.js"></script>',html,count=1)
+                return Response(html,media_type='text/html')
             if candidate.is_file(): return FileResponse(candidate)
             if path.startswith('assets/'): return Response(status_code=404)
             return FileResponse(frontend/'index.html')
@@ -79,6 +112,9 @@ def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None,
         if token is None and request.cookies.get(COOKIE): token = 'Bearer '+request.cookies[COOKIE]
         headers = {'X-Project-Key': project_key}
         if token: headers['Authorization'] = token
+        guest_token=token[7:] if token and token.startswith('Bearer ') else ''
+        if guest_sessions and not bootstrap and path!='api/v1/capabilities':
+            if not guest_sessions.user(guest_token) or not guest_sessions.permitted(guest_token,path,request.method):return denied(403)
         # Never trust browser-provided project keys, proxy identities or TBM tokens.
         if not login and not bootstrap and path != 'api/v1/capabilities':
             try: actor = await client.get(api_origin+'/api/v1/auth/me', headers=headers, timeout=10)
@@ -103,6 +139,25 @@ def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None,
         async for part in request.stream():
             body.extend(part)
             if len(body) > 1024*1024: return Response(status_code=413)
+        if guest_sessions:
+            try:payload=json.loads(body) if body else None
+            except ValueError:return Response(status_code=400)
+            if not guest_sessions.permitted(guest_token,path,request.method,payload) and not bootstrap and path!='api/v1/capabilities':return denied(403)
+            kinds={'api/v1/sites':'sites','api/v1/assessments':'assessments','tbm/api/documents':'tbm-documents'}
+            if request.method=='GET' and path in kinds:
+                rows=[]
+                for identifier in guest_sessions.ids(guest_token,kinds[path]):
+                    r=await client.get(target+'/'+path+'/'+identifier,headers=headers)
+                    if r.status_code==200:
+                        row=r.json()
+                        if is_tbm:row={'id':identifier,'version':row['version'],'title':row.get('input',{}).get('title',''),'created_at':row.get('created_at'),'last_saved_at':row.get('last_saved_at'),'archived_at':row.get('archived_at')}
+                        rows.append(row)
+                q=request.query_params.get('q','')
+                if q:rows=[r for r in rows if q in r.get('title','') or q in r.get('name','')]
+                try:offset=max(0,int(request.query_params.get('offset',0)));limit=min(100,max(1,int(request.query_params.get('limit',20))))
+                except ValueError:return Response(status_code=422)
+                total=len(rows);rows=rows[offset:offset+limit]
+                return JSONResponse(rows if is_tbm else {'items':rows,'total':total,'limit':limit,'offset':offset},headers={'X-Total-Count':str(total),'X-Has-More':str(offset+len(rows)<total).lower()})
         url = target+'/'+path+('?' + request.url.query if request.url.query else '')
         try:
             if path == 'api/v1/notifications/events':
@@ -119,6 +174,8 @@ def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None,
         if 300 <= upstream.status_code < 400: return Response(status_code=502)
         response = Response(upstream.content,status_code=upstream.status_code,
                             headers={k:v for k,v in upstream.headers.items() if k.lower() in SAFE_HEADERS})
+        if guest_sessions and upstream.status_code<300 and 'application/json' in upstream.headers.get('content-type',''):
+            guest_sessions.record(guest_token,upstream.json())
         if login and upstream.status_code == 200:
             value = upstream.json().get('access_token')
             if value: response.set_cookie(COOKIE,value,max_age=28800,secure=True,httponly=True,samesite='strict',path='/')

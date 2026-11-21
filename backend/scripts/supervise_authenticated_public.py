@@ -33,7 +33,7 @@ def main():
                 result=subprocess.run([config['tailscale'],'funnel','--bg','--https=10000',f'http://127.0.0.1:{port}'],capture_output=True,timeout=20,creationflags=subprocess.CREATE_NO_WINDOW)
                 connected=result.returncode==0
             status={'status':'serving' if ready and connected else 'preparing','checked_at':time.time(),
-                    'public_mode':'password-authenticated-real-service','ui_modified':False}
+                    'public_mode':'automatic-session-real-service' if config.get('automatic_guest_access') else 'password-authenticated-real-service','ui_modified':False}
         except Exception:
             status={'status':'recovery_pending','checked_at':time.time()}
         (out/'status.json').write_text(json.dumps(status),encoding='utf-8')
