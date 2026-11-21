@@ -54,3 +54,9 @@
 4. 수정된 시작 설정의 다음 실제 재부팅 검증. 이번 문서 검증으로 대체하지 않는다.
 
 근거: [운영 검증](COMPLETE_PRODUCTION_RELEASE_20261120.md), [WBS 인수 조건](WBS_ACCEPTANCE_INDEX_20261120.md), [실측 시트](https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit#gid=111900119), [3계정 검증](https://docs.google.com/spreadsheets/d/18kSq5qEN11qTe1cbc4baklQsGDjF8-L6XnXUng2T0Eo/edit#gid=1956673611).
+# 11/21 QR 접속조건 정정
+
+운영 반영 후 실제 QR10000 응답은303으로 기존 팀 서비스에 이동함을 확인했다. 기존15장 캡션의 ‘설치·로그인 없이 접속/가상사례’는 현재 경로와 달라 ‘팀 계정 로그인 후 체험/접속 권한·Tailscale 사전 확인’으로 정정했다. 기존7장·15장 발표자 노트와 로컬 대본의 같은 설명도 함께 수정했다. 기존22장/순서는 유지했고 PDF22장 렌더에서15장 외21장 이미지 해시가 이전과 일치했다. 노트 수정 후 리비전 `UvV1tpoHxR99Gw`, 본문 변경은15장만이다. 실제 재부팅 재시험·권한 없는 심사위원의 무설치/무로그인 체험·새 TBM 화면 시연·영상/리허설/공식 제출 완료를 뜻하지 않는다.
+
+기존 발표: https://docs.google.com/presentation/d/1atUjeKDU7BFJGQL0Bjsw7VOVFlm8w0sU6XrUUjJE2HI/edit
+
