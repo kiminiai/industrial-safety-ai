@@ -1,3 +1,4 @@
+import {coverageGuidance} from './coverage-guidance.mjs';
 // Ported from the reviewed TBM screen; all DOM/state belongs to this React mount.
 // No global script, iframe, navigation interception or remote HTML is loaded.
 import {telemetry} from '../telemetry';
@@ -838,15 +839,17 @@ export function mountTbmReference(root) {
 
             showRelatedResources(data);
 
+            const coverage = coverageGuidance(data, $('work').value);
+            feedback('');
+
             if (data.insufficient) {
                 const p = document.createElement('p');
                 p.className = 'warning';
 
-                p.textContent =
-                    '현재 조건으로는 작업별 교육 근거가 부족합니다. 먼저 아래 추가 질문에 답해 주세요. 진행자료만 선택하면 교육자료 작성 보류 안내만 출력합니다.';
+                p.textContent = coverage.warning;
 
                 $('results').append(p);
-                showCoverageQuestion(data);
+                if (coverage.askEquipment) showCoverageQuestion(data);
             }
 
             const searchResults = [
@@ -886,7 +889,7 @@ export function mountTbmReference(root) {
                 $('search-feedback').textContent = '';
 
                 $('preview-help').textContent = data.insufficient
-                    ? '공통 TBM 자료는 열람용입니다. 교육자료 생성은 위 선택지로 작업방식을 확인해 직접 근거를 찾은 뒤 진행합니다.'
+                    ? coverage.help
                     : '원문 선택 → 제목·날짜 확인 → 교육자료 생성 → 내용 검토·저장 순서입니다.';
 
                 $('results').scrollIntoView({
