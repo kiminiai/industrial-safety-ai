@@ -6,7 +6,7 @@ def healthy(port,path):
     try:
         with httpx.Client(trust_env=False,timeout=5) as c:
             r=c.get(f'http://127.0.0.1:{port}{path}')
-            return r.status_code==200 and (r.json().get('status')=='ready' if port in (8042,8044,8046,8050,8051,8055,8059,8061,8065,8067,8069,8071,8073,8081) else r.json().get('database')=='mysql')
+            return r.status_code==200 and (r.json().get('status')=='ready' if port in (8042,8044,8046,8050,8051,8055,8059,8061,8065,8067,8069,8071,8073,8081,8083) else r.json().get('database')=='mysql')
     except (httpx.HTTPError,ValueError):return False
 
 def listening(port):
@@ -33,8 +33,8 @@ def launch(config,name,args,cwd):
 
 def router_arguments(config):
     args=['-m','scripts.team_continuity','--router']
-    if config.get('router_port') in (8055,8059,8061,8065,8067,8069,8071,8073,8081) and config.get('tbm_port') in (8057,8072):
-        gateway_port={8055:8056,8059:8058,8061:8060,8065:8064,8067:8066,8069:8068,8071:8070,8073:8070,8081:8080}[config['router_port']]
+    if config.get('router_port') in (8055,8059,8061,8065,8067,8069,8071,8073,8081,8083) and config.get('tbm_port') in (8057,8072):
+        gateway_port={8055:8056,8059:8058,8061:8060,8065:8064,8067:8066,8069:8068,8071:8070,8073:8070,8081:8080,8083:8082}[config['router_port']]
         args+=['--api-target','http://127.0.0.1:'+str(gateway_port),'--tbm-target','http://127.0.0.1:'+str(config['tbm_port']),'--port',str(config['router_port'])]
     elif config.get('router_port',8042)==8046:
         args+=['--api-target','http://127.0.0.1:8045','--tbm-target','http://127.0.0.1:8047','--port','8046']
@@ -50,7 +50,7 @@ def recover_legacy_tbm(config,state):
     """Restore only an explicitly configured legacy worker, never replace one."""
     legacy=config.get('legacy_tbm')
     if legacy is None:return
-    if (config.get('tbm_port',8041),config.get('router_port',8042)) not in ((8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8072,8073),(8072,8081)):
+    if (config.get('tbm_port',8041),config.get('router_port',8042)) not in ((8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8072,8073),(8072,8081),(8072,8083)):
         raise ValueError('Legacy recovery requires reviewed 8047/8046 topology')
     required=('backend','tbm','team_config','private_config','model_key_file')
     if not isinstance(legacy,dict) or any(not isinstance(legacy.get(key),str) or not legacy[key].strip() for key in required):
@@ -64,13 +64,13 @@ def recover_legacy_tbm(config,state):
     state[name]=launch(config,name,args,legacy['backend'])
 
 def gateway_port_for_router(router_port):
-    return {8055:8056,8059:8058,8061:8060,8065:8064,8067:8066,8069:8068,8071:8070,8073:8070,8081:8080}.get(router_port,8043 if router_port in (8044,8050,8051) else 8045)
+    return {8055:8056,8059:8058,8061:8060,8065:8064,8067:8066,8069:8068,8071:8070,8073:8070,8081:8080,8083:8082}.get(router_port,8043 if router_port in (8044,8050,8051) else 8045)
 
 
 def supervise(config):
     state={}
     tbm_port=config.get('tbm_port',8041);router_port=config.get('router_port',8042)
-    if (tbm_port,router_port) not in ((8041,8042),(8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8072,8073),(8072,8081)):
+    if (tbm_port,router_port) not in ((8041,8042),(8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8072,8073),(8072,8081),(8072,8083)):
         raise ValueError('Reviewed continuity topology only')
     while True:
         try:
@@ -98,10 +98,10 @@ def supervise(config):
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--router',action='store_true');parser.add_argument('--config',type=Path)
-    parser.add_argument('--api-target',choices=['http://127.0.0.1:8040','http://127.0.0.1:8043','http://127.0.0.1:8045','http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064','http://127.0.0.1:8066','http://127.0.0.1:8068','http://127.0.0.1:8070','http://127.0.0.1:8080'],default='http://127.0.0.1:8040')
+    parser.add_argument('--api-target',choices=['http://127.0.0.1:8040','http://127.0.0.1:8043','http://127.0.0.1:8045','http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064','http://127.0.0.1:8066','http://127.0.0.1:8068','http://127.0.0.1:8070','http://127.0.0.1:8080','http://127.0.0.1:8082'],default='http://127.0.0.1:8040')
     parser.add_argument('--frontend-from-api',action='store_true',help='Serve HTML/assets and service-release from the same reviewed API gateway')
     parser.add_argument('--tbm-target',choices=['http://127.0.0.1:8047','http://127.0.0.1:8048','http://127.0.0.1:8049','http://127.0.0.1:8057','http://127.0.0.1:8072'])
-    parser.add_argument('--port',type=int,choices=[8042,8044,8046,8050,8051,8055,8059,8061,8065,8067,8069,8071,8073,8081],default=8042);a=parser.parse_args()
+    parser.add_argument('--port',type=int,choices=[8042,8044,8046,8050,8051,8055,8059,8061,8065,8067,8069,8071,8073,8081,8083],default=8042);a=parser.parse_args()
     if a.router:
         import uvicorn
         from app.team_continuity import create_router
