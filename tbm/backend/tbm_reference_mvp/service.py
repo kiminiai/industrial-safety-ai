@@ -140,7 +140,7 @@ def create_app(*, db_url=None, corpus_path=None, provider=None, testing=False, t
         finally:
             shutdown()
     api = FastAPI(title='TBM 공식자료 검토 MVP', version='0.1.0', lifespan=lifespan)
-    runtime_code_sha256=hashlib.sha256(b''.join(Path(__file__).with_name(name).read_bytes() for name in ('service.py','intake.py','lesson.py','ppt_layout.py','visuals.py','generation.py','retrieval.py','model.py','accident_cases.py'))).hexdigest()
+    runtime_code_sha256=hashlib.sha256(b''.join(Path(__file__).with_name(name).read_bytes() for name in ('service.py','intake.py','lesson.py','ppt_layout.py','visuals.py','generation.py','source_explanations.py','retrieval.py','model.py','accident_cases.py'))).hexdigest()
     token = secrets.token_urlsafe(32)
     team_host=(team_host or os.environ.get('TBM_TEAM_HOST','')).strip().lower()
     team_users=set(team_users or filter(None,os.environ.get('TBM_TEAM_USERS','').lower().split(',')))

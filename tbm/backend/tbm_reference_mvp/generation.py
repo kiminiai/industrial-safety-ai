@@ -4,8 +4,9 @@ from typing import Literal, Annotated
 from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from .intake import equipment_tags
 from .retrieval import tokens
+from .source_explanations import explanation_bounds
 
-VERSION='tbm-rag-composition-v16-source-access-conditions'
+VERSION='tbm-rag-composition-v17-handcart-source-bounds'
 class Strict(BaseModel):model_config=ConfigDict(extra='forbid')
 def prose_pattern(minimum,maximum):
     # llama.cpp's schema grammar uses pattern instead of min/maxLength: bound both.
@@ -74,6 +75,8 @@ def action_applicable(action,work):
 
 def source_check_candidate(action):
     """Source-derived review instructions, never a statement of onsite completion."""
+    bounds=explanation_bounds(action)
+    if bounds:return bounds['check']
     if re.search(r'최대\s*적재\s*하중|허용하중|정격하중',action):
         return '화물 중량과 사용 장비의 허용하중을 확인합니다.'
     rules=[
@@ -103,6 +106,8 @@ def source_check_candidate(action):
 
 
 def source_check_targets(action):
+    bounds=explanation_bounds(action)
+    if bounds:return [bounds['target'], *bounds.get('alternate_targets', [])]
     targets=[]
     rules=[
            (r'충전기','배터리와 충전기의 적합성'),
@@ -150,6 +155,8 @@ def source_condition_candidates(action):
     For this compound loading instruction, let the model select one explicit
     condition; the consequence still goes through validation and model audit.
     """
+    bounds=explanation_bounds(action)
+    if bounds:return [bounds['condition']]
     if (re.search(r'지게차',action) and re.search(r'위험구간',action)
             and re.search(r'관계자가\s*아닌\s*사람',action)
             and re.search(r'출입을\s*금지',action)):
@@ -235,6 +242,8 @@ def validate(comp,work,refs):
             if number not in work and number not in ref['text']:raise ValueError('근거 없는 수치 생성')
 
 def source_risk_scope(action):
+    bounds=explanation_bounds(action)
+    if bounds:return bounds['scope']
     if re.search('충전기',action):
         return '배터리에 적합한 충전기인지 확인하는 수칙입니다. 적합성을 확인하지 않으면 안전한 충전 여부를 판단하기 어렵다는 범위만 설명하세요. 화재·폭발·감전·배터리 파손이나 배터리 종류를 추측하지 마세요.'
     if re.search('환기 장치',action):
@@ -266,6 +275,8 @@ def bounded_consequences(action):
     Thin charging/lift excerpts do not establish a failure mechanism. Constrain
     that field before decoding instead of substituting a failed model response.
     """
+    bounds=explanation_bounds(action)
+    if bounds:return [bounds['consequence']]
     if '충전기' in action:
         return ['사용 배터리에 적합한 충전이라고 확인할 수 없습니다.']
     if '환기 장치' in action:
