@@ -47,7 +47,7 @@ function HomePage() {
                         목록 조회
                     </Button>
                 </div>
-                <div className="content-card">
+                <div className="content-card tbm-section">
                     <Presentation size={25} color="#376eea"/>
 
                     <h3>TBM 자료 생성</h3>

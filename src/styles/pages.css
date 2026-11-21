@@ -37,6 +37,16 @@
   gap: 9px;
 }
 
+.tbm-section{
+margin-bottom: 50px;
+}
+
+@media (max-width: 768px){
+  .tbm-section{
+    margin-bottom: 150px;
+  }
+}
+
 .home-actions h3 {
   margin: 0;
   font-size: 14px;
@@ -1548,4 +1558,35 @@
     height: 44px;
     padding: 8px 8px;
     box-sizing: border-box;
+}
+
+/* 전체 스크롤바 */
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+/* 스크롤바 배경 */
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* 스크롤바 움직이는 부분 */
+::-webkit-scrollbar-thumb {
+    background: #c5d0df;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background-clip: padding-box;
+}
+
+/* 마우스 올렸을 때 */
+::-webkit-scrollbar-thumb:hover {
+    background: #315da9;
+    background-clip: padding-box;
+}
+
+/* Firefox */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: #c5d0df transparent;
 }
