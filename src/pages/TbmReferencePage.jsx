@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {mountTbmReference} from '../tbm/reference-controller.mjs';
 import '../styles/tbm-reference.css';
+import "../styles/work-context-input.css"
 import WorkContextInput from '../components/WorkContextInput';
 
 
@@ -309,7 +310,7 @@ export default function TbmReferencePage() {
                             </p>
                         </div>
                     </div>
-
+                    <div className="work-input-dock">
                     <WorkContextInput purpose="tbm" busy={inputBusy} onSubmit={applyWorkContext}
                                       onEdit={invalidateGuidedWork}/>
                     <div className={isWorkInfoApplied ? '' : 'hidden'}>
@@ -439,6 +440,7 @@ export default function TbmReferencePage() {
                             <input id="confirmed" type="checkbox"/>
                             <span>위 작업조건을 직접 확인했습니다.</span>
                         </label>
+                    </div>
                     </div>
 
                     <div className="tbm-step-actions">

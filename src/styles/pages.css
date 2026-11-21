@@ -1739,3 +1739,31 @@ margin-bottom: 50px;
         font-size: 9px;
     }
 }
+
+
+
+/* 필수 현장 선택 누락 강조 */
+.chat-site-area.site-error-highlight {
+    border-radius: 12px;
+    animation: site-error-pulse 1.2s ease-out;
+}
+
+.chat-site-area.site-error-highlight .site-toggle {
+    border: 1px solid #e05252;
+    background-color: #fff5f5;
+}
+
+.chat-site-area.site-error-highlight .site-panel {
+    border: 1px solid #e05252;
+    border-radius: 10px;
+}
+
+@keyframes site-error-pulse {
+    0% {
+        box-shadow: 0 0 0 4px rgba(224, 82, 82, 0.2);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(224, 82, 82, 0);
+    }
+}
