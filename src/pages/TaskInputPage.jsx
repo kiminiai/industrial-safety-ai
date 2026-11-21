@@ -242,11 +242,6 @@ export default function TaskInputPage() {
         }
 
 
-        setInput(
-            `작업명:
-작업 내용:
-작업 조건: `
-        );
         setError("");
 
         addMessage("user", message);
@@ -260,6 +255,8 @@ export default function TaskInputPage() {
             telemetry.buttonClick('search_hazards');
 
             await telemetry.wait(() => searchRisk(message, prepared));
+            // A failed search must not erase the work description being retried.
+            setInput(`작업명:\n작업 내용:\n작업 조건: `);
 
             telemetry.advance('assessment', 'hazard_search');
             telemetry.pageEnter('assessment_input');
