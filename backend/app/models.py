@@ -1,6 +1,6 @@
 from datetime import date
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, field_validator
 
 Short = Annotated[str, Field(min_length=1, max_length=300)]
 Text = Annotated[str, Field(min_length=1, max_length=10000)]
@@ -99,6 +99,18 @@ class GroundedCandidate(StrictModel):
     suggested_current_measures: OptionalText = None
     proposed_reduction_measures: list[Text] = Field(default_factory=list, max_length=20)
     citation_chunk_ids: list[Identifier] = Field(min_length=1, max_length=10)
+
+    @field_validator('proposed_reduction_measures')
+    @classmethod
+    def unique_proposals(cls,values):
+        # Deduplicate only inside this hazard. Keep first wording/order and all
+        # citations; do not merge similar-but-distinct or cross-hazard actions.
+        seen=set();result=[]
+        for value in values:
+            key=' '.join(value.split())
+            if key not in seen:
+                seen.add(key);result.append(value)
+        return result
 
 class GeneratedDraft(StrictModel):
     candidates: list[GroundedCandidate] = Field(min_length=0, max_length=30)

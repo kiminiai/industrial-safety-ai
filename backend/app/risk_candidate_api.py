@@ -9,6 +9,7 @@ from .errors import DomainError
 from .search_service import retrieve
 from .retrieval_evidence import build_evidence,ANALYST_COMMIT,EVIDENCE_BLOB
 from .search_quality import candidate_trace,evidence_guidance
+from .candidate_conditions import POLICY_VERSION,has_asphyxiation_context,needs_asphyxiation_context
 from .external_references import find_external_references
 from .public_media_links import discover as discover_public_media
 from .search_evidence import capture as capture_search_evidence
@@ -37,7 +38,7 @@ class RiskCandidateRequest(BaseModel):
 def risk_candidates(repo,search,request):
     if not isinstance(search,AnalysisE5Search):
         raise DomainError('E5_SEARCH_NOT_CONFIGURED','분석팀 E5 위험요인 후보 검색이 연결되지 않았습니다.',503)
-    identity=search.status();fingerprint=digest(identity)
+    identity={**search.status(),'candidate_policy':POLICY_VERSION};fingerprint=digest(identity)
     if request.expected_search_fingerprint and request.expected_search_fingerprint!=fingerprint:
         raise DomainError('SEARCH_VERSION_CONFLICT','검색 모델·자료 버전이 바뀌었습니다. 다시 검색하세요.',409)
     if request.excluded_candidate_ids and not request.expected_search_fingerprint:
@@ -52,7 +53,11 @@ def risk_candidates(repo,search,request):
     available_ids={candidate_id(group) for group in groups}
     if not excluded <= available_ids:
         raise DomainError('INVALID_CANDIDATE_EXCLUSION','현재 검색 결과에 있는 후보만 제외할 수 있습니다. 다시 검색하세요.',409)
-    eligible=[group for group in groups if candidate_id(group) not in excluded]
+    context_present=has_asphyxiation_context(request.query)
+    withheld={group['representative_document_id'] for group in groups
+              if not context_present and needs_asphyxiation_context(group,by_id)}
+    eligible=[group for group in groups if candidate_id(group) not in excluded
+              and group['representative_document_id'] not in withheld]
     items=[]
     for group in eligible[:5]:
         representative=by_id[group['representative_document_id']]
@@ -83,6 +88,7 @@ def risk_candidates(repo,search,request):
           'query':request.query,'search_identity':identity,'search_fingerprint':fingerprint,
           'items':items,'state':'results' if items else 'no_results',
           'no_results_reason':(None if items else 'no_retrieved_documents' if not raw['items'] else
+                               'work_conditions_need_clarification' if withheld and not eligible and not excluded else
                                'all_candidates_excluded' if groups and not eligible else 'no_candidate_groups'),
           'counts':{'raw_retrieved_documents':len(raw['items']),'unique_risks_in_pool':len(groups),
                     'returned_candidates':len(items),'raw_pool_k':20,'candidate_top_k':5},
@@ -92,10 +98,19 @@ def risk_candidates(repo,search,request):
                          (['RAW_POOL_DOMINATED_BY_DUPLICATE_RISKS'] if len(raw['items'])>=5 and len(groups)<5 else []),
           'selection':{'excluded_candidate_ids':request.excluded_candidate_ids,
                        'remaining_unique_risks_in_pool':len(eligible),'scope':'same_top20_pool',
-                       'automatic_relevance_filter_applied':False},
+                       'automatic_relevance_filter_applied':bool(withheld)},
+          'condition_guard':{'policy':POLICY_VERSION,'asphyxiation_context_provided':context_present,
+                             'withheld_group_count':len(withheld),'reason':'asphyxiation_context_not_provided' if withheld else None,
+                             'historical_sources_changed':False,'automatic_safety_verdict':False},
           'quality_validated':False,'semantic_dedup_applied':False,'whitespace_dedup_applied':True,
           'notice':'E5 검색 상위 20개 문서에서 공백 차이만 통합한 위험요인 후보 최대 5개입니다. 대표·보조 문서의 조치는 별도이며 검색 점수는 위험등급이나 안전성 판정이 아닙니다.'}
     body['diagnostics']=candidate_trace(raw['items'],groups,eligible,eligible[:5])
+    for row in body['diagnostics']['documents']:
+        if row['representative_document_id'] in withheld:
+            row['disposition']='work_condition_context_missing'
+    for row in body['diagnostics']['documents']:
+        if row['representative_document_id'] in withheld:
+            row['disposition']='work_condition_context_missing'
     body['external_references']=find_external_references(request.query)
     body['external_references']['public_media_links']=discover_public_media(request.query)
     if request.include_external_reference_cases:
