@@ -50,7 +50,7 @@ def recover_legacy_tbm(config,state):
     """Restore only an explicitly configured legacy worker, never replace one."""
     legacy=config.get('legacy_tbm')
     if legacy is None:return
-    if (config.get('tbm_port',8041),config.get('router_port',8042)) not in ((8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8057,8073)):
+    if (config.get('tbm_port',8041),config.get('router_port',8042)) not in ((8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8057,8081),(8057,8073)):
         raise ValueError('Legacy recovery requires reviewed 8047/8046 topology')
     required=('backend','tbm','team_config','private_config','model_key_file')
     if not isinstance(legacy,dict) or any(not isinstance(legacy.get(key),str) or not legacy[key].strip() for key in required):
@@ -70,7 +70,7 @@ def gateway_port_for_router(router_port):
 def supervise(config):
     state={}
     tbm_port=config.get('tbm_port',8041);router_port=config.get('router_port',8042)
-    if (tbm_port,router_port) not in ((8041,8042),(8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8057,8073)):
+    if (tbm_port,router_port) not in ((8041,8042),(8047,8046),(8048,8044),(8049,8050),(8049,8051),(8057,8055),(8057,8059),(8057,8061),(8057,8065),(8057,8067),(8057,8069),(8057,8071),(8057,8081),(8057,8073)):
         raise ValueError('Reviewed continuity topology only')
     while True:
         try:

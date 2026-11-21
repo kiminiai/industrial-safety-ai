@@ -31,7 +31,7 @@ def check(runtime):
         if not checks['release_api_origin']:errors.append('RELEASE_API_MISMATCH')
         checks['release_frontend_exists']=(Path(gateway['frontend_dist'])/'index.html').is_file()
         if not checks['release_frontend_exists']:errors.append('RELEASE_FRONTEND_MISSING')
-        checks['reviewed_topology']=(continuity.get('tbm_port'),continuity.get('router_port'),gateway.get('gateway_port')) in ((8047,8046,8045),(8048,8044,8043),(8049,8050,8043),(8049,8051,8043),(8057,8055,8056),(8057,8059,8058),(8057,8061,8060),(8057,8065,8064),(8057,8067,8066),(8057,8069,8068),(8057,8071,8070),(8057,8073,8072))
+        checks['reviewed_topology']=(continuity.get('tbm_port'),continuity.get('router_port'),gateway.get('gateway_port')) in ((8047,8046,8045),(8048,8044,8043),(8049,8050,8043),(8049,8051,8043),(8057,8055,8056),(8057,8059,8058),(8057,8061,8060),(8057,8065,8064),(8057,8067,8066),(8057,8069,8068),(8057,8071,8070),(8057,8081,8080),(8057,8073,8072))
         if continuity.get('router_port') in (8050,8051,8055,8059,8061,8065,8067,8069,8071,8073) and continuity.get('frontend_from_api') is not True:
             checks['reviewed_topology']=False
         if not checks['reviewed_topology']:errors.append('UNREVIEWED_TOPOLOGY')
