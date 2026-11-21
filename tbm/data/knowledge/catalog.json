@@ -1,12 +1,13 @@
 {
   "indexed": {
-    "official_documents": 10,
-    "passages": 33,
+    "official_documents": 11,
+    "passages": 35,
     "manifests": [
       "acquisition.json",
       "rolltainer-acquisition.json",
       "logistics-acquisition.json",
-      "coverage-acquisition.json"
+      "coverage-acquisition.json",
+      "stacking-acquisition.json"
     ]
   },
   "linked_not_indexed": [
