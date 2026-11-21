@@ -107,7 +107,7 @@ def risk_candidates(repo,search,request):
         except (OSError,ValueError,KeyError,TypeError,UnicodeError):
             review={'status':'unavailable','code':'REFERENCE_REVIEW_INVALID','approved_pairs':0}
         for item in body['items']:
-            item['external_reference_cases']=index.for_sources(item['group_source_ids']) if index else []
+            item['external_reference_cases']=index.for_sources(item['group_source_ids'],repo) if index else []
         body['external_reference_case_review']={**review,'auto_apply':False,
             'auto_append_to_llm_context':False,'historical_reference_only':True}
     body['snapshot_id']=digest(body)

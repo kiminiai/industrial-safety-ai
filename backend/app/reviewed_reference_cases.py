@@ -49,6 +49,7 @@ class ReviewedReferenceCases:
             raise ValueError('Approval manifest does not bind the original files')
         rows=list(csv.DictReader(io.StringIO(csv_raw.decode('cp949'),newline='')))
         candidates={}
+        self._official_texts={}
         sources=set()
         for item in handoff['items']:
             source=item['source_id']
@@ -74,15 +75,23 @@ class ReviewedReferenceCases:
                 key=(source,ident)
                 if key in candidates: raise ValueError('Duplicate source/case pair')
                 candidates[key]=case
+                self._official_texts[ident]='\n'.join(
+                    f'{heading}: {rows[number-1][heading]}' for heading in
+                    ('재해구분(제목)','재해발생 개요(내용)','재해발생 원인','재해예방 대책'))
         self._by_source={}
+        self._generation_links={}
         seen=set()
         for review in approvals['reviews']:
-            if set(review)!={'source_id','source_case_id','decision','reviewer','reviewed_at','applicability_note'}:
+            if not isinstance(review,dict):raise ValueError('Human review must be an object')
+            fields={'source_id','source_case_id','decision','reviewer','reviewed_at','applicability_note'}
+            if review.get('decision')=='approved_for_generation':
+                fields|={'generation_chunk_id','generation_extraction_version'}
+            if set(review)!=fields:
                 raise ValueError('Unexpected approval fields')
             key=(review['source_id'],review['source_case_id'])
             if key in seen or key not in candidates: raise ValueError('Duplicate or unknown review target')
             seen.add(key)
-            if review['decision'] not in ('approved_for_reference','rejected','deferred'):
+            if review['decision'] not in ('approved_for_reference','approved_for_generation','rejected','deferred'):
                 raise ValueError('Unknown human decision')
             if any(not isinstance(review[k],str) or not review[k].strip() or len(review[k])>2000
                    for k in ('reviewer','reviewed_at','applicability_note')):
@@ -90,7 +99,13 @@ class ReviewedReferenceCases:
             stamp=datetime.fromisoformat(review['reviewed_at'].replace('Z','+00:00'))
             if stamp.tzinfo is None or stamp>datetime.now(timezone.utc):
                 raise ValueError('Review timestamp must be actual and timezone aware')
-            if review['decision']!='approved_for_reference': continue
+            if review['decision'] not in ('approved_for_reference','approved_for_generation'): continue
+            if review['decision']=='approved_for_generation':
+                cid,version=review['generation_chunk_id'],review['generation_extraction_version']
+                if (not isinstance(cid,str) or not re.fullmatch(r'pubchk_[0-9a-f]{64}',cid)
+                        or not isinstance(version,str) or not version.strip() or len(version)>100):
+                    raise ValueError('Explicit generation chunk/version binding required')
+                self._generation_links[key]=(cid,version)
             case=candidates[key]
             self._by_source.setdefault(key[0],[]).append({
                 'company_source_id':key[0], 'source_case_id':key[1],
@@ -103,12 +118,54 @@ class ReviewedReferenceCases:
                 'current_measures_verified':False})
         self.summary={'status':'ready','candidate_pairs':len(candidates),
             'approved_pairs':sum(map(len,self._by_source.values())),
+            'generation_approved_pairs':len(self._generation_links),
             'handoff_sha256':sha(handoff_raw),'source_sha256':sha(csv_raw),
             'approval_sha256':sha(approval_raw)}
 
-    def for_sources(self, source_ids):
-        return copy.deepcopy([case for source in dict.fromkeys(source_ids)
+    def for_sources(self, source_ids, repo=None):
+        result=copy.deepcopy([case for source in dict.fromkeys(source_ids)
                               for case in self._by_source.get(source,[])])
+        if repo is None:return result
+        from .public_corpus import _query, _view, SCOPE, SHEETS
+        from . import tables
+        from .errors import DomainError
+        from .public_sources import PublicSource
+        from sqlalchemy.exc import SQLAlchemyError
+        links={key:value for key,value in self._generation_links.items()
+               if any((c['company_source_id'],c['source_case_id'])==key for c in result)}
+        rows={}
+        if links:
+            try:
+                with repo.db.session() as session:
+                    found=session.execute(_query().where(
+                        tables.document_chunks.c.chunk_id.in_({v[0] for v in links.values()}),
+                        tables.source_documents.c.usage_scope==SCOPE,
+                        tables.source_documents.c.sheet_name.in_([SHEETS['common'],SHEETS['risk_assessment']])))
+                    rows={r['chunk_id']:dict(r) for r in found}
+            except SQLAlchemyError:pass
+        for case in result:
+            case.update(generation_ready=False,selectable_chunk_id=None,
+                        generation_status='not_approved_for_generation')
+            key=(case['company_source_id'],case['source_case_id'])
+            if key not in links:continue
+            cid,version=links[key]
+            case['generation_status']='not_ingested_or_mismatched'
+            row=rows.get(cid)
+            if row is None:continue
+            try:
+                view=_view(row)
+                raw=parse_json(row['raw_json'].encode('utf-8'))
+                policy=PublicSource.model_validate(raw['source']).routing('risk_assessment')
+                if (view['raw_sha256']!=case['source_sha256'] or view['source_url']!=SOURCE_URL
+                        or view['extraction_version']!=version
+                        or raw['excerpt']['excerpt_id']!=case['source_case_id']
+                        or view['text']!=self._official_texts[case['source_case_id']]
+                        or policy['decision']!='extract_after_staging'):
+                    continue
+            except (DomainError,ValueError,KeyError,TypeError):continue
+            case.update(generation_ready=True,selectable_chunk_id=cid,
+                        generation_status='ready_for_explicit_selection')
+        return result
 
 
 def from_environment():
