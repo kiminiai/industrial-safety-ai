@@ -1065,3 +1065,12 @@
 .tbm-reference-page button.tbm-step { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
 .tbm-reference-page .tbm-step-text strong { font-size: 12px; white-space: normal; text-overflow: clip; overflow: visible; overflow-wrap: anywhere; }
 .tbm-reference-page .tbm-step-text small { display: none; }
+
+/* Source instructions must remain readable in narrow mobile selection cards. */
+.tbm-reference-page .tbm-reference-item .check { align-items: flex-start; }
+.tbm-reference-page .tbm-reference-item .check input { flex-shrink: 0; margin-top: 4px; }
+.tbm-reference-page .tbm-reference-item .check > span {
+    display: block; white-space: normal; overflow: visible;
+    text-overflow: clip; overflow-wrap: anywhere; line-height: 1.55;
+    max-height: none; -webkit-line-clamp: unset;
+}

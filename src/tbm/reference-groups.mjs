@@ -70,7 +70,7 @@ export function renderReferenceGroups(target, rows, onChange) {
             check.disabled = !row.selectable;
             check.onchange = onChange;
             const excerpt = normalized(row.text).replace(/^\d+[.)]\s*/u, '');
-            const preview = excerpt.length > 70 ? excerpt.slice(0,70) + '…' : excerpt;
+            const preview = excerpt;
             label.append(check, textElement('span', `점검 항목 ${index + 1} · ${preview}`));
             const details = doc.createElement('details');
             details.className = 'tbm-reference-details';
