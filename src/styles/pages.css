@@ -1590,3 +1590,102 @@ margin-bottom: 50px;
     scrollbar-width: thin;
     scrollbar-color: #c5d0df transparent;
 }
+
+
+
+/* =====================================
+   SafeMate - 모바일 TaskInput 최적화
+===================================== */
+
+@media (max-width: 640px) {
+
+    /* 전체 채팅 페이지 */
+    .chat-page.guided-work-page {
+        width: 100%;
+        min-width: 0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    /* 대화 영역 */
+    .guided-work-page .chat-messages {
+        flex: 1 1 auto;
+        min-height: 0;
+        padding: 12px 10px;
+        gap: 10px;
+        background: transparent;
+        overflow-y: auto;
+    }
+
+    /* AI / 사용자 말풍선 */
+    .guided-work-page .chat-message {
+        max-width: 90%;
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    /* 하단 입력 영역 */
+    .guided-work-page .work-input-dock {
+        flex: 0 0 auto;
+        padding: 8px 10px;
+        border-top: 1px solid #e5eaf3;
+        box-shadow: none;
+    }
+
+    /* 입력 컴포넌트 전체 */
+    .guided-work-page .work-input-content {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .guided-work-page .work-input-content .work-context-input {
+        width: 100%;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    /* 자유형 입력창 */
+    .guided-work-page .work-free-input {
+        width: 100%;
+        min-height: 0;
+        padding: 0;
+        border-radius: 10px;
+    }
+
+    .guided-work-page .work-free-input textarea {
+        width: 100%;
+        height: 65px;
+        min-height: 65px;
+        max-height: 100px;
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.5;
+        box-sizing: border-box;
+    }
+
+    /* 전송 버튼 */
+    .guided-work-page .work-free-input button {
+        height: 40px;
+        min-height: 40px;
+        min-width: 58px;
+        margin: 0 7px 7px 0;
+        padding: 0 12px;
+        font-size: 11px;
+    }
+
+    /* 입력 안내 문구 */
+    .guided-work-page .work-input-dock > .chat-guide {
+        margin-top: 5px;
+        padding: 0;
+        font-size: 10px;
+    }
+
+    /* 선택형 입력 버튼 */
+    .guided-work-page .work-context-chips button {
+        min-height: 38px !important;
+        height: 38px;
+        padding: 6px 8px;
+        font-size: 11px;
+    }
+}
