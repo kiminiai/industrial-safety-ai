@@ -439,6 +439,7 @@ export function mountTbmReference(root) {
     }
 
     function reset() {
+        root.dispatchEvent(new CustomEvent('tbm:preview-invalidated'));
         stateCounter++;
         $('source-review').replaceChildren();
 
