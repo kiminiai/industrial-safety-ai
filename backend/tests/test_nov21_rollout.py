@@ -5,7 +5,13 @@ from app.team_continuity import create_router
 from scripts.team_continuity import router_arguments
 
 
-@pytest.mark.parametrize('router_port,gateway_port',[(8055,8056),(8059,8058)])
+@pytest.mark.parametrize('router,gateway',[(8055,8056),(8059,8058),(8061,8060),(8065,8064)])
+def test_supervisor_recovers_the_actual_gateway_of_each_release(router,gateway):
+    from scripts.team_continuity import gateway_port_for_router
+    assert gateway_port_for_router(router)==gateway
+
+
+@pytest.mark.parametrize('router_port,gateway_port',[(8055,8056),(8059,8058),(8061,8060),(8065,8064)])
 def test_reviewed_release_routes_old_tokens_and_new_api_without_rewriting_headers(router_port,gateway_port):
     seen=[]
     def upstream(request):

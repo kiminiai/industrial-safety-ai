@@ -27,15 +27,15 @@ HOP={'host','connection','transfer-encoding','keep-alive','proxy-authenticate','
 def create_router(old='http://127.0.0.1:8040',new='http://127.0.0.1:8041',transport=None,*,api_target=None,port=8042,tbm_target=None,frontend_from_api=False):
     if old!='http://127.0.0.1:8040' or new!='http://127.0.0.1:8041':raise ValueError('Private team workers only')
     api_target = api_target or old
-    if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045','http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060') or port not in (8042,8044,8046,8050,8051,8055,8059,8061):
+    if api_target not in (old, 'http://127.0.0.1:8043','http://127.0.0.1:8045','http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064') or port not in (8042,8044,8046,8050,8051,8055,8059,8061,8065):
         raise ValueError('Reviewed private rollout workers only')
     if tbm_target not in (None,'http://127.0.0.1:8047','http://127.0.0.1:8048','http://127.0.0.1:8049','http://127.0.0.1:8057'):
         raise ValueError('Reviewed private TBM tracing worker only')
     if port in (8050,8051) or tbm_target=='http://127.0.0.1:8049':
         if port not in (8050,8051) or (api_target,tbm_target,frontend_from_api)!=('http://127.0.0.1:8043','http://127.0.0.1:8049',True):
             raise ValueError('Source-link rollout must preserve the existing API/frontend gateway')
-    if port in (8055,8059,8061) or api_target in ('http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060') or tbm_target=='http://127.0.0.1:8057':
-        if (port,api_target,tbm_target,frontend_from_api) not in ((8055,'http://127.0.0.1:8056','http://127.0.0.1:8057',True),(8059,'http://127.0.0.1:8058','http://127.0.0.1:8057',True),(8061,'http://127.0.0.1:8060','http://127.0.0.1:8057',True)):
+    if port in (8055,8059,8061,8065) or api_target in ('http://127.0.0.1:8056','http://127.0.0.1:8058','http://127.0.0.1:8060','http://127.0.0.1:8064') or tbm_target=='http://127.0.0.1:8057':
+        if (port,api_target,tbm_target,frontend_from_api) not in ((8055,'http://127.0.0.1:8056','http://127.0.0.1:8057',True),(8059,'http://127.0.0.1:8058','http://127.0.0.1:8057',True),(8061,'http://127.0.0.1:8060','http://127.0.0.1:8057',True),(8065,'http://127.0.0.1:8064','http://127.0.0.1:8057',True)):
             raise ValueError('Reviewed November 21 release pair required')
     if not isinstance(frontend_from_api,bool):
         raise ValueError('Frontend routing must be an explicit boolean')
