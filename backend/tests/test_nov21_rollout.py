@@ -1,0 +1,36 @@
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from app.team_continuity import create_router
+from scripts.team_continuity import router_arguments
+
+
+def test_reviewed_release_routes_old_tokens_and_new_api_without_rewriting_headers():
+    seen=[]
+    def upstream(request):
+        seen.append(request)
+        if request.url.path=='/tbm/api/status':
+            return httpx.Response(200,json={'database':'mysql','token':'worker-'+str(request.url.port)})
+        return httpx.Response(200,stream=httpx.ByteStream(str(request.url.port).encode()))
+    with TestClient(create_router(port=8055,api_target='http://127.0.0.1:8056',
+                    tbm_target='http://127.0.0.1:8057',frontend_from_api=True,
+                    transport=httpx.MockTransport(upstream))) as client:
+        for port in (8040,8041,8047,8048,8049,8057):
+            reply=client.post('/tbm/api/preview',content=b'unchanged',
+                              headers={'X-TBM-Token':'worker-'+str(port),'Authorization':'Bearer unchanged'})
+            assert reply.text==str(port)
+            assert seen[-1].content==b'unchanged'
+            assert seen[-1].headers['authorization']=='Bearer unchanged'
+        for path in ('/','/service-release','/api/v1/capabilities','/assets/app.js'):
+            assert client.get(path).text=='8056'
+    args=router_arguments({'tbm_port':8057,'router_port':8055,'frontend_from_api':True})
+    assert args[-1]=='--frontend-from-api'
+    assert 'http://127.0.0.1:8056' in args
+
+
+@pytest.mark.parametrize('change',[{'port':8051},{'api_target':'http://127.0.0.1:8043'},
+                                  {'tbm_target':'http://127.0.0.1:8048'},{'frontend_from_api':False}])
+def test_release_rejects_mixed_slots(change):
+    options=dict(port=8055,api_target='http://127.0.0.1:8056',tbm_target='http://127.0.0.1:8057',frontend_from_api=True)
+    options.update(change)
+    with pytest.raises(ValueError):create_router(**options)
