@@ -1,4 +1,7 @@
 // Presentation-only grouping. Never rewrite source passages or API reference IDs.
+let referenceTextId = 0;
+const layoutObservers = new WeakMap();
+
 const normalized = value => String(value ?? '').normalize('NFC').replace(/\s+/gu, ' ').trim();
 
 function documentKey(row) {
@@ -29,7 +32,22 @@ export function groupReferences(rows) {
 }
 
 export function renderReferenceGroups(target, rows, onChange) {
+    layoutObservers.get(target)?.disconnect();
     const doc = target.ownerDocument;
+    const view = doc.defaultView;
+    const measurements = [];
+    const measure = () => measurements.forEach(({text, button, item}) => {
+        if (!text.isConnected || !text.clientWidth) return;
+        const twoLines = parseFloat(view.getComputedStyle(text).lineHeight) * 2;
+        const overflow = text.scrollHeight > twoLines + 1;
+        button.hidden = !overflow;
+        if (!overflow) {
+            item.classList.remove('is-expanded');
+            button.setAttribute('aria-expanded', 'false');
+            button.children[0].textContent = '전체보기';
+            button.children[1].textContent = '›';
+        }
+    });
     const textElement = (tag, text, className) => {
         const node = doc.createElement(tag);
         node.textContent = text;
@@ -59,7 +77,7 @@ export function renderReferenceGroups(target, rows, onChange) {
             card.append(details);
         }
         group.rows.forEach((row, index) => {
-            const item = doc.createElement('details');
+            const item = doc.createElement('div');
             item.className = 'tbm-reference-item';
             const label = doc.createElement('label');
             label.className = 'check';
@@ -70,17 +88,37 @@ export function renderReferenceGroups(target, rows, onChange) {
             check.disabled = !row.selectable;
             check.onchange = onChange;
             const preview = String(row.text ?? '');
-            label.append(check, textElement('span', `점검 항목 ${index + 1} · ${preview}`));
-            const summary = doc.createElement('summary');
-            summary.className = 'tbm-reference-item-summary';
-            summary.title = '내용 펼치기 또는 접기';
-            const arrow = textElement('span', '⌄', 'tbm-reference-item-arrow');
+            const text = textElement('span', `점검 항목 ${index + 1} · ${preview}`);
+            text.id = `tbm-reference-text-${++referenceTextId}`;
+            label.append(check, text);
+            const button = doc.createElement('button');
+            button.type = 'button';
+            button.className = 'tbm-reference-view-all';
+            button.hidden = true;
+            button.setAttribute('aria-expanded', 'false');
+            button.setAttribute('aria-controls', text.id);
+            const caption = textElement('span', '전체보기');
+            const arrow = textElement('span', '›', 'tbm-reference-view-arrow');
             arrow.setAttribute('aria-hidden', 'true');
-            summary.append(label, arrow);
-            item.append(summary, textElement('p', `${row.tag} · ${row.kind} · PDF ${row.page}쪽`, 'meta'));
+            button.append(caption, arrow);
+            button.onclick = () => {
+                const expanded = item.classList.toggle('is-expanded');
+                button.setAttribute('aria-expanded', String(expanded));
+                caption.textContent = expanded ? '접기' : '전체보기';
+                arrow.textContent = expanded ? '⌃' : '›';
+            };
+            item.append(label, button, textElement('p', `${row.tag} · ${row.kind} · PDF ${row.page}쪽`, 'meta tbm-reference-item-meta'));
+            measurements.push({text, button, item});
             card.append(item);
         });
         target.append(card);
     }
+    const observer = view?.ResizeObserver ? new view.ResizeObserver(measure) : null;
+    if (observer) {
+        measurements.forEach(({text}) => observer.observe(text));
+        layoutObservers.set(target, observer);
+    }
+    view?.requestAnimationFrame(measure);
+    doc.fonts?.ready.then(measure);
     return groups;
 }
