@@ -1,7 +1,9 @@
+import {coverageGuidance} from './coverage-guidance.mjs';
 // Ported from the reviewed TBM screen; all DOM/state belongs to this React mount.
 // No global script, iframe, navigation interception or remote HTML is loaded.
 import {telemetry} from '../telemetry';
 import {referenceTelemetry} from './reference-telemetry.mjs';
+import {renderReferenceGroups} from './reference-groups.mjs';
 
 export function mountTbmReference(root) {
     const measurement = referenceTelemetry(telemetry);
@@ -439,6 +441,7 @@ export function mountTbmReference(root) {
     }
 
     function reset() {
+        root.dispatchEvent(new CustomEvent('tbm:preview-invalidated'));
         stateCounter++;
         $('source-review').replaceChildren();
 
@@ -572,11 +575,9 @@ export function mountTbmReference(root) {
             await action();
         } catch (error) {
             console.error('[TBM 교육자료 생성 오류]', error);
-
             const message = button.id === 'preview'
                 ? '관련 데이터를 찾지 못해 교육자료를 생성할 수 없습니다.'
                 : error.message;
-
             feedback(message);
             local.textContent = message;
 
@@ -789,172 +790,110 @@ export function mountTbmReference(root) {
 
     $('search').onclick = () =>
         busy($('search'), async () => {
-                const work =
-                    $('work').value.trim() ||
-                    $('message').value.trim();
+            const work =
+                $('work').value.trim() ||
+                $('message').value.trim();
 
-                if (
-                    !intakeReady &&
-                    !/지게차|컨베이어|크레인|수동\s*대차|롤테이너|수작업/.test(work) &&
-                    !/(?:사용 장비|정확한 장비명):/.test(work)
-                ) {
-                    await startIntake(work);
+            if (
+                !intakeReady &&
+                !/지게차|컨베이어|크레인|수동\s*대차|롤테이너|수작업/.test(work) &&
+                !/(?:사용 장비|정확한 장비명):/.test(work)
+            ) {
+                await startIntake(work);
 
-                    $('search-feedback').textContent =
-                        'AI가 추가 질문을 준비했습니다. 질문에 답하면 검색할 작업조건이 정리됩니다.';
+                $('search-feedback').textContent =
+                    'AI가 추가 질문을 준비했습니다. 질문에 답하면 검색할 작업조건이 정리됩니다.';
 
-                    $('intake-panel').scrollIntoView({
-                        block: 'center',
-                        behavior: 'smooth'
-                    });
-
-                    return;
-                }
-
-                if (!$('confirmed').checked) {
-                    $('confirmed').focus();
-
-                    throw Error(
-                        '검색이 아직 실행되지 않았습니다. 바로 위의 ‘위 작업조건을 직접 확인했습니다’에 체크한 뒤 검색해 주세요.'
-                    );
-                }
-
-                reset();
-                $('preview').disabled = true;
-
-                resultMessage('공식 자료를 검색하고 있습니다…');
-
-                const data = await call('search', {
-                    work_text: $('work').value
+                $('intake-panel').scrollIntoView({
+                    block: 'center',
+                    behavior: 'smooth'
                 });
 
-                measurement.sources();
+                return;
+            }
 
-                if (
-                    data.normalized_work_text &&
-                    data.normalized_work_text !== $('work').value
-                ) {
-                    $('work').value = data.normalized_work_text;
-                    intakeReady = null;
-                }
+            if (!$('confirmed').checked) {
+                $('confirmed').focus();
 
-                $('results').replaceChildren();
+                throw Error(
+                    '검색이 아직 실행되지 않았습니다. 바로 위의 ‘위 작업조건을 직접 확인했습니다’에 체크한 뒤 검색해 주세요.'
+                );
+            }
 
-                showRelatedResources(data);
+            reset();
+            $('preview').disabled = true;
 
-                if (data.insufficient) {
-                    const p = document.createElement('p');
-                    p.className = 'warning';
+            resultMessage('공식 자료를 검색하고 있습니다…');
 
-                    p.textContent =
-                        '현재 조건으로는 작업별 교육 근거가 부족합니다. 먼저 아래 추가 질문에 답해 주세요. 진행자료만 선택하면 교육자료 작성 보류 안내만 출력합니다.';
+            const data = await call('search', {
+                work_text: $('work').value
+            });
 
-                    $('results').append(p);
-                    showCoverageQuestion(data);
-                }
+            measurement.sources();
 
-                const searchResults = [
-                    ...data.results,
-                    ...data.general_guides
-                ].filter(row => {
-                    const title = (row.title || '')
-                        .replace(/\s+/g, '')
-                        .replace(/[·.ㆍ|()[\]-]/g, '');
+            if (
+                data.normalized_work_text &&
+                data.normalized_work_text !== $('work').value
+            ) {
+                $('work').value = data.normalized_work_text;
+                intakeReady = null;
+            }
 
-                    // TBM 교육시간 인정 안내 자료 제외
-                    const isTbmEducationTimeGuide =
-                        title.includes('TBM') &&
-                        title.includes('교육시간인정안내');
+            $('results').replaceChildren();
 
-                    return !isTbmEducationTimeGuide;
-                });
+            showRelatedResources(data);
 
-                for (const row of searchResults) {
-                    const card = document.createElement('article');
-                    card.className = 'card';
+            const coverage = coverageGuidance(data, $('work').value);
+            feedback('');
 
-                    const label = document.createElement('label');
-                    label.className = 'check';
+            if (data.insufficient) {
+                const p = document.createElement('p');
+                p.className = 'warning';
 
-                    const check = document.createElement('input');
-                    check.type = 'checkbox';
-                    check.className = 'reference';
-                    check.value = row.id;
-                    check.disabled = !row.selectable;
+                p.textContent = coverage.warning;
 
-                    check.onchange = () => {
-                        $('preview-help').textContent =
-                            '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
+                $('results').append(p);
+                if (coverage.askEquipment) showCoverageQuestion(data);
+            }
 
-                        stateCounter++;
-                        prepared = false;
-                        previewId = '';
+            const searchResults = [
+                ...data.results,
+                ...data.general_guides
+            ].filter(row => {
+                const title = (row.title || '')
+                    .replace(/\s+/g, '')
+                    .replace(/[·.ㆍ|()[\]-]/g, '');
 
-                        $('save').disabled = true;
+                // TBM 교육시간 인정 안내 자료 제외
+                const isTbmEducationTimeGuide =
+                    title.includes('TBM') &&
+                    title.includes('교육시간인정안내');
 
-                        $('preview').disabled =
-                            !root.querySelector('.reference:checked');
+                return !isTbmEducationTimeGuide;
+            });
 
-                        $('download').classList.add('hidden');
-                    };
+            renderReferenceGroups($('results'), searchResults, () => {
+                $('preview-help').textContent =
+                    '원문을 선택했습니다. 제목과 날짜를 확인하고 교육자료 생성 버튼을 눌러 주세요.';
 
-                    label.append(
-                        check,
-                        document.createTextNode(
-                            row.tag + ' · ' + row.kind + ' | ' + row.title
-                        )
-                    );
+                stateCounter++;
+                prepared = false;
+                previewId = '';
 
-                    const meta = document.createElement('p');
-                    meta.className = 'meta';
+                $('save').disabled = true;
 
-                    meta.textContent =
-                        (row.publisher || '출처 확인 필요') +
-                        ' | ' +
-                        (row.published || '발행일 확인 필요') +
-                        ' | PDF ' +
-                        row.page +
-                        '쪽';
+                $('preview').disabled =
+                    !root.querySelector('.reference:checked');
 
-                    const link = document.createElement('a');
-                    link.href = row.source_url;
-                    link.target = '_blank';
-                    link.rel = 'noopener noreferrer';
-                    link.textContent = '공식 원문 열기';
-
-                    // 공식 원문 내용 접기 / 펼치기
-                    const excerptDetails =
-                        document.createElement('details');
-
-                    excerptDetails.className = 'tbm-reference-details';
-
-                    const excerptSummary =
-                        document.createElement('summary');
-
-                    excerptSummary.textContent = '점검표 내용 확인하기';
-
-                    const excerpt = document.createElement('pre');
-                    excerpt.className = 'tbm-reference-excerpt';
-                    excerpt.textContent = row.text;
-
-                    excerptDetails.append(excerptSummary, excerpt);
-
-                    card.append(
-                        label,
-                        meta,
-                        link,
-                        excerptDetails
-                    );
-
-                    $('results').append(card);
-                }
+                $('download').classList.add('hidden');
+            });
 
                 $('preview').disabled = true;
 
                 $('search-feedback').textContent = '';
 
                 $('preview-help').textContent = data.insufficient
-                    ? '공통 TBM 자료는 열람용입니다. 교육자료 생성은 위 선택지로 작업방식을 확인해 직접 근거를 찾은 뒤 진행합니다.'
+                    ? coverage.help
                     : '원문 선택 → 제목·날짜 확인 → 교육자료 생성 → 내용 검토·저장 순서입니다.';
 
                 $('results').scrollIntoView({
@@ -963,137 +902,137 @@ export function mountTbmReference(root) {
                 });
             }
         )
-    ;
+            ;
 
-    $('preview').onclick = () =>
-        busy($('preview'), async () => {
-            if (!$('date').value) {
-                throw fieldError(
-                    'date',
-                    '교육자료에 표시할 작업 날짜를 입력해 주세요.'
-                );
-            }
+            $('preview').onclick = () =>
+                busy($('preview'), async () => {
+                    if (!$('date').value) {
+                        throw fieldError(
+                            'date',
+                            '교육자료에 표시할 작업 날짜를 입력해 주세요.'
+                        );
+                    }
 
-            if (!$('title').value.trim()) {
-                throw fieldError(
-                    'title',
-                    '교육자료 제목을 입력해 주세요.'
-                );
-            }
+                    if (!$('title').value.trim()) {
+                        throw fieldError(
+                            'title',
+                            '교육자료 제목을 입력해 주세요.'
+                        );
+                    }
 
-            const stamp = stateCounter;
+                    const stamp = stateCounter;
 
-            feedback(
-                ''
-            );
+                    feedback(
+                        ''
+                    );
 
-            const data = await call('preview', payload());
+                    const data = await call('preview', payload());
 
-            if (stamp !== stateCounter) {
-                throw Error(
-                    ''
-                );
-            }
+                    if (stamp !== stateCounter) {
+                        throw Error(
+                            ''
+                        );
+                    }
 
-            showSourceReview(data);
+                    showSourceReview(data);
 
-            previewId = data.preview_id;
-            prepared = data.education_ready === true;
+                    previewId = data.preview_id;
+                    prepared = data.education_ready === true;
 
-            $('save').disabled = !prepared;
+                    $('save').disabled = !prepared;
 
-            requestId = crypto.randomUUID();
+                    requestId = crypto.randomUUID();
 
-            feedback(data.notice);
+                    feedback(data.notice);
 
-            root.dispatchEvent(
-                new CustomEvent('tbm:preview-ready')
-            );
-            measurement.review();
-        });
+                    root.dispatchEvent(
+                        new CustomEvent('tbm:preview-ready')
+                    );
+                    measurement.review();
+                });
 
-    $('save').onclick = () =>
-        busy($('save'), async () => {
-            if (!prepared) {
-                throw Error('먼저 초안을 준비해 주세요.');
-            }
+            $('save').onclick = () =>
+                busy($('save'), async () => {
+                    if (!prepared) {
+                        throw Error('먼저 초안을 준비해 주세요.');
+                    }
 
-            const data = await call('documents', {
-                ...payload(),
-                preview_id: previewId,
-                reviewed: false,
-                review_text: '',
-                expected_version: version,
-                document_id: documentId,
-                request_id: requestId,
-                measurement_context: measurement.context()
-            });
+                    const data = await call('documents', {
+                        ...payload(),
+                        preview_id: previewId,
+                        reviewed: false,
+                        review_text: '',
+                        expected_version: version,
+                        document_id: documentId,
+                        request_id: requestId,
+                        measurement_context: measurement.context()
+                    });
 
-            measurement.saved();
+                    measurement.saved();
 
-            documentId = data.tbm_id;
-            version = data.version;
+                    documentId = data.tbm_id;
+                    version = data.version;
 
-            $('saved').textContent =
-                '저장 완료 · 버전 ' +
-                version +
-                ' · ' +
-                documentId;
+                    $('saved').textContent =
+                        '저장 완료 · 버전 ' +
+                        version +
+                        ' · ' +
+                        documentId;
 
-            $('download').href =
-                apiUrl(
-                    'documents/' +
-                    documentId +
-                    '/export.pptx?version=' +
-                    version
-                );
+                    $('download').href =
+                        apiUrl(
+                            'documents/' +
+                            documentId +
+                            '/export.pptx?version=' +
+                            version
+                        );
 
-            $('download').classList.remove('hidden');
+                    $('download').classList.remove('hidden');
 
-            requestId = crypto.randomUUID();
+                    requestId = crypto.randomUUID();
 
-            feedback(
-                'MySQL 저장 완료. 저장된 버전의 PPTX를 다운로드할 수 있습니다.'
-            );
-        });
+                    feedback(
+                        'MySQL 저장 완료. 저장된 버전의 PPTX를 다운로드할 수 있습니다.'
+                    );
+                });
 
-    call('status')
-        .then(data => {
-            token = data.token;
+            call('status')
+                .then(data => {
+                    token = data.token;
 
-            $('status').textContent =
-                '연결됨 · ' +
-                data.database +
-                ' · 공식 문서 ' +
-                data.documents +
-                '건 / 발췌 ' +
-                data.passages +
-                '건 · ' +
-                data.model +
-                ' · ' +
-                (data.intake_prompt_version || data.prompt_version);
-        })
-        .catch(error => feedback(error.message));
+                    $('status').textContent =
+                        '연결됨 · ' +
+                        data.database +
+                        ' · 공식 문서 ' +
+                        data.documents +
+                        '건 / 발췌 ' +
+                        data.passages +
+                        '건 · ' +
+                        data.model +
+                        ' · ' +
+                        (data.intake_prompt_version || data.prompt_version);
+                })
+                .catch(error => feedback(error.message));
 
-    return () => {
-        measurement.leave();
-        active = false;
+            return () => {
+                measurement.leave();
+                active = false;
 
-        for (const controller of controllers) {
-            controller.abort();
+                for (const controller of controllers) {
+                    controller.abort();
+                }
+
+                for (const id of intervals) {
+                    clearInterval(id);
+                }
+
+                for (const remove of listeners) {
+                    remove();
+                }
+
+                for (const node of root.querySelectorAll('*')) {
+                    node.onclick = null;
+                    node.onchange = null;
+                }
+            };
         }
-
-        for (const id of intervals) {
-            clearInterval(id);
-        }
-
-        for (const remove of listeners) {
-            remove();
-        }
-
-        for (const node of root.querySelectorAll('*')) {
-            node.onclick = null;
-            node.onchange = null;
-        }
-    };
-}

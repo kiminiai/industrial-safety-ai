@@ -1150,3 +1150,42 @@
 }
 
 
+
+.tbm-reference-page .tbm-reference-document-title {
+    overflow-wrap: anywhere;
+}
+.tbm-reference-page .tbm-reference-item {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--tbm-border);
+}
+.tbm-reference-page .tbm-reference-item .check > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Source instructions must remain readable in narrow mobile selection cards. */
+.tbm-reference-page .tbm-reference-item .check { align-items: flex-start; }
+.tbm-reference-page .tbm-reference-item .check input { flex-shrink: 0; margin-top: 4px; }
+.tbm-reference-page .tbm-reference-item .check > span {
+    display: -webkit-box; -webkit-box-orient: vertical;
+    white-space: normal; overflow: hidden;
+    text-overflow: ellipsis; overflow-wrap: anywhere; line-height: 1.55;
+    max-height: 3.1em; -webkit-line-clamp: 2;
+}
+
+.tbm-reference-page .tbm-reference-item .check { width: 100%; }
+.tbm-reference-page .tbm-reference-item.is-expanded .check > span { display: block; -webkit-line-clamp: unset; max-height: none; overflow: visible; white-space: pre-wrap; }
+.tbm-reference-page .tbm-reference-view-all {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; margin: 8px 0 0; padding: 8px 10px;
+    border: 0; border-radius: 6px; background: #f4f5f7;
+    color: #737d8c; font: inherit; font-size: 12px; font-weight: 400;
+    cursor: pointer; text-align: left; box-shadow: none;
+}
+.tbm-reference-page .tbm-reference-view-all[hidden] { display: none !important; }
+.tbm-reference-page .tbm-reference-view-all:hover { background: #eceef2; }
+.tbm-reference-page .tbm-reference-view-all:focus-visible { outline: 2px solid #8295b3; outline-offset: 2px; }
+.tbm-reference-page .tbm-reference-view-arrow { font-size: 20px; line-height: 1; }
+.tbm-reference-page .tbm-reference-item-meta { display: none; }
+.tbm-reference-page .tbm-reference-item.is-expanded .tbm-reference-item-meta { display: block; }

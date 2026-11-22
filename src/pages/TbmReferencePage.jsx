@@ -178,6 +178,8 @@ export default function TbmReferencePage() {
         const element = root.current;
         if (!element) return;
 
+        const handleInvalidated = () => setIsPreviewReady(false);
+        element.addEventListener('tbm:preview-invalidated', handleInvalidated);
         const handlePreviewReady = () => {
             setIsPreviewReady(true);
             goStep(3);
@@ -233,6 +235,7 @@ export default function TbmReferencePage() {
             );
             element.removeEventListener('input', handleFieldChange);
             element.removeEventListener('change', handleFieldChange);
+            element.removeEventListener('tbm:preview-invalidated', handleInvalidated);
             observer.disconnect();
             unmount?.();
         };

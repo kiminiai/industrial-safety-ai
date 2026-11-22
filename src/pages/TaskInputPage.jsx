@@ -6,6 +6,7 @@ import {
 } from "../api/connection";
 
 import {newRequestKey} from "../api/risk-api.mjs";
+import {renewFailedDraftKey} from '../utils/draft-retry.mjs';
 import SiteEditor from "../components/SiteEditor";
 import WorkContextInput from "../components/WorkContextInput";
 import {telemetry} from '../telemetry';
@@ -359,6 +360,7 @@ export default function TaskInputPage() {
                     : "선택한 근거에 맞는 초안 후보가 없습니다. 다른 참고 근거를 선택해 주세요."
             );
         } catch (e) {
+            if (renewFailedDraftKey(e)) generation.current = null;
             setError(errorMessage(e));
         } finally {
             setBusy(false);
