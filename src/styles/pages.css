@@ -1767,3 +1767,36 @@ margin-bottom: 50px;
         box-shadow: 0 0 0 0 rgba(224, 82, 82, 0);
     }
 }
+
+
+/* =====================================
+   모바일 작업정보 입력 영역
+===================================== */
+
+@media (max-width: 600px) {
+
+    .work-context-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .work-context-heading h3 {
+        font-size: 14px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+    .work-context-heading > button {
+        width: auto;
+        max-width: 100%;
+        font-size: 11px;
+        padding: 4px 7px;
+        min-height: 32px;
+        white-space: normal;
+    }
+
+}

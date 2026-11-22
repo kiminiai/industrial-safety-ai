@@ -574,8 +574,12 @@ export function mountTbmReference(root) {
         try {
             await action();
         } catch (error) {
-            feedback(error.message);
-            local.textContent = error.message;
+            console.error('[TBM 교육자료 생성 오류]', error);
+            const message = button.id === 'preview'
+                ? '관련 데이터를 찾지 못해 교육자료를 생성할 수 없습니다.'
+                : error.message;
+            feedback(message);
+            local.textContent = message;
 
             if (button.id === 'search') {
                 resultMessage(error.message);
