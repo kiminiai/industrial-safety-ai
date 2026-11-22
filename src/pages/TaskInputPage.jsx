@@ -6,7 +6,7 @@ import {
 } from "../api/connection";
 
 import {newRequestKey} from "../api/risk-api.mjs";
-import {renewFailedDraftKey} from "../utils/draft-retry.mjs";
+import {renewFailedDraftKey} from '../utils/draft-retry.mjs';
 import SiteEditor from "../components/SiteEditor";
 import WorkContextInput from "../components/WorkContextInput";
 import {telemetry} from '../telemetry';

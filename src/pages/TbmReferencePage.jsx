@@ -11,7 +11,6 @@ export default function TbmReferencePage() {
     const navigate = useNavigate();
     const guidedApplied = useRef(false);
     const [isPreviewReady, setIsPreviewReady] = useState(false);
-    const [activeStep, setActiveStep] = useState(1);
     const [inputBusy, setInputBusy] = useState(false);
     const [isWorkInfoApplied, setIsWorkInfoApplied] = useState(false);
 
@@ -49,17 +48,14 @@ export default function TbmReferencePage() {
         setIsPreviewReady(false);
         guidedApplied.current = true;
 
-        // Applying the guided input opens its own next panel; never append fields below it.
+        // 작업정보 반영 후 하단 컴포넌트 표시
         setIsWorkInfoApplied(true);
-        goStep(2);
     };
 
     const stepInfo = [
-        {title: '작업정보 선택', number: 1},
-        {title: '작업조건 확인', number: 2},
-        {title: '공식 자료 선택', number: 3},
-        {title: '교육자료 확인', number: 4},
-        {title: '저장·출력', number: 5},
+        {title: '작업조건 확인', number: 1},
+        {title: '공식 자료 선택', number: 2},
+        {title: '근거 자료 확인', number: 3},
     ];
 
     const validateStep1 = () => {
@@ -127,9 +123,7 @@ export default function TbmReferencePage() {
         const element = root.current;
         if (!element) return;
 
-        if (nextStep === 2 && !guidedApplied.current) return;
-        if (nextStep >= 3 && !validateStep1()) return;
-        if (nextStep >= 4 && element.querySelector('#save').disabled) return;
+        if (nextStep === 2 && !validateStep1()) return;
         if (!stepInfo[nextStep - 1]) return;
 
         // 숨겨질 패널 안에 포커스가 남아 있다면 먼저 제거
@@ -143,7 +137,6 @@ export default function TbmReferencePage() {
             activeElement.blur();
         }
 
-        setActiveStep(nextStep);
         element.dataset.step = String(nextStep);
 
         // 단계 표시 업데이트
@@ -159,7 +152,6 @@ export default function TbmReferencePage() {
             const isActive =
                 Number(panel.dataset.stepPanel) === nextStep;
 
-            panel.hidden = !isActive;
             panel.setAttribute('aria-hidden', String(!isActive));
         });
 
@@ -176,11 +168,10 @@ export default function TbmReferencePage() {
         }
 
         // 콘텐츠 스크롤 초기화
-        // The app layout owns scrolling; a sticky tab bar alone cannot reset it.
-        for (let container = element; container; container = container.parentElement) {
-            if (container.scrollHeight > container.clientHeight) container.scrollTo({top: 0, behavior: 'instant'});
-        }
-        window.scrollTo({top: 0, behavior: 'instant'});
+        element.querySelector('.tbm-content')?.scrollTo({
+            top: 0,
+            behavior: 'smooth',
+        });
     };
 
     useEffect(() => {
@@ -191,7 +182,7 @@ export default function TbmReferencePage() {
         element.addEventListener('tbm:preview-invalidated', handleInvalidated);
         const handlePreviewReady = () => {
             setIsPreviewReady(true);
-            goStep(4);
+            goStep(3);
         };
 
         const handleFieldChange = (event) => {
@@ -254,7 +245,7 @@ export default function TbmReferencePage() {
         <div
             className="tbm-reference-page"
             ref={root}
-            data-step={activeStep}
+            data-step="1"
         >
             <main className="tbm-content">
 
@@ -268,30 +259,12 @@ export default function TbmReferencePage() {
                 </div>
 
                 {/* 단계 표시 */}
-                <nav className="tbm-step-indicator" role="tablist" aria-label="TBM 진행 단계">
+                <nav className="tbm-step-indicator" aria-label="TBM 진행 단계">
                     {stepInfo.map((step, index) => (
                         <React.Fragment key={step.number}>
-                            <button
-                                type="button"
-                                role="tab"
-                                id={`tbm-tab-${step.number}`}
-                                aria-controls={`tbm-panel-${step.number}`}
-                                aria-selected={activeStep === step.number}
-                                tabIndex={activeStep === step.number ? 0 : -1}
-                                onKeyDown={event => {
-                                    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-                                    event.preventDefault();
-                                    const tabs = [...root.current.querySelectorAll('[role="tab"]:not(:disabled)')];
-                                    const index = tabs.indexOf(event.currentTarget);
-                                    const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 :
-                                        (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-                                    tabs[next]?.click();
-                                    tabs[next]?.focus();
-                                }}
-                                disabled={inputBusy || (step.number >= 2 && !isWorkInfoApplied) || (step.number >= 4 && !isPreviewReady)}
-                                onClick={() => goStep(step.number)}
+                            <div
                                 className={`tbm-step ${
-                                    activeStep === step.number
+                                    Number(root.current?.dataset.step || 1) === step.number
                                         ? 'active'
                                         : ''
                                 }`}
@@ -304,14 +277,12 @@ export default function TbmReferencePage() {
                                 <span className="tbm-step-text">
                     <strong>{step.title}</strong>
                     <small>
-                        {step.number === 1 && '작업·장비·현장 선택'}
-                        {step.number === 2 && '작업 설명·기본정보'}
-                        {step.number === 3 && '관련 자료 선택'}
-                        {step.number === 4 && '내용·근거 검토'}
-                        {step.number === 5 && 'PPT 저장·다운로드'}
+                        {step.number === 1 && '정보 확인'}
+                        {step.number === 2 && '자료 선택'}
+                        {step.number === 3 && '자료 저장'}
                     </small>
                 </span>
-                            </button>
+                            </div>
 
                             {index < stepInfo.length - 1 && (
                                 <div className="tbm-step-line"/>
@@ -331,15 +302,11 @@ export default function TbmReferencePage() {
                 <section
                     className="tbm-step-panel"
                     data-step-panel="1"
-                    id="tbm-panel-1"
-                    role="tabpanel"
-                    aria-labelledby="tbm-tab-1"
-                    hidden={activeStep !== 1}
                 >
                     <div className="tbm-section-heading">
                         <div>
                             <span className="tbm-section-label">STEP 01</span>
-                            <h2>작업정보 선택</h2>
+                            <h2>작업조건 확인</h2>
                             <p>
                                 오늘 진행할 작업의 내용과 실제 현장 조건을
                                 입력해 주세요.
@@ -349,16 +316,7 @@ export default function TbmReferencePage() {
                     <div className="work-input-dock">
                     <WorkContextInput purpose="tbm" busy={inputBusy} onSubmit={applyWorkContext}
                                       onEdit={invalidateGuidedWork}/>
-                    </div>
-                </section>
-
-                <section className="tbm-step-panel" data-step-panel="2" id="tbm-panel-2"
-                         role="tabpanel" aria-labelledby="tbm-tab-2" hidden={activeStep !== 2}>
-                    <div className="tbm-section-heading"><div>
-                        <span className="tbm-section-label">STEP 02</span>
-                        <h2>작업조건 확인</h2>
-                        <p>선택한 작업정보를 확인하고 필요한 내용을 수정해 주세요.</p>
-                    </div></div>
+                    <div className={isWorkInfoApplied ? '' : 'hidden'}>
                     <div className="tbm-card">
                         <div className="tbm-card-heading">
                             <h3>작업 설명 · 직접 수정 가능</h3>
@@ -486,26 +444,29 @@ export default function TbmReferencePage() {
                             <span>위 작업조건을 직접 확인했습니다.</span>
                         </label>
                     </div>
+                    </div>
+
                     <div className="tbm-step-actions">
-                        <button type="button" className="tbm-button tbm-button-secondary"
-                                disabled={inputBusy} onClick={() => goStep(1)}>이전 단계</button>
-                        <button type="button" className="tbm-button tbm-button-primary"
-                                disabled={inputBusy} onClick={() => goStep(3)}>다음 단계 <span>→</span></button>
+                        <button
+                            type="button"
+                            className="tbm-button tbm-button-primary"
+                            onClick={() => goStep(2)}
+                        >
+                            다음 단계 <span>→</span>
+                        </button>
+                    </div>
                     </div>
                 </section>
 
                 {/* STEP 2 */}
                 <section
                     className="tbm-step-panel"
-                    data-step-panel="3"
-                    id="tbm-panel-3"
-                    role="tabpanel"
-                    aria-labelledby="tbm-tab-3"
-                    hidden={activeStep !== 3}
+                    data-step-panel="2"
+                    aria-hidden="true"
                 >
                     <div className="tbm-section-heading">
                         <div>
-                            <span className="tbm-section-label">STEP 03</span>
+                            <span className="tbm-section-label">STEP 02</span>
                             <h2>공식 자료 검색 및 선택</h2>
                             <p>
                                 확인한 작업조건을 바탕으로 관련 공식 자료를 검색합니다.
@@ -577,7 +538,7 @@ export default function TbmReferencePage() {
                         <button
                             type="button"
                             className="tbm-button tbm-button-secondary"
-                            onClick={() => goStep(2)}
+                            onClick={() => goStep(1)}
                         >
                             이전 단계
                         </button>
@@ -585,7 +546,7 @@ export default function TbmReferencePage() {
                             type="button"
                             className="tbm-button tbm-button-primary"
                             disabled={!isPreviewReady}
-                            onClick={() => goStep(4)}
+                            onClick={() => goStep(3)}
                         >
                             다음 단계 <span>→</span>
                         </button>
@@ -596,16 +557,13 @@ export default function TbmReferencePage() {
                 {/* STEP 3 */}
                 <section
                     className="tbm-step-panel"
-                    data-step-panel="4"
-                    id="tbm-panel-4"
-                    role="tabpanel"
-                    aria-labelledby="tbm-tab-4"
-                    hidden={activeStep !== 4}
+                    data-step-panel="3"
+                    aria-hidden="true"
                 >
                     <div className="tbm-section-heading">
                         <div>
-                            <span className="tbm-section-label">STEP 04</span>
-                            <h2>교육자료 확인</h2>
+                            <span className="tbm-section-label">STEP 03</span>
+                            <h2>자료 확인</h2>
                         </div>
                     </div>
 
@@ -620,46 +578,6 @@ export default function TbmReferencePage() {
                             className="tbm-tbm-preview"
                         />
 
-                    </div>
-
-                    <details className="tbm-card tbm-evidence-details">
-                        <summary>관련 근거 확인</summary>
-
-                        <div
-                            id="source-review"
-                            className="tbm-source-review"
-                            aria-live="polite"
-                        />
-                    </details>
-
-                    <div className="tbm-step-actions">
-                        <button
-                            type="button"
-                            className="tbm-button tbm-button-secondary"
-                            onClick={() => goStep(3)}
-                        >
-                            이전 단계
-                        </button>
-
-                        <button
-                            type="button"
-                            className="tbm-button tbm-button-primary"
-                            onClick={() => goStep(5)}
-                        >
-                            다음 단계 <span>→</span>
-                        </button>
-                    </div>
-                </section>
-
-                <section className="tbm-step-panel" data-step-panel="5"
-                         id="tbm-panel-5" role="tabpanel" aria-labelledby="tbm-tab-5"
-                         hidden={activeStep !== 5}>
-                    <div className="tbm-section-heading"><div>
-                        <span className="tbm-section-label">STEP 05</span>
-                        <h2>저장·출력</h2>
-                        <p>확인한 교육자료를 저장한 뒤 PPTX 파일을 다운로드하세요.</p>
-                    </div></div>
-                    <div className="tbm-card">
                         {/* 2. 저장 버튼 */}
                         <button
                             id="save"
@@ -685,15 +603,40 @@ export default function TbmReferencePage() {
                         >
                             PPTX 다운로드
                         </a>
-
                     </div>
+
+                    {/* 4. 근거 자료 */}
+                    <div className="tbm-card">
+                        <div className="tbm-card-heading">
+                            <h3>근거 자료</h3>
+                        </div>
+
+                        <div
+                            id="source-review"
+                            className="tbm-source-review"
+                            aria-live="polite"
+                        />
+                    </div>
+
                     <div className="tbm-step-actions">
-                        <button type="button" className="tbm-button tbm-button-secondary"
-                                onClick={() => goStep(4)}>이전 단계</button>
-                        <button type="button" className="tbm-button tbm-button-primary"
-                                onClick={() => navigate('/tbm-management')}>저장 자료 관리 <span>→</span></button>
+                        <button
+                            type="button"
+                            className="tbm-button tbm-button-secondary"
+                            onClick={() => goStep(2)}
+                        >
+                            이전 단계
+                        </button>
+
+                        <button
+                            type="button"
+                            className="tbm-button tbm-button-primary"
+                            onClick={() => navigate('/tbm-management')}
+                        >
+                            저장 자료 관리 <span>→</span>
+                        </button>
                     </div>
                 </section>
+
 
                 {/* 컨트롤러 상태 표시용 */}
                 <div className="hidden" aria-hidden="true">

@@ -93,8 +93,8 @@ export default function WorkContextInput({purpose, busy = false, onSubmit, onEdi
                     onClick={async () => {
                         saveContext(sessionStorage, sessionStorage.getItem('safemate-auth-user-id'), result.draft);
                         await onSubmit(result);
-                        if (purpose === 'tbm') setNotice('작업정보를 반영했습니다. 다음 작업조건 확인 탭에서 내용을 확인해 주세요.');
-                    }}>{busy ? '처리 중…' : purpose === 'tbm' ? '다음: 작업조건 확인 →' : '이 내용으로 위험요인 검색'}</button>
+                        if (purpose === 'tbm') setNotice('작업정보를 반영했습니다. 아래 내용을 확인하고 작업조건 확인란을 체크해 주세요.');
+                    }}>{busy ? '처리 중…' : purpose === 'tbm' ? '이 내용으로 작업정보 반영' : '이 내용으로 위험요인 검색'}</button>
         </div>
         <p role="status" className="work-context-notice">{notice}</p>
         <div className="work-context-navigation">
@@ -116,14 +116,14 @@ export default function WorkContextInput({purpose, busy = false, onSubmit, onEdi
                 ))}
             </div>
 
-            {!(purpose === 'tbm' && step === 3) && <button
+            <button
                 type="button"
                 className="work-context-next"
                 onClick={() => setStep(prev => Math.min(3, prev + 1))}
                 disabled={step === 3 || busy}
             >
                 다음
-            </button>}
+            </button>
         </div>
     </section>;
 }
