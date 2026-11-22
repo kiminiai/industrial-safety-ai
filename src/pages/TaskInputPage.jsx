@@ -1,4 +1,3 @@
-
 import {useEffect, useRef, useState} from "react";
 import {useNavigate} from "react-router-dom";
 
@@ -597,18 +596,18 @@ export default function TaskInputPage() {
                                                 <div className="hazard-meta">
                                                     <p>
                                                         작업: {r.evidence.metadata?.task_stage ||
-                                                            r.evidence.metadata?.work_step ||
-                                                            r.metadata?.task_stage ||
-                                                            r.metadata?.work_step ||
-                                                            "정보 없음"}
+                                                        r.evidence.metadata?.work_step ||
+                                                        r.metadata?.task_stage ||
+                                                        r.metadata?.work_step ||
+                                                        "정보 없음"}
                                                     </p>
 
                                                     <p>
                                                         사고: {r.evidence.metadata?.accident_type ||
-                                                            r.evidence.metadata?.accident_types ||
-                                                            r.metadata?.accident_type ||
-                                                            r.metadata?.accident_types ||
-                                                            "정보 없음"}
+                                                        r.evidence.metadata?.accident_types ||
+                                                        r.metadata?.accident_type ||
+                                                        r.metadata?.accident_types ||
+                                                        "정보 없음"}
                                                     </p>
                                                 </div>
                                             </div>
@@ -630,7 +629,7 @@ export default function TaskInputPage() {
                                                             key={s.document_id || s.evidence.chunk_id || index}
                                                         >
                                                             <strong>
-                                                                {s.document_id}
+                                                                근거 {index + 1}
                                                             </strong>
 
                                                             <p>{s.evidence.text}</p>
@@ -726,12 +725,12 @@ export default function TaskInputPage() {
                     {/* 로딩 메시지 */}
                     {busy && (
                         <div className="chat-message assistant chat-loading">
-                            <span className="loading-dot" />
+                            <span className="loading-dot"/>
                             처리 중입니다. 잠시만 기다려 주세요.
                         </div>
                     )}
 
-                    <div ref={messagesEndRef} />
+                    <div ref={messagesEndRef}/>
                 </div>
             )}
 
@@ -743,83 +742,85 @@ export default function TaskInputPage() {
             )}
 
             {/* 작업정보 입력 영역 */}
-            <div className="work-input-dock">
+            {!results && (
+                <div className="work-input-dock">
 
-                {/* 입력 방식 선택 */}
-                <div
-                    className="work-input-mode"
-                    role="group"
-                    aria-label="작업정보 입력 방식"
-                >
-                    <button
-                        type="button"
-                        className={inputMode === "guided" ? "active" : ""}
-                        aria-pressed={inputMode === "guided"}
-                        disabled={busy}
-                        onClick={() => setInputMode("guided")}
+                    {/* 입력 방식 선택 */}
+                    <div
+                        className="work-input-mode"
+                        role="group"
+                        aria-label="작업정보 입력 방식"
                     >
-                        <span className="mode-icon">☷</span>
-                        선택해서 입력
-                    </button>
-
-                    <button
-                        type="button"
-                        className={inputMode === "free" ? "active" : ""}
-                        aria-pressed={inputMode === "free"}
-                        disabled={busy}
-                        onClick={() => setInputMode("free")}
-                    >
-                        <span className="mode-icon">✎</span>
-                        문장으로 직접 입력
-                    </button>
-                </div>
-
-                {/* 선택형 입력 */}
-                <div
-                    className="work-input-content"
-                    hidden={inputMode !== "guided"}
-                >
-                    <WorkContextInput
-                        purpose="risk"
-                        busy={busy}
-                        onSubmit={handleSend}
-                    />
-                </div>
-
-                {/* 자유형 입력 */}
-                <div
-                    className="work-input-content"
-                    hidden={inputMode !== "free"}
-                >
-                    <div className="chat-input-area work-free-input">
-                        <textarea
-                            value={input}
+                        <button
+                            type="button"
+                            className={inputMode === "guided" ? "active" : ""}
+                            aria-pressed={inputMode === "guided"}
                             disabled={busy}
-                            onChange={(e) => setInput(e.target.value)}
-                            onKeyDown={(e) => {
-                                if (e.key === "Enter" && !e.shiftKey) {
-                                    e.preventDefault();
-                                    handleSend();
-                                }
-                            }}
-                            rows={3}
-                            placeholder={"오늘 진행할 작업 내용을 입력해 주세요.\n예: 물류창고에서 핸드파레트로 화물을 운반합니다."}
-                        />
+                            onClick={() => setInputMode("guided")}
+                        >
+                            <span className="mode-icon">☷</span>
+                            선택해서 입력
+                        </button>
 
                         <button
                             type="button"
-                            onClick={() => handleSend()}
-                            disabled={busy || !input.trim()}
+                            className={inputMode === "free" ? "active" : ""}
+                            aria-pressed={inputMode === "free"}
+                            disabled={busy}
+                            onClick={() => setInputMode("free")}
                         >
-                            전송
+                            <span className="mode-icon">✎</span>
+                            문장으로 직접 입력
                         </button>
                     </div>
-                </div>
 
-                <p className="chat-guide">
-                    AI 추천 결과는 참고자료이며 실제 현장 상황을 확인한 후 사용해 주세요.
-                </p>
-            </div>
+                    {/* 선택형 입력 */}
+                    <div
+                        className="work-input-content"
+                        hidden={inputMode !== "guided"}
+                    >
+                        <WorkContextInput
+                            purpose="risk"
+                            busy={busy}
+                            onSubmit={handleSend}
+                        />
+                    </div>
+
+                    {/* 자유형 입력 */}
+                    <div
+                        className="work-input-content"
+                        hidden={inputMode !== "free"}
+                    >
+                        <div className="chat-input-area work-free-input">
+                <textarea
+                    value={input}
+                    disabled={busy}
+                    onChange={(e) => setInput(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSend();
+                        }
+                    }}
+                    rows={3}
+                    placeholder={"오늘 진행할 작업 내용을 입력해 주세요.\n예: 물류창고에서 핸드파레트로 화물을 운반합니다."}
+                />
+
+                            <button
+                                type="button"
+                                onClick={() => handleSend()}
+                                disabled={busy || !input.trim()}
+                            >
+                                전송
+                            </button>
+                        </div>
+                    </div>
+
+                    <p className="chat-guide">
+                        AI 추천 결과는 참고자료이며 실제 현장 상황을 확인한 후 사용해 주세요.
+                    </p>
+                </div>
+            )}
         </div>
     );
 }
