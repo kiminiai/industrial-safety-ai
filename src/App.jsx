@@ -16,6 +16,7 @@ import TBMPage from './pages/TBMPage';
 import TbmReferencePage from './pages/TbmReferencePage';
 import LoginPage from './pages/LoginPage';
 import KpiMeasurementPage from './pages/KpiMeasurementPage';
+import "./styles/app.css"
 
 import {connectBackend, errorMessage, restoreSession} from './api/connection';
 import './styles/api-integration.css';

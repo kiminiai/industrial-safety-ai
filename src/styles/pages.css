@@ -1800,3 +1800,38 @@ margin-bottom: 50px;
     }
 
 }
+
+@media (max-width: 768px) {
+    .chat-page {
+        padding-bottom: 100px;
+        box-sizing: border-box;
+        min-height: 100vh;
+        height: auto;
+        overflow-y: visible;
+    }
+}
+
+@media (max-width: 768px) {
+    .chat-page {
+        padding-bottom: 80px;
+        box-sizing: border-box;
+        min-height: 100vh;
+        height: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .chat-messages {
+        max-height: none;
+        overflow-y: visible;
+    }
+}
+
+@media (max-width: 640px) {
+    .api-candidate-group .api-reference {
+        width: auto;
+        box-sizing: border-box;
+        margin-left: 40px;
+        margin-right: 16px;
+    }
+}
