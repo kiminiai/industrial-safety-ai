@@ -1835,3 +1835,10 @@ margin-bottom: 50px;
         margin-right: 16px;
     }
 }
+
+
+@media (max-width: 600px) {
+    .chat-page.guided-work-page .work-input-dock .work-input-content {
+        padding: 0 10px;
+    }
+}
