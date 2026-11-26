@@ -69,3 +69,41 @@ def test_selected_source_and_run_ids_must_belong_to_session(setup):
     assert ledger.permitted(t,'api/v1/drafts','POST',{'chunk_ids':['my-chunk']})
     assert ledger.permitted(t,'api/v1/drafts/my-run/assessment-preview','POST',{})
     assert not ledger.permitted(t,'api/v1/drafts/foreign/assessment-preview','POST',{})
+
+
+def test_bodyless_list_never_consumes_mobile_receive_stream(setup, monkeypatch):
+    from starlette.requests import Request, ClientDisconnect
+    c,ledger,_=setup
+    c.post('/public/session')
+    async def disconnected(self):
+        raise ClientDisconnect()
+        yield b''
+    monkeypatch.setattr(Request,'stream',disconnected)
+    r=c.get('/api/v1/assessments?limit=10&offset=0')
+    assert r.status_code==200 and r.json()['items']==[]
+
+
+def test_truncated_write_is_json_and_never_forwarded(setup,monkeypatch):
+    from starlette.requests import Request, ClientDisconnect
+    c,ledger,calls=setup
+    c.post('/public/session')
+    async def disconnected(self):
+        yield b'{"name":'
+        raise ClientDisconnect()
+    monkeypatch.setattr(Request,'stream',disconnected)
+    before=len([r for r in calls if r.method=='POST'])
+    r=c.post('/api/v1/sites',content=b'{"name":')
+    assert r.status_code==499 and r.json()['error']['code']=='CLIENT_DISCONNECTED'
+    assert len([r for r in calls if r.method=='POST'])==before
+
+
+def test_owned_list_failure_returns_json_not_plain_server_error(setup):
+    c,ledger,_=setup
+    token=c.post('/public/session').json()['access_token']
+    ledger.record(token,{'assessment_id':'owned'})
+    def failed(req):
+        if req.url.path.endswith('/auth/me'):return httpx.Response(200,json=ledger.user(token))
+        return httpx.Response(500,text='Internal Server Error')
+    c.app.state.client._transport=httpx.MockTransport(failed)
+    r=c.get('/api/v1/assessments')
+    assert r.status_code==503 and r.json()['error']['code']=='QR_LIST_UNAVAILABLE'

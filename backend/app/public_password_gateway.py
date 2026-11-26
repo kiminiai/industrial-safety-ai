@@ -4,10 +4,12 @@ import asyncio
 import json
 import re
 import secrets
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlsplit
 import httpx
+from starlette.requests import ClientDisconnect
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 
@@ -51,7 +53,15 @@ def create_public_gateway(*, api_origin, project_key, frontend, tbm_origin=None,
             return denied(403)
         if request.headers.get('sec-fetch-site') == 'cross-site' and request.url.path.startswith(('/api/', '/tbm/api/')):
             return denied(403)
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except ClientDisconnect:
+            response = JSONResponse({'error': {'code': 'CLIENT_DISCONNECTED', 'message': '연결이 끊겼습니다. 입력 내용을 유지하고 다시 시도해 주세요.'}}, status_code=499)
+        except Exception as exc:
+            request_id = secrets.token_hex(8)
+            # No request body, account/token or company text in error logs.
+            logging.getLogger(__name__).error('qr_failure id=%s method=%s category=%s', request_id, request.method, type(exc).__name__)
+            response = JSONResponse({'error': {'code': 'QR_REQUEST_FAILED', 'message': '서버 응답을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'}}, status_code=503, headers={'X-Request-ID': request_id})
         response.headers.update({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
             'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY',
             'Strict-Transport-Security': 'max-age=3600',
@@ -152,26 +162,39 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
         for name in ('content-type','idempotency-key','last-event-id'):
             if name in request.headers: headers[name] = request.headers[name]
         body = bytearray()
-        async for part in request.stream():
-            body.extend(part)
-            if len(body) > 1024*1024: return Response(status_code=413)
+        # Bodyless reads must not wait for a mobile connection's receive stream.
+        # Never forward a truncated write as a complete save/generation request.
+        if request.method not in ('GET', 'HEAD'):
+            try:
+                async for part in request.stream():
+                    body.extend(part)
+                    if len(body) > 1024*1024:
+                        return JSONResponse({'error': {'code': 'REQUEST_TOO_LARGE', 'message': '입력 내용이 너무 큽니다.'}}, status_code=413)
+            except ClientDisconnect:
+                return JSONResponse({'error': {'code': 'CLIENT_DISCONNECTED', 'message': '전송 중 연결이 끊겼습니다. 입력 내용을 유지하고 다시 시도해 주세요.'}}, status_code=499)
         if guest_sessions:
             try:payload=json.loads(body) if body else None
-            except ValueError:return Response(status_code=400)
+            except ValueError:return JSONResponse({'error':{'code':'INVALID_JSON','message':'입력 형식을 확인해 주세요.'}},status_code=400)
             if not guest_sessions.permitted(guest_token,path,request.method,payload) and not bootstrap and path!='api/v1/capabilities':return denied(403)
             kinds={'api/v1/sites':'sites','api/v1/assessments':'assessments','tbm/api/documents':'tbm-documents'}
             if request.method=='GET' and path in kinds:
                 rows=[]
                 for identifier in guest_sessions.ids(guest_token,kinds[path]):
-                    r=await client.get(target+'/'+path+'/'+identifier,headers=headers)
-                    if r.status_code==200:
+                    try:
+                        r=await client.get(target+'/'+path+'/'+identifier,headers=headers)
+                        if r.status_code == 404: continue
+                        if r.status_code != 200: raise ValueError('list detail unavailable')
                         row=r.json()
+                        if not isinstance(row,dict): raise ValueError('list detail format')
+                    except (httpx.HTTPError,ValueError):
+                        return JSONResponse({'error':{'code':'QR_LIST_UNAVAILABLE','message':'목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'}},status_code=503)
+                    if r.status_code==200:
                         if is_tbm:row={'id':identifier,'version':row['version'],'title':row.get('input',{}).get('title',''),'created_at':row.get('created_at'),'last_saved_at':row.get('last_saved_at'),'archived_at':row.get('archived_at')}
                         rows.append(row)
                 q=request.query_params.get('q','')
-                if q:rows=[r for r in rows if q in r.get('title','') or q in r.get('name','')]
+                if q:rows=[r for r in rows if any(q in str(r.get(k) or '') for k in ('title','name','site_name','author_name')) or any(q in str(t.get('name') or '') for t in r.get('tasks',[]) if isinstance(t,dict))]
                 try:offset=max(0,int(request.query_params.get('offset',0)));limit=min(100,max(1,int(request.query_params.get('limit',20))))
-                except ValueError:return Response(status_code=422)
+                except ValueError:return JSONResponse({'error':{'code':'INVALID_PAGINATION','message':'조회 범위를 확인해 주세요.'}},status_code=422)
                 total=len(rows);rows=rows[offset:offset+limit]
                 return JSONResponse(rows if is_tbm else {'items':rows,'total':total,'limit':limit,'offset':offset},headers={'X-Total-Count':str(total),'X-Has-More':str(offset+len(rows)<total).lower()})
         url = target+'/'+path+('?' + request.url.query if request.url.query else '')
@@ -200,6 +223,8 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
                 upstream=httpx.Response(upstream.status_code,json=value,headers={k:v for k,v in upstream.headers.items() if k.lower() in SAFE_HEADERS})
             except (ValueError,TypeError,AttributeError):
                 return JSONResponse({'error':{'code':'QR_SEARCH_FORMAT','message':'검색 결과를 다시 확인해 주세요.'}},status_code=502)
+        if upstream.content and ('application/json' in request.headers.get('accept','') or upstream.status_code >= 400) and 'application/json' not in upstream.headers.get('content-type',''):
+            return JSONResponse({'error':{'code':'QR_UPSTREAM_FORMAT','message':'서버 연결을 확인하고 있습니다. 잠시 후 다시 시도해 주세요.'}},status_code=502)
         response = Response(upstream.content,status_code=upstream.status_code,
                             headers={k:v for k,v in upstream.headers.items() if k.lower() in SAFE_HEADERS})
         if guest_sessions and upstream.status_code<300 and 'application/json' in upstream.headers.get('content-type',''):
