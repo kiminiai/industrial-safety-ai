@@ -132,20 +132,21 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
             target = tbm_origin
             hint=request.headers.get('x-tbm-token','')
             previous_origins = (('http://127.0.0.1:8084','http://127.0.0.1:8072',legacy_tbm_origin) if tbm_origin=='http://127.0.0.1:8086' else ('http://127.0.0.1:8072',legacy_tbm_origin) if tbm_origin=='http://127.0.0.1:8084' else (legacy_tbm_origin,))
-            if hint:
+            # Current worker first: never probe every retired worker for a current token.
+            async def status_token(origin):
+                try:
+                    r=await client.get(origin+'/tbm/api/status',headers={'Host':urlsplit(origin).netloc},timeout=3)
+                    value=r.json().get('token') if r.status_code==200 else None
+                    return value if isinstance(value,str) and value else None
+                except (httpx.HTTPError,ValueError):return None
+            tbm_token=await status_token(target)
+            if hint and (not tbm_token or not secrets.compare_digest(tbm_token,hint)):
                 for previous_origin in previous_origins:
                     if not previous_origin:continue
-                    try:
-                        old=await client.get(previous_origin+'/tbm/api/status',headers={'Host':urlsplit(previous_origin).netloc},timeout=10)
-                        old_token=old.json().get('token','') if old.status_code==200 else ''
-                        if isinstance(old_token,str) and old_token and secrets.compare_digest(old_token,hint):
-                            target=previous_origin;break
-                    except (httpx.HTTPError,ValueError):pass
+                    previous_token=await status_token(previous_origin)
+                    if previous_token and secrets.compare_digest(previous_token,hint):
+                        target=previous_origin;tbm_token=previous_token;break
             headers = {'Origin': target, 'Host': urlsplit(target).netloc}
-            try:
-                status = await client.get(target+'/tbm/api/status', headers={'Host': urlsplit(target).netloc}, timeout=10)
-                tbm_token = status.json().get('token') if status.status_code == 200 else None
-            except (httpx.HTTPError, ValueError): tbm_token = None
             if not tbm_token: return Response(status_code=503)
             headers['X-TBM-Token'] = tbm_token
         for name in ('content-type','idempotency-key','last-event-id'):
@@ -190,6 +191,13 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
         from .tbm_preview_errors import preview_error_response
         friendly=preview_error_response(path,upstream.status_code,upstream.content)
         if friendly is not None:return friendly
+        if path == 'api/v1/search/risk-candidates' and upstream.status_code == 200:
+            from .qr_quality import equipment_guard
+            try:
+                value=equipment_guard(upstream.json(),json.loads(body).get('query',''))
+                upstream=httpx.Response(upstream.status_code,json=value,headers={k:v for k,v in upstream.headers.items() if k.lower() in SAFE_HEADERS})
+            except (ValueError,TypeError,AttributeError):
+                return JSONResponse({'error':{'code':'QR_SEARCH_FORMAT','message':'검색 결과를 다시 확인해 주세요.'}},status_code=502)
         response = Response(upstream.content,status_code=upstream.status_code,
                             headers={k:v for k,v in upstream.headers.items() if k.lower() in SAFE_HEADERS})
         if guest_sessions and upstream.status_code<300 and 'application/json' in upstream.headers.get('content-type',''):
