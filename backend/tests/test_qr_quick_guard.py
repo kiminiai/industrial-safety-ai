@@ -39,3 +39,15 @@ def test_current_token_skips_all_old_status_calls(tmp_path):
         calls.clear();h['X-TBM-Token']='old'
         assert c.post('/tbm/api/search',headers=h,json={}).status_code==200
         assert calls[-1][0]==8084
+
+
+def test_missing_equipment_returns_editable_error_not_empty_success(tmp_path):
+    (tmp_path/'index.html').write_text('<html>test</html>')
+    def upstream(req):
+        if req.url.path.endswith('/auth/me'):return httpx.Response(200,json={'role':'worker'})
+        return httpx.Response(200,json={'items':[row('수동 대차')],'counts':{}})
+    app=create_public_gateway(api_origin='http://127.0.0.1:8005',project_key='test',frontend=tmp_path,transport=httpx.MockTransport(upstream))
+    with TestClient(app,base_url=ORIGIN,client=('127.0.0.1',1234)) as c:
+        r=c.post('/api/v1/search/risk-candidates',headers={'Origin':ORIGIN,'Authorization':'Bearer valid'},json={'query':'컨베이어 택배 분류'})
+        assert r.status_code==422
+        assert r.json()['error']['code']=='QR_EQUIPMENT_EVIDENCE_NOT_FOUND'

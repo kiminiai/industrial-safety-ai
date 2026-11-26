@@ -195,6 +195,8 @@ await import(ENTRY);""".replace('ENTRY',json.dumps(entry[1]))
             from .qr_quality import equipment_guard
             try:
                 value=equipment_guard(upstream.json(),json.loads(body).get('query',''))
+                if value.get('no_results_reason')=='qr_equipment_evidence_not_found':
+                    return JSONResponse({'error':{'code':'QR_EQUIPMENT_EVIDENCE_NOT_FOUND','message':'입력한 장비에 맞는 근거를 찾지 못했습니다. 작업·장비를 구체적으로 입력해 다시 검색해 주세요.'}},status_code=422)
                 upstream=httpx.Response(upstream.status_code,json=value,headers={k:v for k,v in upstream.headers.items() if k.lower() in SAFE_HEADERS})
             except (ValueError,TypeError,AttributeError):
                 return JSONResponse({'error':{'code':'QR_SEARCH_FORMAT','message':'검색 결과를 다시 확인해 주세요.'}},status_code=502)
