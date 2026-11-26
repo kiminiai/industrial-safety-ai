@@ -1842,3 +1842,43 @@ margin-bottom: 50px;
         padding: 0 10px;
     }
 }
+
+
+/* =========================================
+   위험성평가 모바일 작업정보 여백 보정
+   PC 및 TBM 화면 영향 없음
+========================================= */
+
+@media (max-width: 600px) {
+
+    /* 작업정보 카드 내부 좌우 여백 확보 */
+    .chat-page.guided-work-page
+    .work-input-dock
+    .work-context-input {
+        box-sizing: border-box;
+        padding: 18px 20px !important;
+    }
+
+    /* 작업 및 장비 선택 영역 */
+    .chat-page.guided-work-page
+    .work-input-dock
+    .work-context-input fieldset {
+        padding: 0;
+        margin: 12px 0 10px;
+    }
+
+    /* 선택 버튼 사이 간격 */
+    .chat-page.guided-work-page
+    .work-input-dock
+    .work-context-chips {
+        gap: 8px;
+    }
+
+    /* 직접 입력 버튼도 좌우 여백 유지 */
+    .chat-page.guided-work-page
+    .work-input-dock
+    .work-context-custom {
+        width: 100%;
+        box-sizing: border-box;
+    }
+}
