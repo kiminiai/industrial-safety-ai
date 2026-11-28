@@ -257,12 +257,12 @@ flowchart TD
 
 | 브랜치 | 주요 내용 |
 | --- | --- |
-| [main](https://github.com/kiminiai/industrail-safety-ai/tree/main) | 프로젝트 대표 문서 및 공통 구조 |
-| [feature/data-analysis](https://github.com/kiminiai/industrail-safety-ai/tree/feature/data-analysis) | 전처리, 검색 모듈, 평가 준비 및 근거 구성 |
-| [feature/backend](https://github.com/kiminiai/industrail-safety-ai/tree/feature/backend) | API, MySQL, 검색·생성 연동, 문서 출력 |
-| [feature/frontend](https://github.com/kiminiai/industrail-safety-ai/tree/feature/frontend) | React UI 초기 개발 |
-| [integration/guided-ui-real-e2e-1120](https://github.com/kiminiai/industrail-safety-ai/tree/integration/guided-ui-real-e2e-1120) | 사용자 흐름 통합 프론트엔드 |
-| [fix/qr-quality-routing-1126](https://github.com/kiminiai/industrail-safety-ai/tree/fix/qr-quality-routing-1126) | 11월 26일 백엔드 통합 수정 이력 |
+| [main](https://github.com/kiminiai/industrial-safety-ai/tree/main) | 프로젝트 대표 문서 및 공통 구조 |
+| [feature/data-analysis](https://github.com/kiminiai/industrial-safety-ai/tree/feature/data-analysis) | 전처리, 검색 모듈, 평가 준비 및 근거 구성 |
+| [feature/backend](https://github.com/kiminiai/industrial-safety-ai/tree/feature/backend) | API, MySQL, 검색·생성 연동, 문서 출력 |
+| [feature/frontend](https://github.com/kiminiai/industrial-safety-ai/tree/feature/frontend) | React UI 초기 개발 |
+| [integration/guided-ui-real-e2e-1120](https://github.com/kiminiai/industrial-safety-ai/tree/integration/guided-ui-real-e2e-1120) | 사용자 흐름 통합 프론트엔드 |
+| [fix/qr-quality-routing-1126](https://github.com/kiminiai/industrial-safety-ai/tree/fix/qr-quality-routing-1126) | 11월 26일 백엔드 통합 수정 이력 |
 
 개발 브랜치에서 확인된 주요 코드 위치:
 
