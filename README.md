@@ -308,7 +308,7 @@ python -m pip install -r backend/requirements.txt
 | 이름 | 역할 | 주요 담당 업무 |
 | --- | --- | --- |
 | 김민석 | AI 분석가 | 데이터 분석 및 전처리, 검색 방식 비교, 검색 품질 평가 설계, 사용자 흐름 분석 |
-| 장다경 | Frontend | 사용자 화면, 반응형 UI, API 연동 및 사용자 이벤트 연동 |
+| 장다경 | Frontend | 사용자 화면 개발, 반응형 UI 구현, API 연동, 사용자 행동 이벤트 수집 및 퍼널 분석, UX 개선 |
 | 전도준 | Backend / AI Service Development | 문제정의 및 서비스 기획 참여, FastAPI 기반 API 개발, MySQL·ERD 설계, AI 검색·생성 모델 연동, TBM 교육자료 생성 및 PPTX 출력, 사용자 행동 이벤트 계측 및 KPI 설계·검증 참여, LangSmith 실행 추적, 서비스 통합 및 배포 |
 
 <!-- 팀원 GitHub 프로필 링크는 확인 후 추가합니다. -->
